@@ -123,6 +123,50 @@ const PLAYER_LOGIN_ON = SC.playerLoginEnabled !== false;
 const HS_ACCOUNT_SIGNIN = !SC.tiersEnabled && !SC.demoMode && String((SC.dbRoots&&SC.dbRoots.matches)||'').indexOf('demo_')!==0;
 // User-facing label for the privileged role. Config-driven via SC.coachLabel, defaulting to Coach so every existing school is unchanged. Display only; the internal role string stays 'coach'.
 const COACH_LABEL = (SC && SC.coachLabel) ? SC.coachLabel : 'Coach';
+// ── New clubs (Session 4a) ───────────────────────────────────────────────────
+// A new club is a registry club config (kind 'club', with its club block) that is not built in:
+// never FSU Grass and never a demo. Every new-club branch in this file is isNewClub() ? new : today,
+// or today || newClubFeat(x), so FSU Grass, every high school and the demos run exactly as before.
+// A new club's writes all go through the worker (the rules refuse its direct writes); see the
+// NEW CLUB LAYER block just before initFB() at the end of the file.
+function isNewClub(){
+  var m=String((SC&&SC.dbRoots&&SC.dbRoots.matches)||'');
+  return !!(SC&&SC.kind==='club'&&SC.club&&typeof SC.club==='object'&&!SC.demoMode&&m!=='grass_club_matches'&&m.indexOf('demo_')!==0);
+}
+function newClubFeat(k){ return isNewClub()&&!!(SC.club.features&&SC.club.features[k]===true); }
+// The club's squads from its config, each { key, label, bg, fg, blurb }. Only for new clubs: FSU
+// Grass keeps its own Gold and Garnet literals wherever they appear.
+function clubSquads(){
+  if(!isNewClub()) return [];
+  var hex=function(v,d){ return /^#[0-9a-fA-F]{6}$/.test(String(v||''))?String(v):d; };
+  var out=[];
+  (Array.isArray(SC.club.tiers)?SC.club.tiers:[]).forEach(function(t){
+    var k=t&&String(t.key||'');
+    if(!/^[a-z0-9_]{1,24}$/.test(k)||k==='unassigned'||k==='allclub'||out.some(function(x){ return x.key===k; })) return;
+    out.push({ key:k, label:String(t.label||k).slice(0,30), bg:hex(t.bg,'#1F4E79'), fg:hex(t.fg,'#ffffff'), blurb:String(t.blurb||'').slice(0,200) });
+  });
+  return out;
+}
+function clubSquadKeys(){ return clubSquads().map(function(s){ return s.key; }); }
+function clubSquadLabel(k){ var s=clubSquads().filter(function(x){ return x.key===k; })[0]; return s?s.label:(k==='unassigned'?'Unassigned':String(k||'')); }
+function ncDefaultLocation(){ return (SC.club&&typeof SC.club.defaultLocation==='string')?SC.club.defaultLocation:''; }
+function ncYearLabel(){ return (SC.club&&typeof SC.club.yearLabel==='string'&&SC.club.yearLabel)?SC.club.yearLabel:'Year'; }
+// Which exec and member tabs a new club shows. Everything else keeps its own gate.
+var NC_HIDDEN_TABS={inbox:1,travel:1,goals:1,practicegroups:1,messages:1,live:1};
+function ncShowTab(t){
+  if(!isNewClub()) return true;
+  if(NC_HIDDEN_TABS[t]) return false;
+  if(t==='players'||t==='kings') return newClubFeat('kingsNight');
+  if(t==='accounting') return newClubFeat('dues');
+  if(t==='tournaments') return newClubFeat('tournaments');
+  if(t==='broadcast') return newClubFeat('chat');
+  return true;
+}
+// A new club's config carries chatEnabled false (the old direct-write chat stays off); the club
+// block decides instead. Mutating the config object here, before the page is built, lets every
+// existing chat and pickup gate read the club's own setting.
+// clubPortalLite: the member portal without the high school season cards, as FSU Grass has it.
+if(isNewClub()){ SC.chatEnabled=newClubFeat('chat'); SC.pickupEnabled=newClubFeat('pickup'); SC.clubPortalLite=true; }
 // Label for the roster leadership marker (leadership:'exec'), which grants chat
 // and channel permissions ONLY. Deliberately distinct from the word "Exec",
 // which stays reserved for the exec sign-in list role and the club voice badge,
@@ -199,7 +243,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.241';
+const APP_VERSION='1.1.242';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1661,10 +1705,10 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     <div class="sub-tabs" id="sub-tabs-gameday"${SC.tiersEnabled?' style="display:none;"':''}>
       ${SC.tiersEnabled?`
       <button class="tab active" data-tab="recruiting">Recruiting</button>
-      <button class="tab" data-tab="accounting">Accounting</button>
-      <button class="tab" data-tab="travel">Travel</button>
+      ${ncShowTab('accounting')?'<button class="tab" data-tab="accounting">Accounting</button>':''}
+      ${ncShowTab('travel')?'<button class="tab" data-tab="travel">Travel</button>':''}
       <button class="tab" data-tab="info">Export</button>
-      ${SC.dbRoots.matches==='grass_club_matches'?'<button class="tab" data-tab="tournaments">Tournaments</button>':''}
+      ${(SC.dbRoots.matches==='grass_club_matches'||newClubFeat('tournaments'))?'<button class="tab" data-tab="tournaments">Tournaments</button>':''}
       ${DEMO_CLUB?'<button class="tab" data-tab="tournaments">Tournaments</button>':''}
       `:`
       <button class="tab active" data-tab="dashboard">Dashboard</button>
@@ -1676,12 +1720,12 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     <div class="sub-tabs" id="sub-tabs-manage"${SC.tiersEnabled?'':' style="display:none;"'}>
       ${SC.tiersEnabled?`
       ${SC.chatEnabled?'<button class="tab active" data-tab="broadcast">Broadcast</button>':''}
-      <button class="tab" data-tab="inbox">Inbox</button>
+      ${ncShowTab('inbox')?'<button class="tab" data-tab="inbox">Inbox</button>':''}
       <button class="tab${SC.chatEnabled?'':' active'}" data-tab="settings">Roster</button>
       <button class="tab" data-tab="teamanalysis">Practice</button>
-      <button class="tab" data-tab="players">Stats</button>
-      <button class="tab" data-tab="goals">Goals</button>
-      <button class="tab" data-tab="practicegroups">Practice Groups</button>
+      ${ncShowTab('players')?'<button class="tab" data-tab="players">Stats</button>':''}
+      ${ncShowTab('goals')?'<button class="tab" data-tab="goals">Goals</button>':''}
+      ${ncShowTab('practicegroups')?'<button class="tab" data-tab="practicegroups">Practice Groups</button>':''}
       <button class="tab" data-tab="dashboard" style="display:none;">Dashboard</button>
       <button class="tab" data-tab="scouts" style="display:none;">Scouts</button>
       `:`
@@ -2022,7 +2066,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">Assign pair levels. Changes sync in real time.</p>${SC.tiersEnabled?'':'<a href="javascript:void(0)" onclick="_goHsImportTab()" style="display:inline-block;padding:10px 0;margin:-10px 0 4px;font-size:13px;font-weight:600;color:var(--blue);">+ Add Player</a>'}<div id="roster-list"></div></div>
   <!-- Exec Access (per-exec logins): rendered by renderExecManagement, which
        no-ops for schools without account logins (SC.emailLogin false). -->
-  <div id="exec-mgmt-card"></div>
+  <div id="exec-mgmt-card"></div>${isNewClub()?'<div id="club-settings-card"></div>':''}
   </div>
   ${SC.tiersEnabled?'':'<div class="tab-content" id="tab-practice"></div>'}
   ${SC.tiersEnabled?'':`<div class="tab-content" id="tab-hspractice"><div class="card" style="text-align:center;padding:34px 20px;">
@@ -2160,7 +2204,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   ${SC.tiersEnabled?`<div class="tab-content" id="tab-accounting"></div>
   <div class="tab-content" id="tab-travel"></div>
   <div class="tab-content" id="tab-info"></div>
-  ${SC.dbRoots.matches==='grass_club_matches'?'<div class="tab-content" id="tab-tournaments"></div>':''}${DEMO_CLUB?'<div class="tab-content" id="tab-tournaments"></div>':''}`:`<div class="tab-content" id="tab-logistics">
+  ${(SC.dbRoots.matches==='grass_club_matches'||newClubFeat('tournaments'))?'<div class="tab-content" id="tab-tournaments"></div>':''}${DEMO_CLUB?'<div class="tab-content" id="tab-tournaments"></div>':''}`:`<div class="tab-content" id="tab-logistics">
     <!-- A high school has no dues and no club travel: Logistics is the placeholder only. -->
     <div id="tab-hslogistics"><div class="card" style="text-align:center;padding:34px 20px;">
       <div style="font-family:'Bebas Neue';font-size:24px;letter-spacing:1px;color:#082A4F;margin-bottom:8px;">Logistics</div>
@@ -2200,9 +2244,9 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     ${SC.tiersEnabled ? `
     <button class="pp-tab-btn active" onclick="switchPPTab('stats',this)">📋 My Info</button>
     <button class="pp-tab-btn" onclick="switchPPTab('clublife',this)">🏖️ Club Life</button>
-    <button class="pp-tab-btn" onclick="switchPPTab('kings',this)">👑 Kings Night</button>
-    <button class="pp-tab-btn" onclick="switchPPTab('messages',this)">✉️ Messages <span id="pp-msg-unread" style="color:var(--red);font-weight:700;"></span></button>
-    <button class="pp-tab-btn" onclick="switchPPTab('live',this)">🏐 Live Scoring</button>
+    ${ncShowTab('kings')?`<button class="pp-tab-btn" onclick="switchPPTab('kings',this)">👑 Kings Night</button>`:''}
+    ${ncShowTab('messages')?`<button class="pp-tab-btn" onclick="switchPPTab('messages',this)">✉️ Messages <span id="pp-msg-unread" style="color:var(--red);font-weight:700;"></span></button>`:''}
+    ${ncShowTab('live')?`<button class="pp-tab-btn" onclick="switchPPTab('live',this)">🏐 Live Scoring</button>`:''}
     ${SC.pickupEnabled?`<button class="pp-tab-btn" onclick="window.open('https://courtsense.app/pickup/','_blank')">🏖️ Pickup</button>`:''}
     ` : `
     <button class="pp-tab-btn active" onclick="switchPPTab('stats',this)">📊 My Stats</button>
@@ -2234,7 +2278,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     </div>`:''}
 
     <!-- Goals (moved here) -->
-    <div class="card"><div class="card-title" style="color:var(--gold);"><span class="bar" style="background:var(--gold);"></span> My Goals &amp; Development Plan</div>
+    <div class="card"${isNewClub()?' hidden':''}><div class="card-title" style="color:var(--gold);"><span class="bar" style="background:var(--gold);"></span> My Goals &amp; Development Plan</div>
       <div id="pp-goals-list"></div>
       <div style="margin-top:14px;border-top:1px solid var(--gray-lighter);padding-top:14px;">
         <div style="font-family:'Bebas Neue';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:8px;">Add a Goal</div>
@@ -2288,7 +2332,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     </div>
 
     <!-- Coach Notes (moved here) -->
-    <div class="card"><div class="card-title"><span class="bar"></span> ${COACH_LABEL} Notes</div>
+    <div class="card"${isNewClub()?' hidden':''}><div class="card-title"><span class="bar"></span> ${COACH_LABEL} Notes</div>
       <div id="pp-notes"></div>
     </div>
 
@@ -2308,17 +2352,17 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     </div>`:''}
 
     <!-- Skills -->
-    <div class="card"><div class="card-title"><span class="bar"></span> My Skills</div>
+    <div class="card"${isNewClub()?' hidden':''}><div class="card-title"><span class="bar"></span> My Skills</div>
       <div id="pp-skills"></div>
     </div>
 
     <!-- Star Drill -->
-    <div class="card"><div class="card-title"><span class="bar"></span> My Star Drill Times</div>
+    <div class="card"${isNewClub()?' hidden':''}><div class="card-title"><span class="bar"></span> My Star Drill Times</div>
       <div id="pp-drills"></div>
     </div>
 
     <!-- Verticals -->
-    <div class="card"><div class="card-title"><span class="bar"></span> My Verticals</div>
+    <div class="card"${isNewClub()?' hidden':''}><div class="card-title"><span class="bar"></span> My Verticals</div>
       <div id="pp-verts"></div>
     </div>
 
@@ -2466,9 +2510,9 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <button onclick="coachClosePlayer()" style="background:rgba(var(--on-red-rgb),0.2);border:none;color:var(--on-red);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px;">✕</button>
     </div>
     <div style="padding:16px 20px;display:flex;flex-direction:column;gap:20px;">
-      <div style="border-top:1px solid var(--gray-lighter);padding-top:16px;"><div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">📊 Team Rankings</div><div id="cpm-rankings"></div></div>
+      <div${isNewClub()?' hidden':''} style="border-top:1px solid var(--gray-lighter);padding-top:16px;"><div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">📊 Team Rankings</div><div id="cpm-rankings"></div></div>
       ${SC.tiersEnabled?`<div id="cpm-standing-block" style="border-top:1px solid var(--gray-lighter);padding-top:16px;"></div>`:''}
-      <div id="cpm-identity" style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
+      <div${isNewClub()?' hidden':''} id="cpm-identity" style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
         <div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">🪪 Player Identity</div>
         <div id="cpm-id-summary" style="font-size:12px;color:var(--gray);margin-bottom:8px;"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
@@ -2532,12 +2576,12 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
         </div>
         <button class="btn btn-small" style="width:100%;background:#082A4F;color:#fff;border:none;" onclick="coachSaveAthleteInfo()">Save Athlete Info (demo)</button>
       </div>`:''}
-      <div>
+      <div${isNewClub()?' hidden':''}>
         <div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">⭐ Skills (1–10)</div>
         <div id="cpm-skills"></div>
         <button class="btn btn-red btn-small" style="width:100%;margin-top:10px;" onclick="coachSaveSkills()">Save Skills</button>
       </div>
-      <div style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
+      <div${isNewClub()?' hidden':''} style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
         <div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">⏱ Star Drill</div>
         <div style="display:flex;gap:8px;margin-bottom:8px;">
           <input type="date" id="cpm-drill-date" class="form-input" style="flex:1;padding:8px;font-size:13px;">
@@ -2546,7 +2590,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
         </div>
         <div id="cpm-drill-history"></div>
       </div>
-      <div style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
+      <div${isNewClub()?' hidden':''} style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
         <div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">📏 Verticals</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <input type="date" id="cpm-vert-date" class="form-input" style="flex:1;min-width:120px;padding:8px;font-size:13px;">
@@ -2556,7 +2600,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
         <button class="btn btn-blue btn-small" style="width:100%;" onclick="coachAddVertical()">Add Measurement</button>
         <div id="cpm-vert-history" style="margin-top:8px;"></div>
       </div>
-      <div style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
+      <div${isNewClub()?' hidden':''} style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
         <div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">📝 ${COACH_LABEL} Notes</div>
         <div style="font-size:11px;color:var(--gray);margin-bottom:8px;line-height:1.5;">Saved notes are not emailed, but the member can read them in their portal under ${COACH_LABEL} Notes.</div>
         <input type="date" id="cpm-note-date" class="form-input" style="width:100%;padding:8px;font-size:13px;margin-bottom:6px;">
@@ -8345,7 +8389,7 @@ function knRender(el,ctx){
   html+='<select class="form-select" onchange="knSet(\''+ctx+'\',\'period\',this.value)" style="width:100%;padding:8px;font-size:13px;margin-bottom:8px;">'
     +periods.map(function(p){ return '<option value="'+esc(p.key)+'"'+(p.key===period?' selected':'')+'>'+esc(p.label)+'</option>'; }).join('')+'</select>'
     +'<div style="display:flex;gap:6px;margin-bottom:8px;">'+pill('view','season','Season')+pill('view','nights','Nights')+'</div>'
-    +'<div style="display:flex;gap:6px;margin-bottom:8px;">'+pill('squad','gold','Gold')+pill('squad','garnet','Garnet')+pill('squad','all','All')+'</div>';
+    +'<div style="display:flex;gap:6px;margin-bottom:8px;">'+(isNewClub()?clubSquads().map(function(q){ return pill('squad',q.key,q.label); }).join(''):pill('squad','gold','Gold')+pill('squad','garnet','Garnet'))+pill('squad','all','All')+'</div>';
   if(!anyNights){
     el.innerHTML=html+'<div style="font-size:13px;color:var(--gray);padding:10px 0;">No Kings Nights finished yet.</div></div>';
     return;
@@ -15541,7 +15585,7 @@ function renderRecruiting(){
   var sessions=tsTryoutSessionsArr();
   var prospects=tsProspects();
   var pName=function(p){ return ((p.firstName||'')+' '+(p.lastName||'')).trim(); };
-  var tierBadge=function(t){ return t==='gold'?'<span class="tier-badge tier-gold">Gold</span>':t==='garnet'?'<span class="tier-badge tier-garnet">Garnet</span>':'<span style="font-size:11px;color:var(--gray);">No request</span>'; };
+  var tierBadge=isNewClub()?function(t){ return t&&clubSquadKeys().indexOf(t)>=0?'<span class="tier-badge tier-'+esc(t)+'">'+esc(clubSquadLabel(t))+'</span>':'<span style="font-size:11px;color:var(--gray);">No request</span>'; }:function(t){ return t==='gold'?'<span class="tier-badge tier-gold">Gold</span>':t==='garnet'?'<span class="tier-badge tier-garnet">Garnet</span>':'<span style="font-size:11px;color:var(--gray);">No request</span>'; };
   var tvText=function(p){ return (p.truVolley!=null&&p.truVolley!=='')?('TV '+esc(p.truVolley)):'<span style="color:var(--gray);">No TruVolley</span>'; };
 
   // Everyone on the roster who is still active, invited or not. An exec takes attendance from
@@ -15685,16 +15729,19 @@ function renderRecruiting(){
       +(SC.tiersEnabled?(p.tierRequest?'<span style="font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;">Requested</span> '+tierBadge(p.tierRequest):tierBadge(null)):'')
       +'<span style="font-size:11px;color:var(--gray);">'+tvText(p)+'</span>'
       +'</div>'
-      +'<div style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'+inviteTags+'</div>'
+      +(isNewClub()?'':'<div style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'+inviteTags+'</div>')
       +'<div style="margin-top:5px;">'+attendHtml+'</div>'
-      +'<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
+      +(isNewClub()?'':'<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
       +checkboxesFor(pid)
       +(sessions.length?'<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="tsSendInvite(\''+esc(pid)+'\')">Send invite</button>':'')
-      +'</div>'
+      +'</div>')
       // Placement and inactive controls. The prospect's requested tier is labeled above and marked
       // on the matching Place button, so an exec can honor or override it deliberately.
       +'<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px dashed var(--gray-lighter);padding-top:6px;">'
-      +(SC.tiersEnabled?(
+      +(isNewClub()?(
+          '<span style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;">Place</span>'
+         +clubSquads().map(function(q){ return '<button class="btn btn-small tier-'+esc(q.key)+'" style="padding:3px 10px;font-size:11px;border:none;'+(p.tierRequest===q.key?'box-shadow:0 0 0 2px var(--charcoal);':'')+'" onclick="rcPlaceProspect('+'\''+esc(pid)+'\''+','+'\''+esc(q.key)+'\''+')">'+esc(q.label)+(p.tierRequest===q.key?' (requested)':'')+'</button>'; }).join('')
+        ):SC.tiersEnabled?(
           '<span style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;">Place</span>'
          +'<button class="btn btn-small" style="padding:3px 10px;font-size:11px;background:#CEB888;color:#2d2d2d;border:none;'+(p.tierRequest==='gold'?'box-shadow:0 0 0 2px var(--charcoal);':'')+'" onclick="rcPlaceProspect(\''+esc(pid)+'\',\'gold\')">Gold'+(p.tierRequest==='gold'?' (requested)':'')+'</button>'
          +'<button class="btn btn-small" style="padding:3px 10px;font-size:11px;background:#782F40;color:#fff;border:none;'+(p.tierRequest==='garnet'?'box-shadow:0 0 0 2px var(--charcoal);':'')+'" onclick="rcPlaceProspect(\''+esc(pid)+'\',\'garnet\')">Garnet'+(p.tierRequest==='garnet'?' (requested)':'')+'</button>'
@@ -20712,7 +20759,7 @@ function renderClubLife(){
 var _clTn={ts:0, data:null, loading:false};
 function clTnRender(){
   var el=document.getElementById('pp-club-tn'); if(!el) return;
-  if(DB_ROOT!=='grass_club_matches'||!db||currentRole!=='player'){ el.innerHTML=''; return; }
+  if((DB_ROOT!=='grass_club_matches'&&!newClubFeat('tournaments'))||!db||currentRole!=='player'){ el.innerHTML=''; return; }
   var fresh=_clTn.data&&(Date.now()-_clTn.ts<60000);
   if(!fresh&&!_clTn.loading){
     _clTn.loading=true;
@@ -20873,7 +20920,7 @@ function tnCurrentForMember(T){
 // Live while the tab is open: one listener on DB_ROOT/tournaments, which also refreshes Club Life.
 var _ppTnListening=false, _ppTnMsg={};
 function ppTnAttach(){
-  if(_ppTnListening||!db||DB_ROOT!=='grass_club_matches') return;
+  if(_ppTnListening||!db||(DB_ROOT!=='grass_club_matches'&&!newClubFeat('tournaments'))) return;
   _ppTnListening=true;
   db.ref(DB_ROOT+'/tournaments').on('value',function(s){
     _clTn.data=s.val()||{}; _clTn.ts=Date.now();
@@ -20898,7 +20945,7 @@ function ppTnSignInPrompt(tid){ _ppTnMsg[tid]={signIn:true}; ppTnRender(); }
 function ppTnSignIn(){ logout(); }
 function ppTnRender(){
   var el=document.getElementById('pp-live-tn'); if(!el) return;
-  if(DB_ROOT!=='grass_club_matches'||currentRole!=='player'){ el.innerHTML=''; return; }
+  if((DB_ROOT!=='grass_club_matches'&&!newClubFeat('tournaments'))||currentRole!=='player'){ el.innerHTML=''; return; }
   ppTnAttach();
   var T=_clTn.data||{}, tid=tnCurrentForMember(T);
   if(!tid){ el.innerHTML=''; return; }
@@ -24178,7 +24225,7 @@ function renderPracticeCheckin(){
   var html='<div class="card-title"><span class="bar"></span> ✅ Practice Check-in</div>'
     +'<p style="font-size:11px;color:var(--gray);margin-bottom:10px;">Start today\'s practice for a squad to show its check-in code. Members scan it while logged in. Mark anyone present or absent by hand below.</p>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">'
-    +startBtn('gold','#CEB888','#2d2d2d')+startBtn('garnet','#782F40','#fff')
+    +(isNewClub()?clubSquads().map(function(q){ return startBtn(q.key,q.bg,q.fg); }).join(''):startBtn('gold','#CEB888','#2d2d2d')+startBtn('garnet','#782F40','#fff'))
     +'</div>'
     +ptStaleHtml(esc);
 
@@ -24257,7 +24304,7 @@ function renderPracticeCheckin(){
       +'</div>'
       +ptHtml(sid,esc)
       +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:6px;">ATTENDANCE</div>'
-      +'<div style="display:flex;gap:6px;margin-bottom:6px;">'+pill('gold','Gold')+pill('garnet','Garnet')+pill('all','All')+'</div>'
+      +'<div style="display:flex;gap:6px;margin-bottom:6px;">'+(isNewClub()?clubSquads().map(function(q){ return pill(q.key,q.label); }).join(''):pill('gold','Gold')+pill('garnet','Garnet'))+pill('all','All')+'</div>'
       +'<input class="form-input" id="pc-search" value="'+esc(_pcQuery)+'" oninput="pcSearch()" placeholder="Search by name" style="padding:8px;font-size:13px;width:100%;box-sizing:border-box;margin-bottom:4px;">'
       +(rows||'<div style="font-size:12px;color:var(--gray);padding:6px 0;">No members in this view yet.</div>')
       +'</div>';
@@ -24306,9 +24353,8 @@ function practiceScheduleEditorHtml(){
       +'</div>';
   };
   return '<div class="card"><div class="card-title"><span class="bar"></span> 🗓️ Weekly Practice Schedule</div>'
-    +'<p style="font-size:11px;color:var(--gray);margin-bottom:10px;">Set each squad\'s weekly practice. Members see their own squad\'s schedule in the app. No one is notified on changes.</p>'
-    +sq('gold','Gold','#8a6d2b')
-    +sq('garnet','Garnet','#782F40')
+    +'<p style="font-size:11px;color:var(--gray);margin-bottom:10px;">Set each squad\'s weekly practice. Members see their own squad\'s schedule in the app. '+(isNewClub()?'Members are told in All Club when it changes.':'No one is notified on changes.')+'</p>'
+    +(isNewClub()?clubSquads().map(function(q){ return sq(q.key,q.label,'var(--charcoal)'); }).join(''):sq('gold','Gold','#8a6d2b')+sq('garnet','Garnet','#782F40'))
     +'</div>';
 }
 // The member's own squad practice card for the player portal.
@@ -27442,6 +27488,662 @@ function qsScanSave(count,date){
 }
 
 ['q-date','sc-date','sc-filter-date','assign-date','cnote-date','dual-scan-date','qs-scan-date'].forEach(function(id){var el=document.getElementById(id);if(el)el.value=td();});
+// ============================================================
+// NEW CLUB LAYER (Session 4a)
+// ============================================================
+// Only for a new club (isNewClub(): a kind 'club' registry config that is not FSU Grass and not a
+// demo). Nothing below runs for FSU Grass, a high school or a demo: the block returns at once.
+//
+// A new club never writes to Firebase from the browser (the rules refuse it). Each day-one action
+// goes through its worker route instead: exec actions with the exec's own session (csCoachSession,
+// sent as token), member actions with the member's own session (sent as sessionToken). The
+// functions the app already calls by name are replaced here for new clubs, so every screen, button
+// and onclick reaches the route without a second copy of the screen. Features a new club does not
+// have on day one (messages, travel, Live Scoring, goals, skills and assessment, good standing,
+// jersey, practice groups, leadership, tryout invites) are hidden, and their writers do nothing.
+// fbSet, fbRemove, fbUpdateAt and the passwords-node writer refuse every direct write, so a path
+// this layer missed fails closed instead of writing. Kings Night ratings are written as today.
+// Club chat lives in worker-only storage, so it is read through /club/chat/list: when the panel or
+// a channel opens, after every post, comment or delete, and every 30 seconds while it is on screen.
+function ncSlug(){
+  if(SC.slug) return String(SC.slug);
+  var seg=String(location.pathname||'').split('/').filter(Boolean)[0]||'';
+  return /^[a-z0-9]+([_-][a-z0-9]+)*$/.test(seg)?seg:'';
+}
+function ncSaySaveFail(r,exec){
+  var kind=r&&r.kind;
+  if(kind==='signin'||kind==='expired'){
+    if(exec&&typeof csExecResignin==='function') csExecResignin();
+    else if(!exec&&typeof csMemberResignin==='function') csMemberResignin();
+    else toast('Sign in again to continue.');
+    return;
+  }
+  if(kind==='busy'){ toast('Too many changes at once. Try again in a few minutes.'); return; }
+  if(kind==='offline'||kind==='server'){ toast('Not saved. Check your connection and try again.'); return; }
+  toast((r&&r.j&&typeof r.j.error==='string'&&r.j.error)||'That did not save.');
+}
+async function ncExec(path,body){
+  var r=await csWorkerPost(path,Object.assign({slug:ncSlug(),token:tnScToken()},body||{}));
+  if(!r.ok) ncSaySaveFail(r,true);
+  return r;
+}
+async function ncMember(path,body){
+  var r=await csWorkerPost(path,Object.assign({slug:ncSlug(),sessionToken:tnPlayerSessionToken()},body||{}));
+  if(!r.ok) ncSaySaveFail(r,false);
+  return r;
+}
+function ncEsc(s){ return csEsc(s); }
+function ncQ(s){ return ncEsc(s).replace(/'/g,'&#39;'); }
+
+// ── Chat through the worker ──────────────────────────────────
+var _ncChat={};        // channel -> { at, posts } in the app's own D.chat shape
+var _ncChatBusy={};
+var _ncChatAgain={};
+// The worker's list ({ id, text, at, exec, name, mine, via, author, comments[] }) in the shape the
+// chat screens already draw: posts keyed by id with createdAt, authorRole 'exec' or the author's
+// roster id as authorId, anon comments as anon. Account ids never reach the page.
+function ncChatMap(list){
+  var out={};
+  (Array.isArray(list)?list:[]).forEach(function(p){
+    if(!p||typeof p.id!=='string') return;
+    var m={text:String(p.text||''),createdAt:typeof p.at==='number'?p.at:0};
+    if(p.exec===true) m.authorRole='exec'; else if(typeof p.author==='string') m.authorId=p.author;
+    if(typeof p.via==='string') m.via=p.via;
+    if(p.mine===true) m._mine=true;
+    var cm={};
+    (Array.isArray(p.comments)?p.comments:[]).forEach(function(c){
+      if(!c||typeof c.id!=='string') return;
+      var x={text:String(c.text||''),createdAt:typeof c.at==='number'?c.at:0};
+      if(c.anon===true) x.anon=true; else if(typeof c.author==='string') x.authorId=c.author;
+      if(c.mine===true) x._mine=true;
+      cm[c.id]=x;
+    });
+    if(Object.keys(cm).length) m.comments=cm;
+    out[p.id]=m;
+  });
+  return out;
+}
+function ncChatIntoD(){
+  if(!D.chat||typeof D.chat!=='object') D.chat={};
+  Object.keys(_ncChat).forEach(function(ch){ D.chat[ch]=_ncChat[ch].posts; });
+}
+function ncChatAuth(){ return currentRole==='coach'?{token:tnScToken()}:{sessionToken:tnPlayerSessionToken()}; }
+function ncChatRefresh(ch,after){
+  if(!ch) return;
+  if(_ncChatBusy[ch]){ _ncChatAgain[ch]=after||_ncChatAgain[ch]||true; return; }
+  _ncChatBusy[ch]=true;
+  csWorkerPost('/club/chat/list',Object.assign({slug:ncSlug(),channel:ch},ncChatAuth())).then(function(r){
+    _ncChatBusy[ch]=false;
+    if(r.ok){
+      _ncChat[ch]={at:Date.now(),posts:ncChatMap(r.j.posts)};
+      ncChatIntoD();
+      if(typeof after==='function') after();
+    }
+    var again=_ncChatAgain[ch]; _ncChatAgain[ch]=null;
+    if(again) ncChatRefresh(ch,typeof again==='function'?again:null);
+  });
+}
+function ncChatOnScreen(){
+  if(document.visibilityState&&document.visibilityState!=='visible') return false;
+  if(currentRole==='player'){ var cl=document.getElementById('pp-panel-clublife'); return !!(cl&&cl.classList&&cl.classList.contains('active')); }
+  if(currentRole==='coach'){ var bp=document.getElementById('tab-broadcast'); return !!(bp&&bp.classList&&bp.classList.contains('active')); }
+  return false;
+}
+function ncChatTick(){
+  if(!ncChatOnScreen()) return;
+  if(currentRole==='player'){
+    ncChatRefresh(activeChatChannel,function(){ _ncOrig.renderClubChat(); });
+    if(activeChatChannel!=='allclub') ncChatRefresh('allclub',function(){ _ncOrig.renderLatestAlert(); });
+  } else ncChatRefresh(broadcastChannel,function(){ renderExecBroadcast(); });
+}
+// Exec moderation: remove any post or comment in the channel on screen.
+function ncExecDeletePost(ch,postId,commentId){
+  if(!confirm(commentId?'Remove this comment?':'Remove this post?')) return;
+  ncExec('/club/exec/chat-delete',{channel:ch,postId:postId,commentId:commentId||null}).then(function(r){
+    if(!r.ok) return;
+    toast(commentId?'Comment removed':'Post removed');
+    ncChatRefresh(ch,function(){ renderExecBroadcast(); });
+  });
+}
+function ncModerationHtml(){
+  var ch=broadcastChannel, msgs=(D.chat&&D.chat[ch])||{};
+  var ids=Object.keys(msgs).filter(function(k){ return msgs[k]&&typeof msgs[k]==='object'; })
+    .sort(function(a,b){ return (msgs[b].createdAt||0)-(msgs[a].createdAt||0); }).slice(0,10);
+  var who=function(o){ if(o.anon===true) return 'Anonymous'; if(o.authorRole==='exec') return 'Exec Team'; var a=gP(o.authorId); return a?((a.firstName||'')+' '+(a.lastName||'')).trim():'Member'; };
+  var btn=function(pid,cid){ return '<button class="btn btn-small btn-danger" style="padding:2px 8px;font-size:10px;" onclick="ncExecDeletePost(\''+ncQ(ch)+'\',\''+ncQ(pid)+'\''+(cid?',\''+ncQ(cid)+'\'':'')+')">Remove</button>'; };
+  var rows=ids.map(function(id){
+    var m=msgs[id], cm=m.comments||{};
+    return '<div style="padding:6px 0;border-bottom:1px solid var(--gray-lighter);font-size:13px;">'
+      +'<div style="display:flex;gap:8px;align-items:flex-start;"><div style="flex:1;"><span style="font-weight:700;">'+ncEsc(who(m))+'</span> '+ncEsc(String(m.text||'').slice(0,140))+'</div>'+btn(id)+'</div>'
+      +Object.keys(cm).map(function(cid){ var c=cm[cid]; return '<div style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 0 14px;font-size:12px;color:var(--charcoal);"><div style="flex:1;"><span style="font-weight:700;">'+ncEsc(who(c))+'</span> '+ncEsc(String(c.text||'').slice(0,140))+'</div>'+btn(id,cid)+'</div>'; }).join('')
+      +'</div>';
+  }).join('');
+  return '<div class="card" id="nc-moderation"><div class="card-title"><span class="bar"></span> 🧹 Remove a Post</div>'
+    +'<p style="font-size:12px;color:var(--gray);margin-bottom:8px;">The latest posts and comments in this channel. Execs can remove any of them.</p>'
+    +(rows||'<p style="color:var(--gray);font-size:13px;">No posts in this channel yet.</p>')+'</div>';
+}
+
+// ── Roster ───────────────────────────────────────────────────
+var _ncRosterFilter='all';
+function ncSquadOf(p){ return p&&p.tier&&clubSquadKeys().indexOf(p.tier)>=0?p.tier:'unassigned'; }
+function ncSetRosterFilter(f){ _ncRosterFilter=f; renderRoster(); }
+function ncStatusTag(p){
+  if(p.status==='removed') return ' <span style="font-size:10px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:0.5px;">Removed</span>';
+  if(p.status==='prospect') return ' <span style="font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;">Prospect</span>';
+  if(p.active===false) return ' <span style="font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.5px;">Inactive</span>';
+  return '';
+}
+function ncRenderRoster(){
+  var rl=document.getElementById('roster-list'); if(!rl) return;
+  var all=Array.isArray(D.players)?D.players.filter(Boolean):[];
+  if(!all.length){
+    rl.innerHTML='<div style="font-size:13px;color:var(--gray);text-align:center;padding:16px;">'+(_rosterLoaded?'No members yet. Members join with your club\'s join link.':'Loading roster...')+'</div>';
+    return;
+  }
+  var pills=[['all','All']].concat(clubSquads().map(function(s){ return [s.key,s.label]; })).concat([['unassigned','Unassigned'],['removed','Removed']]);
+  var list=all.slice().sort(function(a,b){ return String(a.lastName||'').localeCompare(String(b.lastName||''))||String(a.firstName||'').localeCompare(String(b.firstName||'')); })
+    .filter(function(p){
+      var removed=p.status==='removed';
+      if(_ncRosterFilter==='removed') return removed;
+      if(removed) return false;
+      return _ncRosterFilter==='all'||ncSquadOf(p)===_ncRosterFilter;
+    });
+  var h='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;" id="roster-tier-toggle">'
+    +pills.map(function(x){ return '<button class="filter-btn'+(_ncRosterFilter===x[0]?' active':'')+'" onclick="ncSetRosterFilter(\''+ncQ(x[0])+'\')" style="flex:1;text-align:center;">'+ncEsc(x[1])+'</button>'; }).join('')
+    +'</div>';
+  h+=list.map(function(p){
+    var id=ncQ(p.id), nm=ncEsc(((p.firstName||'')+' '+(p.lastName||'')).trim()||'Member');
+    var removed=p.status==='removed';
+    var name=(currentRole==='coach'&&!removed)
+      ?'<button class="player-name" style="background:none;border:none;padding:0;cursor:pointer;text-decoration:underline dotted;color:var(--red);font-family:inherit;font-size:inherit;font-weight:700;text-align:left;" onclick="coachOpenPlayer(\''+id+'\')">'+nm+'</button>'
+      :nm;
+    var actions=removed
+      ?'<button class="btn btn-small" style="padding:4px 10px;font-size:11px;background:#082A4F;color:#fff;border:none;" onclick="ncRestoreMember(\''+id+'\')">Restore</button>'
+      :'<button class="btn btn-small" onclick="editPlayerName(\''+id+'\')" style="padding:4px 8px;font-size:10px;background:var(--blue);color:var(--white);">✎</button>'
+       +' <button class="btn btn-danger btn-small" onclick="remPlayer(\''+id+'\')" style="padding:4px 8px;font-size:10px;">✕</button>';
+    return '<div class="roster-item" id="ritem-'+id+'">'+playerBadge(p)+' <span class="roster-name" id="rname-'+id+'">'+name+'</span>'+ncStatusTag(p)+' '+actions+'</div>';
+  }).join('')||'<div style="font-size:13px;color:var(--gray);padding:8px 0;">No members in this view.</div>';
+  rl.innerHTML=h;
+}
+function ncRestoreMember(pid){
+  var p=gP(pid); if(!p) return;
+  var nm=((p.firstName||'')+' '+(p.lastName||'')).trim()||'This member';
+  if(!confirm('Bring '+nm+' back to the club? They return as a prospect, and you place them on a squad again.')) return;
+  ncExec('/club/exec/member-restore',{memberId:pid}).then(function(r){
+    if(!r.ok) return;
+    p.status='prospect'; p.active=true; p.tier=null;
+    toast(nm+' is back as a prospect. Place them on a squad when ready.');
+    renderRoster(); if(typeof renderRecruiting==='function') renderRecruiting();
+  });
+}
+
+// ── Tier request card (member) ───────────────────────────────
+function ncTierRequestHtml(p){
+  var sq=clubSquads();
+  if(!p||!sq.length) return '';
+  var req=(D.tierRequests||{})[p.id];
+  var h='<div class="card" style="padding:12px 14px;margin-top:10px;">'
+    +'<div style="font-family:\'Bebas Neue\';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:4px;">Squad Placement</div>'
+    +'<div style="font-size:12px;color:var(--gray);margin-bottom:10px;line-height:1.5;">Your execs set your squad. You can ask to be considered for one below. This is a request, not a final placement.</div>';
+  var blurbs=sq.filter(function(s){ return s.blurb; }).map(function(s){ return '<div style="font-size:12px;color:var(--charcoal);margin-bottom:4px;line-height:1.5;"><strong>'+ncEsc(s.label)+':</strong> '+ncEsc(s.blurb)+'</div>'; }).join('');
+  h+=blurbs?'<div style="margin-bottom:8px;">'+blurbs+'</div>':'';
+  if(req&&req.tier) h+='<div style="font-size:13px;margin-bottom:10px;">You requested: <span class="tier-badge tier-'+ncQ(req.tier)+'">'+ncEsc(clubSquadLabel(req.tier))+'</span></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;">'+sq.map(function(s){ return '<button class="btn btn-small tier-'+ncQ(s.key)+'" style="flex:1;border:none;" onclick="playerRequestTier(\''+ncQ(s.key)+'\')">Request '+ncEsc(s.label)+'</button>'; }).join('')+'</div></div>';
+  return h;
+}
+
+// ── Owner: Club settings ─────────────────────────────────────
+var _ncTerms=null;
+function ncTermsFromConfig(){
+  var raw=Array.isArray(SC.club&&SC.club.duesTerms)?SC.club.duesTerms:[];
+  return raw.map(function(t){ return {label:String((t&&t.label)||''),opens:String((t&&t.opens)||''),closes:String((t&&t.closes)||'')}; });
+}
+function ncReadTerms(){
+  if(!_ncTerms) return;
+  _ncTerms=_ncTerms.map(function(t,i){
+    var g=function(k){ var el=document.getElementById('nc-term-'+k+'-'+i); return el?String(el.value||'').trim():t[k]; };
+    return {label:g('label'),opens:g('opens'),closes:g('closes')};
+  });
+}
+function ncAddTerm(){ ncReadTerms(); _ncTerms.push({label:'',opens:'',closes:''}); ncPaintSettings(); }
+function ncDropTerm(i){ ncReadTerms(); _ncTerms.splice(i,1); ncPaintSettings(); }
+var _ncSettingsOwner=false;
+function ncPaintSettings(){
+  var box=document.getElementById('club-settings-card'); if(!box) return;
+  if(!_ncSettingsOwner){ box.innerHTML=''; return; }
+  if(!_ncTerms) _ncTerms=ncTermsFromConfig();
+  var f=(SC.club&&SC.club.features)||{};
+  var sw=function(k,label,note){ return '<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;"><input type="checkbox" id="nc-feat-'+k+'"'+(f[k]===true?' checked':'')+'> <span style="font-weight:600;">'+label+'</span>'+(note?' <span style="font-size:11px;color:var(--gray);">'+note+'</span>':'')+'</label>'; };
+  var date=function(k,i,v){ return '<input type="date" class="form-input" id="nc-term-'+k+'-'+i+'" value="'+ncQ(v)+'" style="flex:1;min-width:130px;padding:6px;font-size:12px;">'; };
+  var rows=_ncTerms.map(function(t,i){
+    return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">'
+      +'<input class="form-input" id="nc-term-label-'+i+'" value="'+ncQ(t.label)+'" placeholder="Term name, e.g. Spring 2027" maxlength="30" style="flex:2;min-width:150px;padding:6px;font-size:12px;">'
+      +date('opens',i,t.opens)+date('closes',i,t.closes)
+      +'<button class="btn btn-small btn-secondary" style="padding:3px 8px;font-size:11px;" onclick="ncDropTerm('+i+')">Remove</button></div>';
+  }).join('');
+  box.innerHTML='<div class="card"><div class="card-title"><span class="bar"></span> ⚙️ Club Settings</div>'
+    +'<p style="font-size:12px;color:var(--gray);margin-bottom:8px;">Only the owner sees this card.</p>'
+    +sw('dues','Dues','Track who has paid each term')
+    +(SC.club.sport==='indoor'?'':sw('kingsNight','Kings Night','Practice nights that move ratings'))
+    +sw('partners','Partners','Members post to find a partner')
+    +sw('pickup','Pickup','A link to CourtSense pickup games')
+    +'<div style="font-family:\'Bebas Neue\';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin:12px 0 6px;">Dues calendar</div>'
+    +'<p style="font-size:11px;color:var(--gray);margin-bottom:6px;">One row per term: its name, the day it opens and the day it closes. The first term may leave the open date blank. Terms cannot overlap.</p>'
+    +(rows||'<p style="font-size:12px;color:var(--gray);">No terms yet.</p>')
+    +'<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;margin-bottom:10px;" onclick="ncAddTerm()">Add a term</button>'
+    +'<div><button class="btn btn-small" style="background:#082A4F;color:#fff;border:none;" onclick="ncSaveClubSettings()">Save settings</button></div>'
+    +'<div style="font-size:11px;color:var(--gray);margin-top:8px;">Changes can take up to a minute to show. Reload the app to see them.</div>'
+    +'</div>';
+}
+function ncTermId(label,used){
+  var base=String(label||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'term';
+  var id=base, n=2;
+  while(used[id]) id=base+'-'+(n++);
+  used[id]=1;
+  return id;
+}
+function ncSaveClubSettings(){
+  ncReadTerms();
+  var features={};
+  ['dues','kingsNight','partners','pickup'].forEach(function(k){
+    if(k==='kingsNight'&&SC.club.sport==='indoor') return;
+    var el=document.getElementById('nc-feat-'+k); if(el) features[k]=!!el.checked;
+  });
+  var body={features:features};
+  var terms=(_ncTerms||[]).filter(function(t){ return t.label||t.opens||t.closes; });
+  if(terms.length){
+    var used={};
+    body.duesTerms=terms.map(function(t,i){ return {id:ncTermId(t.label,used),label:t.label,opens:(i===0&&!t.opens)?null:t.opens,closes:t.closes}; });
+  }
+  ncExec('/club/settings',body).then(function(r){
+    if(!r.ok) return;
+    if(SC.club.features&&r.j.features) Object.keys(r.j.features).forEach(function(k){ SC.club.features[k]=r.j.features[k]===true; });
+    if(body.duesTerms) SC.club.duesTerms=body.duesTerms;
+    toast('Settings saved. Reload the app to see them.');
+  });
+}
+async function ncRenderClubSettings(){
+  var box=document.getElementById('club-settings-card'); if(!box) return;
+  var tok=tnScToken();
+  if(!tok){ _ncSettingsOwner=false; box.innerHTML=''; return; }
+  var r=await csWorkerPost('/auth/exec-list',{dbRoot:DB_ROOT,token:tok});
+  var me=null; try{ me=JSON.parse(sessionStorage.getItem('csCoachSession')||'null'); }catch(e){}
+  var myId=me&&me.accountId;
+  var mine=r.ok&&Array.isArray(r.j.execs)?r.j.execs.filter(function(e){ return e&&e.accountId===myId; })[0]:null;
+  _ncSettingsOwner=!!(mine&&mine.role==='owner');
+  ncPaintSettings();
+}
+
+// ── The layer ────────────────────────────────────────────────
+var _ncOrig={};
+(function newClubLayer(){
+  if(!isNewClub()) return;
+  var keep=function(n){ _ncOrig[n]=window[n]; };
+  ['renderClubChat','renderLatestAlert','renderExecBroadcast','renderPlayerPortal','renderClubLife','refreshTab','switchPPTab','coachOpenPlayer','renderExecManagement','setChatChannel'].forEach(keep);
+
+  // Squad colors and labels from the club's config.
+  try{
+    var css=clubSquads().map(function(s){ return '.tier-'+s.key+'{background:'+s.bg+';color:'+s.fg+';}'; }).join('');
+    var st=document.createElement('style'); st.textContent=css; if(document.head&&document.head.appendChild) document.head.appendChild(st);
+  }catch(e){}
+  TS_SQUAD_LABELS={}; clubSquads().forEach(function(s){ TS_SQUAD_LABELS[s.key]=s.label; });
+  PS_LOC_DEFAULT=ncDefaultLocation();
+  _pcFilter=clubSquadKeys()[0]||'all';
+  CHAT_CHANNELS.length=0; CHAT_CHANNELS.push(['allclub','All Club']); clubSquads().forEach(function(s){ CHAT_CHANNELS.push([s.key,s.label]); });
+
+  // Feature gates: the club's own slug, pages and flags.
+  TN_SLUG=ncSlug();
+  TN_REG_PAGE='https://courtsense.app'+(((SC.club&&SC.club.pagePath)||'').indexOf('/'+ncSlug()+'/')===0?SC.club.pagePath:'/'+ncSlug()+'/tournament.html');
+  TN_LIVE_PAGE='https://courtsense.app/'+ncSlug()+'/live.html';
+  TN_COURT_PAGE='https://courtsense.app/'+ncSlug()+'/court.html';
+  TN_PICKUP_ORG=(SC.club&&SC.club.tenantName)||SC.schoolName||'';
+  TN_PICKUP_BY='club:'+ncSlug();
+  tnCardEnabled=function(){ return newClubFeat('tournaments')&&currentRole==='coach'; };
+  if(newClubFeat('alerts')) PA_CLUBS[DB_ROOT]=SC.shortName||(SC.club&&SC.club.tenantName)||SC.schoolName||'Club';
+  if(newClubFeat('dues')) DUES_SLUG[DB_ROOT]=ncSlug();
+  if(!newClubFeat('kingsNight')){
+    ptHtml=function(){ return ''; };
+    ptStaleHtml=function(){ return ''; };
+    ptScanStale=function(){};
+  }
+
+  // Export: no leadership, practice group or contact columns; the club's own year label.
+  for(var i=INFO_FIELDS.length-1;i>=0;i--){
+    var fk=INFO_FIELDS[i].key;
+    if(fk==='lead'||fk==='pg'||(fk==='dues'&&!newClubFeat('dues'))||/email|phone|parent|guardian|contact/i.test(fk+' '+INFO_FIELDS[i].label)) INFO_FIELDS.splice(i,1);
+  }
+  INFO_FIELDS.forEach(function(f){
+    if(f.key==='tier') f.get=function(c){ return ncSquadOf(c.p)==='unassigned'?SHIRT_NO_TIER:c.p.tier; };
+    if(f.key==='year'){ f.label=ncYearLabel(); f.get=function(c){ return String((c.prof&&(c.prof.year||c.prof.yearAtFsu))||''); }; }
+  });
+
+  // Sign-in: own email and password only; there is no shared PIN.
+  try{
+    var alt=document.getElementById('pin-alt-link'); if(alt&&alt.style) alt.style.display='none';
+    var pad=document.getElementById('pin-pad-wrap'); if(pad&&pad.style) pad.style.display='none';
+  }catch(e){}
+  showSharedPinPad=function(){};
+  pinPress=async function(){};
+
+  // Direct writes fail closed.
+  var blocked=function(){ return Promise.resolve(false); };
+  fbSet=blocked; fbRemove=blocked; fbUpdateAt=blocked; _pwNodeUpdate=blocked;
+  _playerEmailSave=async function(){ return false; };
+
+  // Hidden features: their writers do nothing.
+  execSendMessage=function(){};
+  rcSendPlacementNotice=function(){};
+  tsSendInvite=function(){};
+  tsRemoveInvite=function(){};
+  coachSetLeadership=function(){};
+  execSyncLeadership=function(){};
+  coachSetStanding=function(){};
+  coachClearStanding=function(){};
+  updCt=function(){};
+  updJersey=function(){};
+  pgMovePlayerTier=function(){};
+  updateMemberMsgBadge=function(){};
+  renderMemberTravel=function(){ var el=document.getElementById('pp-panel-travel'); if(el) el.innerHTML=''; };
+  if(!newClubFeat('partners')) renderMemberPartnerPosts=function(){ var el=document.getElementById('pp-partner'); if(el) el.innerHTML=''; };
+  refreshTab=function(id){ if(!ncShowTab(id)) return; _ncOrig.refreshTab(id); if(id==='broadcast') ncChatRefresh(broadcastChannel,function(){ renderExecBroadcast(); }); if(id==='settings') ncRenderClubSettings(); };
+  switchPPTab=function(tab,btn){ if(!ncShowTab(tab)) return; _ncOrig.switchPPTab(tab,btn); };
+
+  // ── Roster, placement, removal ──
+  playerBadge=function(p){ if(!p) return ''; var t=ncSquadOf(p); return '<span class="tier-badge tier-'+ncQ(t)+'">'+ncEsc(clubSquadLabel(t))+'</span>'; };
+  renderRoster=function(){ ncRenderRoster(); };
+  savePlayerName=function(pid){
+    var fe=document.getElementById('efn-'+pid), le=document.getElementById('eln-'+pid);
+    var fn=fe&&fe.value?String(fe.value).trim():'', ln=le&&le.value?String(le.value).trim():'';
+    if(!fn||!ln){ toast('First and last name required'); return; }
+    if(!gP(pid)) return;
+    ncExec('/club/exec/roster',{memberId:pid,set:{firstName:fn,lastName:ln}}).then(function(r){ if(r.ok){ var p=gP(pid); if(p){ p.firstName=fn; p.lastName=ln; } toast('Name updated: '+fn+' '+ln); renderRoster(); } });
+  };
+  coachSetTier=function(pid,newTier){
+    var p=gP(pid); if(!p) return;
+    if(newTier!=='unassigned'&&clubSquadKeys().indexOf(newTier)<0) return;
+    ncExec('/club/exec/roster',{memberId:pid,set:{tier:newTier}}).then(function(r){
+      if(!r.ok) return;
+      p.tier=newTier; if(newTier!=='unassigned'){ delete p.status; delete p.tierRequest; }
+      if(D.tierRequests) delete D.tierRequests[pid];
+      var rq=document.getElementById('cpm-tier-req'); if(rq&&rq.remove) rq.remove();
+      var b=document.getElementById('cpm-tier-badge'); if(b){ b.className='tier-badge tier-'+newTier; b.textContent=clubSquadLabel(newTier); }
+      toast('Squad set: '+clubSquadLabel(newTier)+(r.j&&r.j.notified?'. They got an email.':''));
+      renderRoster(); if(typeof renderRecruiting==='function') renderRecruiting();
+    });
+  };
+  rcPlaceProspect=function(pid,tier){ if(!gP(pid)||clubSquadKeys().indexOf(tier)<0) return; coachSetTier(pid,tier); };
+  rcSetProspectActive=function(pid,active){
+    var p=gP(pid); if(!p) return;
+    ncExec('/club/exec/roster',{memberId:pid,set:{active:!!active}}).then(function(r){ if(!r.ok) return; p.active=!!active; renderRecruiting(); toast(active?'Prospect restored':'Marked inactive'); });
+  };
+  remPlayer=function(id){
+    var p=gP(id); if(!p) return;
+    var nm=((p.firstName||'')+' '+(p.lastName||'')).trim()||'this member';
+    if(!window.confirm('Remove '+nm+' from the club? Their history stays, and an exec can bring them back later.')) return;
+    ncExec('/club/exec/member-remove',{memberId:id}).then(function(r){ if(!r.ok) return; p.active=false; p.status='removed'; toast(nm+' removed'); renderRoster(); });
+  };
+  coachOpenPlayer=function(pid){
+    _ncOrig.coachOpenPlayer(pid);
+    var p=gP(pid); if(!p) return;
+    var meta=document.getElementById('cpm-meta'); if(!meta) return;
+    var cur=ncSquadOf(p), req=(D.tierRequests||{})[pid];
+    var h='<span class="tier-badge tier-'+ncQ(cur)+'" id="cpm-tier-badge">'+ncEsc(clubSquadLabel(cur))+'</span>'+ncStatusTag(p);
+    if(currentRole==='coach'&&p.status!=='removed'){
+      h+=' <select class="tier-select" onchange="coachSetTier(\''+ncQ(pid)+'\',this.value)">'
+        +[['unassigned','Unassigned']].concat(clubSquads().map(function(s){ return [s.key,s.label]; })).map(function(x){ return '<option value="'+ncQ(x[0])+'"'+(x[0]===cur?' selected':'')+'>'+ncEsc(x[1])+'</option>'; }).join('')
+        +'</select>';
+    }
+    if(req&&req.tier) h+=' <span class="tier-badge tier-'+ncQ(req.tier)+'" id="cpm-tier-req" title="Member requested this squad">Requested: '+ncEsc(clubSquadLabel(req.tier))+'</span>';
+    meta.innerHTML=h;
+    var sb=document.getElementById('cpm-standing-block'); if(sb) sb.innerHTML='';
+  };
+
+  // ── Tryouts, practice, attendance, check-in ──
+  tsAddSession=function(){
+    ncExec('/club/exec/session',{action:'create',set:{name:'New Tryout Session',location:ncDefaultLocation()}}).then(function(r){ if(r.ok) toast('Session added'); });
+  };
+  tsPersistSessionForm=function(sid,form){
+    var nm=form.name||'Tryout Session';
+    ncExec('/club/exec/session',{action:'update',sessionId:sid,set:{name:nm,date:form.date||'',time:form.time||'',location:form.location||''}});
+    if(!D.tryoutSessions) D.tryoutSessions={};
+    var rec=D.tryoutSessions[sid]||{};
+    rec.name=nm; rec.date=form.date; rec.time=form.time; rec.location=form.location;
+    D.tryoutSessions[sid]=rec;
+  };
+  tsDeleteSession=function(sid){
+    if(!window.confirm('Delete this tryout session? Its attendance will be removed.')) return;
+    ncExec('/club/exec/session',{action:'delete',sessionId:sid}).then(function(r){ if(r.ok) toast('Session deleted'); });
+  };
+  tsMarkAttendance=function(sid,pid,present){
+    ncExec('/club/exec/attendance',{sessionId:sid,memberId:pid,present:!!present}).then(function(r){ if(r.ok) toast(present?'Marked present':'Marked absent'); });
+  };
+  tsClearAttendance=function(sid,pid){
+    ncExec('/club/exec/attendance',{sessionId:sid,memberId:pid,present:null}).then(function(r){ if(r.ok) toast('Attendance cleared'); });
+  };
+  tsMoveChecked=function(sid){
+    var boxes=document.querySelectorAll('input.ts-move-box[data-sid="'+sid+'"]:checked');
+    if(!boxes.length){ toast('Pick at least one check-in to move'); return; }
+    var sel=document.getElementById('ts-move-to-'+sid);
+    var to=sel?sel.value:'';
+    if(!to){ toast('Choose a session to move them to'); return; }
+    if(to===sid){ toast('That is the same session'); return; }
+    var src=(D.tryoutAttendance||{})[sid]||{};
+    var jobs=[];
+    Array.prototype.forEach.call(boxes,function(b){
+      var pid=b.getAttribute('data-pid'); var rec=src[pid]; if(!rec) return;
+      jobs.push(ncExec('/club/exec/attendance',{sessionId:to,memberId:pid,present:!!rec.present}).then(function(r){
+        return r.ok?ncExec('/club/exec/attendance',{sessionId:sid,memberId:pid,present:null}).then(function(r2){ return r2.ok; }):false;
+      }));
+    });
+    Promise.all(jobs).then(function(res){
+      var moved=res.filter(Boolean).length, dest=(D.tryoutSessions||{})[to];
+      toast(moved?('Moved '+moved+' to '+((dest&&dest.name)||'the other session')):'Nothing to move');
+    });
+  };
+  processPendingTryout=function(){
+    if(!tsFeatureOn()) return;
+    var sid=tryoutHoldGet();
+    _pendingTryout=sid;
+    if(!sid||!_tryoutSessionsLoaded) return;
+    if(currentRole==='coach'){
+      if(!_tryoutExecNoticeShown){ _tryoutExecNoticeShown=true; tryoutNotice('error','You are signed in as an '+COACH_LABEL.toLowerCase()+'. Use a member account to check in.'); }
+      return;
+    }
+    if(currentRole!=='player'||!currentPlayerId) return;
+    var sess=(D.tryoutSessions||{})[sid];
+    if(!sess||sess.closed===true){ tryoutHoldClear(); tryoutNotice('error','That check-in link is no longer active. Ask an '+COACH_LABEL.toLowerCase()+' for the current code.'); return; }
+    if(_tryoutWriteBusy) return;
+    _tryoutWriteBusy=true;
+    var nm=tsSessionType(sess)==='practice'?practiceSessionLabel(sess):(sess.name||'this session');
+    csWorkerPost('/club/checkin',{slug:ncSlug(),sessionToken:tnPlayerSessionToken(),sessionId:sid}).then(function(r){
+      _tryoutWriteBusy=false;
+      if(r.ok){ tryoutHoldClear(); tryoutNotice('ok','You are checked in to '+nm+'.'); return; }
+      if(r.j&&r.j.code==='session_closed'){ tryoutHoldClear(); tryoutNotice('error','That check-in is closed. Ask an '+COACH_LABEL.toLowerCase()+' for the current code.'); return; }
+      if(r.kind==='signin'){ tryoutNotice('error','Sign in again, then open the check-in link once more.'); return; }
+      tryoutNotice('error','Check-in did not go through. Open the link again to retry.');
+    });
+  };
+  pcStartPractice=function(squad){
+    if(!tsFeatureOn()||currentRole!=='coach') return;
+    if(clubSquadKeys().indexOf(squad)<0) return;
+    var today=td(), label=clubSquadLabel(squad)+' practice';
+    var found=pcFindPractice(squad,today);
+    _pcFilter=squad; _pcQuery='';
+    if(newClubFeat('kingsNight')) pcLoadRatings();
+    if(found){ _pcOpenSid=found.sid; renderPracticeCheckin(); toast(label+' reopened'); return; }
+    var sched=psSchedule(squad);
+    var set={type:'practice',squad:squad,name:clubSquadLabel(squad)+' Practice',date:today,time:sched.time||'',location:sched.location||ncDefaultLocation()};
+    ncExec('/club/exec/session',{action:'create',set:set}).then(function(r){
+      if(!r.ok||!r.j.sessionId) return;
+      var sid=String(r.j.sessionId);
+      if(!D.tryoutSessions) D.tryoutSessions={};
+      if(!D.tryoutSessions[sid]) D.tryoutSessions[sid]=Object.assign({},set,{createdAt:Date.now(),closed:false});
+      _pcOpenSid=sid; renderPracticeCheckin(); toast(label+' started');
+    });
+  };
+  pcSetFilter=function(f){ _pcFilter=clubSquadKeys().indexOf(f)>=0?f:'all'; renderPracticeCheckin(); };
+  psSaveSchedule=function(tier){
+    if(clubSquadKeys().indexOf(tier)<0) return;
+    var locEl=document.getElementById('ps-loc-'+tier);
+    var rec={days:psReadDays(tier),time:psComposeTime(tier),location:locEl&&locEl.value?String(locEl.value).trim():''};
+    ncExec('/club/exec/practice-schedule',{squad:tier,days:rec.days,time:rec.time,location:rec.location}).then(function(r){
+      if(!r.ok) return;
+      if(!D.practiceSchedule) D.practiceSchedule={};
+      D.practiceSchedule[tier]=Object.assign({},rec,{updatedAt:Date.now()});
+      renderTeamAnalysis();
+      toast(clubSquadLabel(tier)+' practice schedule saved'+(r.j&&r.j.posted?'. Members were told in All Club.':''));
+    });
+  };
+  renderTeamAnalysis=function(){
+    var pane=document.getElementById('tab-teamanalysis'); if(!pane) return;
+    pane.innerHTML=practiceCheckinHtml()+practiceScheduleEditorHtml();
+    renderPracticeCheckin();
+    ptScanStale();
+  };
+  memberPracticeHtml=function(p){
+    if(!p||ncSquadOf(p)==='unassigned') return '';
+    var txt=psScheduleText(psSchedule(p.tier));
+    return '<div class="card" style="padding:12px 14px;margin-top:10px;">'
+      +'<div style="font-family:\'Bebas Neue\';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:6px;">Your Practice Schedule</div>'
+      +'<div style="font-size:13px;margin-bottom:4px;">You are on the <span class="tier-badge tier-'+ncQ(p.tier)+'">'+ncEsc(clubSquadLabel(p.tier))+'</span> squad.</div>'
+      +(txt?'<div style="font-size:13px;color:var(--charcoal);line-height:1.5;">'+ncEsc(txt)+'</div>':'<div style="font-size:12px;color:var(--gray);">Your practice schedule will be posted soon.</div>')
+      +'</div>';
+  };
+
+  // ── Pinned note and exec broadcasts ──
+  execSetPinned=function(){
+    var ta=document.getElementById('pin-text'); if(!ta) return;
+    var text=String(ta.value||'').trim();
+    if(!text){ toast('Type an announcement to pin, or use Unpin to clear it.'); return; }
+    ncExec('/club/exec/pinned',{text:text}).then(function(r){ if(!r.ok) return; D.pinned=(r.j&&r.j.pinned)||{text:text,at:Date.now()}; toast('Pinned to member portals.'); renderExecBroadcast(); });
+  };
+  execClearPinned=function(){
+    ncExec('/club/exec/pinned',{text:null}).then(function(r){ if(!r.ok) return; D.pinned=null; toast('Unpinned.'); renderExecBroadcast(); });
+  };
+  postExecBroadcast=function(){
+    var ta=document.getElementById('bc-text'); if(!ta) return;
+    var text=String(ta.value||'').trim(); if(!text) return;
+    var ch=broadcastChannel;
+    ncExec('/club/chat/post',{channel:ch,text:text}).then(function(r){
+      if(!r.ok) return;
+      ta.value='';
+      toast('Broadcast posted to '+(clubSquadLabel(ch)||ch));
+      ncChatRefresh(ch,function(){ renderExecBroadcast(); });
+    });
+  };
+  renderExecBroadcast=function(){
+    ncChatIntoD();
+    _ncOrig.renderExecBroadcast();
+    var pane=document.getElementById('tab-broadcast'); if(!pane) return;
+    var h=ncModerationHtml();
+    if(typeof pane.insertAdjacentHTML==='function') pane.insertAdjacentHTML('beforeend',h); else pane.innerHTML+=h;
+  };
+  setBroadcastChannel=function(ch){ broadcastChannel=ch; renderExecBroadcast(); ncChatRefresh(ch,function(){ renderExecBroadcast(); }); };
+
+  // ── Member chat ──
+  visibleChatChannels=function(){ var me=gP(currentPlayerId), out=['allclub'], t=ncSquadOf(me); if(t!=='unassigned') out.push(t); return out; };
+  canPostInChannel=function(ch){ var me=gP(currentPlayerId); return !!me&&ch!=='allclub'&&ncSquadOf(me)===ch; };
+  isCurrentLeader=function(){ return false; };
+  renderClubChat=function(){ ncChatIntoD(); _ncOrig.renderClubChat(); };
+  renderLatestAlert=function(){ ncChatIntoD(); _ncOrig.renderLatestAlert(); };
+  setChatChannel=function(ch){ _ncOrig.setChatChannel(ch); ncChatRefresh(activeChatChannel,function(){ _ncOrig.renderClubChat(); }); };
+  renderClubLife=function(){
+    _ncOrig.renderClubLife();
+    ncChatRefresh(activeChatChannel,function(){ _ncOrig.renderClubChat(); });
+    if(activeChatChannel!=='allclub') ncChatRefresh('allclub',function(){ _ncOrig.renderLatestAlert(); });
+  };
+  postClubChat=function(){
+    if(!currentPlayerId||!canPostInChannel(activeChatChannel)) return;
+    var ta=document.getElementById('cc-text'); if(!ta) return;
+    var text=String(ta.value||'').trim(); if(!text) return;
+    var ch=activeChatChannel;
+    ncMember('/club/chat/post',{channel:ch,text:text}).then(function(r){ if(!r.ok) return; ta.value=''; ncChatRefresh(ch,function(){ _ncOrig.renderClubChat(); }); });
+  };
+  postClubComment=function(postId){
+    if(!currentPlayerId) return;
+    var ch=activeChatChannel;
+    if(!(D.chat&&D.chat[ch]&&D.chat[ch][postId])) return;
+    var ta=document.getElementById('cc-comment-text-'+postId); if(!ta) return;
+    var text=String(ta.value||'').trim(); if(!text) return;
+    var anonEl=document.getElementById('cc-anon-'+postId);
+    var anon=anonCommentsAvailable()&&!!(anonEl&&anonEl.checked);
+    ncMember('/club/chat/comment',{channel:ch,postId:postId,text:text,anon:anon}).then(function(r){ if(!r.ok) return; ta.value=''; ncChatRefresh(ch,function(){ _ncOrig.renderClubChat(); }); });
+  };
+  delClubChat=function(id){
+    var ch=activeChatChannel, m=(D.chat&&D.chat[ch])?D.chat[ch][id]:null;
+    if(!m) return;
+    if(!(m._mine||(m.authorId&&m.authorId===currentPlayerId))){ toast('You can only delete your own messages.'); return; }
+    if(!confirm('Delete this message?')) return;
+    ncMember('/club/chat/delete',{channel:ch,postId:id}).then(function(r){ if(r.ok) ncChatRefresh(ch,function(){ _ncOrig.renderClubChat(); }); });
+  };
+  delClubComment=function(postId,commentId){
+    var ch=activeChatChannel, post=(D.chat&&D.chat[ch])?D.chat[ch][postId]:null;
+    var c=(post&&post.comments)?post.comments[commentId]:null;
+    if(!c) return;
+    if(!(c.anon!==true&&(c._mine||c.authorId===currentPlayerId))){ toast('You can only delete your own comments.'); return; }
+    if(!confirm('Delete this comment?')) return;
+    ncMember('/club/chat/delete',{channel:ch,postId:postId,commentId:commentId}).then(function(r){ if(r.ok) ncChatRefresh(ch,function(){ _ncOrig.renderClubChat(); }); });
+  };
+  setInterval(ncChatTick,30000);
+
+  // ── Member portal: squad request, email preferences ──
+  playerRequestTier=function(choice){
+    if(!currentPlayerId||clubSquadKeys().indexOf(choice)<0) return;
+    ncMember('/club/member/tier-request',{tier:choice}).then(function(r){
+      if(!r.ok) return;
+      if(!D.tierRequests) D.tierRequests={};
+      D.tierRequests[currentPlayerId]={tier:choice,ts:Date.now()};
+      toast('Requested '+clubSquadLabel(choice)+'. Your execs will review it.');
+      renderPlayerPortal();
+    });
+  };
+  var PREF_IDS={'pp-notif-club':'notifClub','pp-notif-assign':'notifAssign','pp-notif-plan':'notifPlan','pp-notif-cnote':'notifCnote','pp-notif-score':'notifScore'};
+  loadEmailPrefs=function(pid){
+    if(!pid) return;
+    var addr=document.getElementById('pp-email-addr'); if(addr){ addr.value=''; if(addr.style) addr.style.display='none'; }
+    csWorkerPost('/club/member/email-prefs',{slug:ncSlug(),sessionToken:tnPlayerSessionToken()}).then(function(r){
+      if(!r.ok||!r.j.prefs) return;
+      Object.keys(PREF_IDS).forEach(function(id){ var e=document.getElementById(id); if(e) e.checked=r.j.prefs[PREF_IDS[id]]!==false; });
+    });
+  };
+  saveEmailPrefs=function(){
+    if(!currentPlayerId){ toast('Not logged in'); return; }
+    var prefs={};
+    Object.keys(PREF_IDS).forEach(function(id){ var e=document.getElementById(id); if(e) prefs[PREF_IDS[id]]=!!e.checked; });
+    ncMember('/club/member/email-prefs',{prefs:prefs}).then(function(r){
+      if(!r.ok) return;
+      toast('Email preferences saved!');
+      var savedEl=document.getElementById('pp-email-saved');
+      if(savedEl&&savedEl.style){ savedEl.style.opacity='1'; setTimeout(function(){ savedEl.style.opacity='0'; },2500); }
+    });
+  };
+  var _ncPrefsFor=null;
+  renderPlayerPortal=function(){
+    _ncOrig.renderPlayerPortal.apply(this,arguments);
+    var p=gP(currentPlayerId); if(!p) return;
+    var tr=document.getElementById('pp-tier-request'); if(tr) tr.innerHTML=ncTierRequestHtml(p);
+    var meta=document.getElementById('pp-meta'); if(meta) meta.innerHTML=playerBadge(p)+ncStatusTag(p);
+    if(_ncPrefsFor!==currentPlayerId){ _ncPrefsFor=currentPlayerId; loadEmailPrefs(currentPlayerId); }
+  };
+
+  // ── Exec list: by club member, through the club's own route ──
+  execManage=async function(action,target,name){
+    if(action==='remove'&&!confirm('Remove '+(name||'this exec')+' from exec access?')) return;
+    if(action==='transfer'&&!confirm('Make '+(name||'this exec')+' the owner? You stay on as an exec but lose owner controls.')) return;
+    var rec=(Array.isArray(D.players)?D.players:[]).filter(function(p){ return p&&p.accountId===target; })[0];
+    if(!rec){ toast('Only club members can be execs'); return; }
+    var r=await ncExec('/club/exec/manage',{action:action,memberId:rec.id});
+    if(r.ok) toast(action==='add'?'Exec added':action==='remove'?'Exec removed':'Ownership transferred');
+    renderExecManagement();
+  };
+  renderExecManagement=async function(){
+    await _ncOrig.renderExecManagement();
+    var b=document.getElementById('exec-mgmt-card');
+    if(b&&typeof b.innerHTML==='string') b.innerHTML=b.innerHTML.split(' The shared PIN keeps working during the transition.').join('');
+    ncRenderClubSettings();
+  };
+})();
+
 initFB();
 window.addEventListener('popstate',function(e){
   var ol=document.getElementById('school-fans-overlay');
