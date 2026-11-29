@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Join a Club | CourtSense</title>
+<meta name="description" content="Join your volleyball club on CourtSense.">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="/signup-source.js"></script>
+<script src="/auth.js?v=72a7b39c"></script>
+<style>
+  :root{ --navy:#082A4F; --accent:#1F4E79; --ink:#1d2430; --gray:#5f6b7a; --line:#dde3ea; --bg:#f4f6f9; --red:#b3261e; --green:#1f7a4d; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Barlow',system-ui,sans-serif; font-size:16px; line-height:1.45; }
+  .wrap{ max-width:560px; margin:0 auto; padding:16px 16px 48px; }
+  .head{ display:flex; align-items:center; gap:12px; margin:8px 0 16px; }
+  .logo{ width:56px; height:56px; border-radius:12px; background:#fff; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:28px; flex:none; }
+  .logo img{ width:100%; height:100%; object-fit:contain; }
+  h1{ font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:30px; letter-spacing:1px; line-height:1.05; margin:0; color:var(--navy); }
+  .sub{ font-size:14px; color:var(--gray); margin-top:2px; }
+  .card{ background:#fff; border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .section-title{ font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:1px; color:var(--navy); margin:0 0 10px; }
+  label.f{ display:block; font-size:13px; font-weight:600; color:var(--ink); margin:10px 0 4px; }
+  .req{ color:var(--red); }
+  input[type=text],input[type=email],input[type=password],input[type=tel],input[type=number],select{ width:100%; padding:12px; border:2px solid var(--line); border-radius:8px; font-family:inherit; font-size:16px; background:#fff; }
+  input:focus,select:focus{ outline:none; border-color:var(--accent); }
+  .row{ display:flex; gap:10px; } .row > div{ flex:1; min-width:0; }
+  .choice{ display:flex; gap:10px; } .choice label{ flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:12px; border:2px solid var(--line); border-radius:8px; font-weight:600; cursor:pointer; }
+  .choice input{ accent-color:var(--accent); }
+  .note{ font-size:12px; color:var(--gray); margin-top:4px; }
+  .ferr{ font-size:12px; color:var(--red); margin-top:4px; min-height:0; }
+  .agree{ display:flex; gap:10px; align-items:flex-start; padding:10px 0; font-size:14px; }
+  .agree input{ margin-top:3px; width:20px; height:20px; flex:none; accent-color:var(--accent); }
+  .btn{ display:block; width:100%; padding:14px; border:none; border-radius:10px; background:var(--accent); color:#fff; font-family:'Bebas Neue',sans-serif; font-size:21px; letter-spacing:1px; cursor:pointer; text-align:center; text-decoration:none; }
+  .btn[disabled]{ opacity:.6; cursor:default; }
+  .msg{ font-size:14px; padding:10px 12px; border-radius:8px; margin:10px 0; display:none; }
+  .msg.on{ display:block; } .msg.err{ background:#fdecea; color:var(--red); } .msg.ok{ background:#e8f5ee; color:var(--green); }
+  .hidden{ display:none !important; }
+  .center{ text-align:center; }
+  .foot{ text-align:center; font-size:12px; color:var(--gray); margin-top:18px; }
+  .foot a{ color:var(--gray); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="logo" id="cj-logo">🏐</div>
+    <div><h1 id="cj-name">Join your club</h1><div class="sub" id="cj-sub">On CourtSense</div></div>
+  </div>
+
+  <div class="card center" id="cj-loading">Loading your club...</div>
+  <div class="card center hidden" id="cj-missing">We could not find that club. Check the link your execs sent you.</div>
+
+  <!-- ══ THE JOIN FORM ══ -->
+  <form id="cj-form" class="hidden" novalidate onsubmit="return false;">
+    <div class="card">
+      <div class="section-title">01 &middot; Your account</div>
+      <label class="f" for="email">Email <span class="req">*</span></label>
+      <input type="email" id="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+      <div class="ferr" id="err-email"></div>
+      <div class="msg err" id="cj-step1-err"></div>
+      <button type="button" class="btn" id="cj-continue" style="margin-top:12px;" onclick="cjContinue()">Continue</button>
+      <div id="pw-wrap" class="hidden">
+        <label class="f" for="pw">Create a password <span class="req">*</span></label>
+        <input type="password" id="pw" autocomplete="new-password" placeholder="At least 8 characters">
+        <div class="note">New to CourtSense? This creates your account.</div>
+        <div class="ferr" id="err-pw"></div>
+      </div>
+      <div class="note hidden" id="signed-in-note"></div>
+      <button type="button" class="btn hidden" id="cj-change-email" style="margin-top:10px;background:#fff;color:var(--accent);border:2px solid var(--accent);font-size:17px;" onclick="cjChangeEmail()">Use a different email</button>
+    </div>
+
+    <!-- The rest of the form shows once the account step is done. -->
+    <div id="cj-rest" class="hidden">
+
+    <div class="card">
+      <div class="section-title">02 &middot; About you</div>
+      <div class="row">
+        <div><label class="f" for="first">First name <span class="req">*</span></label><input type="text" id="first" autocomplete="given-name" maxlength="60"></div>
+        <div><label class="f" for="last">Last name <span class="req">*</span></label><input type="text" id="last" autocomplete="family-name" maxlength="60"></div>
+      </div>
+      <div class="ferr" id="err-name"></div>
+      <label class="f">Gender <span class="req">*</span></label>
+      <div class="choice">
+        <label><input type="radio" name="gender" value="M"> Male</label>
+        <label><input type="radio" name="gender" value="F"> Female</label>
+      </div>
+      <div class="ferr" id="err-gender"></div>
+      <label class="f" for="cell">Cell phone <span class="req">*</span></label>
+      <input type="tel" id="cell" autocomplete="tel" inputmode="tel" placeholder="(555) 555-0123">
+      <div class="ferr" id="err-cell"></div>
+      <label class="agree"><input type="checkbox" id="adult" onchange="cjSyncSms()"><span>I'm 18 or older.</span></label>
+      <label class="agree hidden" id="sms-wrap"><input type="checkbox" id="sms"><span><strong>Text messages.</strong> Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span></label>
+    </div>
+
+    <div class="card">
+      <div class="section-title">03 &middot; In the club</div>
+      <div id="squad-wrap" class="hidden">
+        <label class="f" for="squad">Squad you would like to try for</label>
+        <select id="squad"></select>
+        <div class="note">Your execs place every member. This is only a request.</div>
+      </div>
+      <div class="row">
+        <div><label class="f" for="year" id="year-label">Year</label><input type="text" id="year" maxlength="20"></div>
+        <div><label class="f" for="shirt">Shirt size</label>
+          <select id="shirt"><option value="">Pick one</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></div>
+      </div>
+      <label class="f" for="major">Major</label><input type="text" id="major" maxlength="60">
+      <div class="row">
+        <div><label class="f" for="instagram">Instagram</label><input type="text" id="instagram" maxlength="40" autocapitalize="none" placeholder="@handle"></div>
+        <div><label class="f" for="tiktok">TikTok</label><input type="text" id="tiktok" maxlength="40" autocapitalize="none" placeholder="@handle"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">04 &middot; Ratings</div>
+      <label class="f" for="truvolley">TruVolley number</label>
+      <input type="number" id="truvolley" inputmode="decimal" step="0.01" min="0" max="20" placeholder="For example 5.5">
+      <div class="note">Used to set your starting rating.</div>
+      <div class="ferr" id="err-truvolley"></div>
+      <label class="f" for="vl">Volleyball Life number</label>
+      <input type="text" id="vl" maxlength="40" autocapitalize="none">
+    </div>
+
+    <div class="card">
+      <div class="section-title">05 &middot; Emergency contact</div>
+      <label class="f" for="ecname">Name</label><input type="text" id="ecname" maxlength="80">
+      <label class="f" for="ecphone">Phone</label><input type="tel" id="ecphone" inputmode="tel">
+      <div class="ferr" id="err-ecphone"></div>
+      <div class="note">Other members never see it.</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">06 &middot; Before you go</div>
+      <label class="agree hidden" id="dues-wrap"><input type="checkbox" id="dues"><span><strong>Dues.</strong> I understand club dues are due at the start of the season, and my spot is confirmed once dues are paid.</span></label>
+      <label class="agree"><input type="checkbox" id="waiver"><span><strong>Liability waiver.</strong> <span id="waiver-text"></span> <span class="req">*</span></span></label>
+      <div class="ferr" id="err-waiver"></div>
+      <div class="msg err" id="cj-err"></div>
+      <button type="button" class="btn" id="cj-go" onclick="cjSubmit()">Join the club</button>
+    </div>
+    </div>
+  </form>
+
+  <!-- ══ DONE ══ -->
+  <div class="card center hidden" id="cj-done">
+    <div class="section-title" id="done-title">You're in!</div>
+    <p id="done-text"></p>
+    <p class="note hidden" id="done-checkin"></p>
+    <a class="btn" id="done-open" href="/">Open the club</a>
+  </div>
+
+  <!-- ══ CHECK YOUR EMAIL (an account that never set a password) ══ -->
+  <div class="card center hidden" id="cj-claim">
+    <div class="section-title">Check your email</div>
+    <p>You already have a CourtSense account, but it has no password yet. We sent a link to <strong id="claim-email"></strong>. Set your password there, then come back to this page to finish joining.</p>
+  </div>
+
+  <div class="foot">CourtSense &middot; <a href="/privacy/">Privacy</a></div>
+</div>
+
+<script>
+/* CJ:BEGIN pure helpers (no DOM, no network), read by the worker's club-join-page-check */
+var CJ = {
+  WORKER: 'https://courtsense-email-worker.markmcnees-479.workers.dev',
+  ROSTER_PATH: 'tally_kotb_pickup/players',
+  SMS_CONSENT_VERSION: 'courtsense-sms-v2',
+  DEFAULT_WAIVER: "I understand volleyball carries a risk of injury. I agree to {Club}'s liability waiver and choose to play at my own risk.",
+  SHIRTS: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  CONTACT_FAILED: "We could not save your phone or emergency contact. Please tell your club's execs.",
+  // A new club only: a kind 'club' config with its club block, not a demo, not FSU Grass.
+  isNewClub: function(cfg){
+    if(!cfg || typeof cfg !== 'object' || cfg.kind !== 'club' || !cfg.club || typeof cfg.club !== 'object' || cfg.demoMode) return false;
+    var m = String((cfg.dbRoots && cfg.dbRoots.matches) || '');
+    return m !== 'grass_club_matches' && m.indexOf('demo_') !== 0;
+  },
+  clubName: function(cfg){ return String((cfg.club && cfg.club.tenantName) || cfg.displayName || cfg.schoolName || 'your club'); },
+  waiverText: function(cfg){
+    var own = cfg && cfg.club && typeof cfg.club.waiverText === 'string' ? cfg.club.waiverText.trim() : '';
+    return own || CJ.DEFAULT_WAIVER.split('{Club}').join(CJ.clubName(cfg));
+  },
+  squads: function(cfg){
+    var t = cfg && cfg.club && Array.isArray(cfg.club.tiers) ? cfg.club.tiers : [];
+    return t.filter(function(x){ return x && /^[a-z0-9_]{1,24}$/.test(String(x.key || '')); }).map(function(x){ return { key: String(x.key), label: String(x.label || x.key) }; });
+  },
+  duesOn: function(cfg){ return !!(cfg && cfg.club && cfg.club.features && cfg.club.features.dues === true); },
+  accent: function(cfg){
+    var a = (cfg && cfg.club && cfg.club.accent) || (cfg && cfg.colors && cfg.colors.primary) || '';
+    return /^#[0-9a-fA-F]{6}$/.test(a) ? a : '#1F4E79';
+  },
+  // Mirrors the worker's normalizePhone (src/auth.ts), as fsu_grass/signup.html does.
+  phone: function(input){
+    var raw = String(input == null ? '' : input).trim();
+    if(!raw) return { primary: null, raw: '', malformed: false };
+    var d = raw.replace(/\D/g, '');
+    if(raw.charAt(0) === '+'){ return (d.length >= 8 && d.length <= 15) ? { primary: '+' + d, raw: raw, malformed: false } : { primary: null, raw: raw, malformed: true }; }
+    if(d.length === 10) return { primary: '+1' + d, raw: raw, malformed: false };
+    if(d.length === 11 && d.charAt(0) === '1') return { primary: '+1' + d.slice(1), raw: raw, malformed: false };
+    return { primary: null, raw: raw, malformed: true };
+  },
+  // Field errors by id; an empty object means the form is ready. needPassword: a new account.
+  validate: function(f, needPassword){
+    var e = {};
+    if(!/^\S+@\S+\.\S+$/.test(String(f.email || '').trim())) e.email = 'Enter your email.';
+    if(needPassword && String(f.password || '').length < 8) e.pw = 'Use at least 8 characters.';
+    if(!String(f.first || '').trim() || !String(f.last || '').trim()) e.name = 'Enter your first and last name.';
+    if(f.gender !== 'M' && f.gender !== 'F') e.gender = 'Pick Male or Female.';
+    var p = CJ.phone(f.cell);
+    if(!p.primary) e.cell = p.malformed ? 'That phone number does not look right. Use a 10 digit number, or a plus sign and the full number.' : 'Enter your cell phone.';
+    if(String(f.ecphone || '').trim() && CJ.phone(f.ecphone).malformed) e.ecphone = 'That phone number does not look right.';
+    var tv = String(f.truvolley == null ? '' : f.truvolley).trim();
+    if(tv !== '' && !(isFinite(+tv) && +tv >= 0 && +tv <= 20)) e.truvolley = 'Enter a TruVolley number from 0 to 20, or leave it blank.';
+    if(f.waiver !== true) e.waiver = 'Agree to the club waiver to join.';
+    return e;
+  },
+  joinBody: function(slug, token, f, cfg){
+    var tv = String(f.truvolley == null ? '' : f.truvolley).trim();
+    var body = {
+      slug: slug, sessionToken: token, waiverAgreed: f.waiver === true, duesAgreed: CJ.duesOn(cfg) ? f.dues === true : false,
+      gender: f.gender, adult: f.adult === true,
+      profile: { year: String(f.year || '').trim(), major: String(f.major || '').trim(), instagram: String(f.instagram || '').trim(), tiktok: String(f.tiktok || '').trim() },
+      emailPrefs: { notifClub: true, notifAssign: true, notifPlan: true, notifCnote: true, notifScore: true },
+    };
+    if(tv !== '') body.truVolley = +tv;
+    if(String(f.vl || '').trim()) body.volleyballLife = String(f.vl).trim();
+    if(f.shirt && CJ.SHIRTS.indexOf(f.shirt) >= 0) body.shirtSize = f.shirt;
+    if(f.squad) body.tierRequest = f.squad;
+    return body;
+  },
+  // Session mode: no password. Never gender (the join records it, and keeps an earlier answer).
+  contactBody: function(slug, token, accountId, f){
+    var b = { rosterPath: CJ.ROSTER_PATH, sessionToken: token, accountId: accountId, phone: String(f.cell || '').trim(), emergencyName: String(f.ecname || '').trim(), emergencyPhone: String(f.ecphone || '').trim() };
+    if(f.adult === true && f.sms === true){
+      b.smsConsent = true; b.smsConsentVersion = CJ.SMS_CONSENT_VERSION; b.smsConsentSource = slug + '_join'; b.adultConfirmed = true;
+    }
+    return b;
+  },
+  message: function(code){
+    var M = {
+      removed: 'Your membership in this club was ended. Ask an exec if you think this is a mistake.',
+      waiver_required: 'Agree to the club waiver to join.',
+      bad_gender: 'Pick Male or Female.',
+      bad_truvolley: 'Enter a TruVolley number from 0 to 20, or leave it blank.',
+      bad_shirt: 'Pick a shirt size from the list.',
+      bad_tier: 'Pick one of the club squads.',
+      rate_limited: 'Too many tries right now. Wait a few minutes and try again.',
+      signed_out: 'Your sign-in ended. Sign in again and try once more.',
+      bad_club: 'This club is not taking members on CourtSense right now.',
+      bad_phone: 'That phone number does not look right. Use a 10 digit number, or a plus sign and the full number.',
+      adult_required: 'Text messages are only for members 18 or older. You joined, and your phone was saved without texts.',
+      hs_account: 'Text messages are not available on an account linked to a high school team. You joined, and your phone was saved without texts.',
+      session_closed: 'That check-in is closed. Ask an exec for the current code.',
+    };
+    return M[code] || 'Something went wrong. Try again in a minute.';
+  },
+};
+/* CJ:END */
+
+// ── The page ─────────────────────────────────────────────────
+// Reads the club config (public, read only); every write goes through the worker.
+var FB_CONFIG = { apiKey:'AIzaSyC8Ue06XPvGXo1XTloewPvDRBWtK5tDAj8', authDomain:'leon-beach-volleyball.firebaseapp.com', databaseURL:'https://leon-beach-volleyball-default-rtdb.firebaseio.com', projectId:'leon-beach-volleyball', storageBucket:'leon-beach-volleyball.firebasestorage.app', messagingSenderId:'937804799976', appId:'1:937804799976:web:02121e68655b4febeb8e5d' };
+var Q = new URLSearchParams(location.search);
+var SLUG = String(Q.get('slug') || '').toLowerCase();
+var TRYOUT = String(Q.get('tryout') || '');
+var CFG = null, signedIn = null, pendingLogin = null, joinDone = null;
+// The account step: '' until Continue, 'new' (a new account: password shown), 'in' (signed in).
+var acctStep = '';
+function $(id){ return document.getElementById(id); }
+function val(id){ var e = $(id); return e ? String(e.value || '') : ''; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]; }); }
+function show(id, on){ var e = $(id); if(e) e.classList.toggle('hidden', !on); }
+function say(text){ var e = $('cj-err'); e.textContent = text || ''; e.classList.toggle('on', !!text); }
+function cjSyncSms(){ var on = $('adult').checked; show('sms-wrap', on); if(!on) $('sms').checked = false; }
+async function post(path, body){
+  try {
+    var r = await fetch(CJ.WORKER + path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    var j = null; try { j = await r.json(); } catch(e){ j = null; }
+    return { ok: !!(j && j.ok === true), status: r.status, j: j || {} };
+  } catch(e){ return { ok:false, status:0, j:{ code:'offline' } }; }
+}
+function form(){
+  var g = document.querySelector('input[name="gender"]:checked');
+  return {
+    email: val('email').trim().toLowerCase(), password: val('pw'), first: val('first').trim(), last: val('last').trim(),
+    gender: g ? g.value : '', cell: val('cell'), adult: $('adult').checked, sms: $('sms').checked,
+    squad: $('squad-wrap').classList.contains('hidden') ? '' : val('squad'), year: val('year'), shirt: val('shirt'), major: val('major'),
+    instagram: val('instagram'), tiktok: val('tiktok'), truvolley: val('truvolley'), vl: val('vl'),
+    ecname: val('ecname'), ecphone: val('ecphone'), dues: $('dues').checked, waiver: $('waiver').checked,
+  };
+}
+function showErrors(e){
+  ['email', 'pw', 'name', 'gender', 'cell', 'ecphone', 'truvolley', 'waiver'].forEach(function(k){ var el = $('err-' + k); if(el) el.textContent = e[k] || ''; });
+}
+
+function paint(cfg){
+  var name = CJ.clubName(cfg);
+  document.documentElement.style.setProperty('--accent', CJ.accent(cfg));
+  document.title = 'Join ' + name + ' | CourtSense';
+  $('cj-name').textContent = 'Join ' + name;
+  $('cj-sub').textContent = 'Become a member on CourtSense';
+  $('waiver-text').textContent = CJ.waiverText(cfg);
+  $('year-label').textContent = (cfg.club && cfg.club.yearLabel) || 'Year';
+  show('dues-wrap', CJ.duesOn(cfg));
+  var sq = CJ.squads(cfg);
+  if(sq.length > 1){
+    $('squad').innerHTML = '<option value="">No preference</option>' + sq.map(function(s){ return '<option value="' + esc(s.key) + '">' + esc(s.label) + '</option>'; }).join('');
+    show('squad-wrap', true);
+  }
+  $('done-open').textContent = 'Open ' + name;
+  $('done-open').href = '/' + SLUG + '/';
+  if(cfg.logo === 'firebase'){
+    firebase.database().ref('courtsense_school_logos/' + SLUG).once('value').then(function(s){
+      var d = s.val(); if(typeof d === 'string' && d.indexOf('data:image/') === 0) $('cj-logo').innerHTML = '<img alt="" src="' + esc(d) + '">';
+    }).catch(function(){});
+  } else if(cfg.teamEmoji){ $('cj-logo').textContent = cfg.teamEmoji; }
+}
+
+function markSignedIn(player){
+  var token = CourtSenseAuth.getSessionToken();
+  if(!player || !token) return;
+  signedIn = { accountId: player.id || player.playerId || '', token: token, email: String(player.email || (player.emails && player.emails.primary) || '').toLowerCase() };
+  show('pw-wrap', false);
+  $('signed-in-note').textContent = 'Signed in' + (signedIn.email ? ' as ' + signedIn.email : '') + '.';
+  show('signed-in-note', true);
+  if(signedIn.email) $('email').value = signedIn.email;
+  pendingLogin = null;
+  acctStep = 'in';
+  cjReveal();
+}
+// The rest of the form, with the email locked (a different email starts the account step again).
+function cjReveal(){
+  $('email').readOnly = true;
+  show('cj-continue', false); show('cj-change-email', true); show('cj-rest', true);
+  show('pw-wrap', acctStep === 'new');
+}
+function cjChangeEmail(){
+  if(signedIn){ CourtSenseAuth.logout(); signedIn = null; }
+  acctStep = ''; pendingLogin = null; joinDone = null;
+  $('email').readOnly = false; $('email').value = ''; $('pw').value = '';
+  show('cj-continue', true); show('cj-change-email', false); show('cj-rest', false); show('pw-wrap', false); show('signed-in-note', false);
+  $('email').focus();
+}
+// Continue: look the email up. A new account gets a password and the rest of the form; an
+// account with a password signs in through auth.js (the session is kept); an account with no
+// password gets the set-password email and the come-back screen.
+async function cjContinue(){
+  var stepErr = $('cj-step1-err'); stepErr.textContent = ''; stepErr.classList.remove('on');
+  var email = val('email').trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(email)){ $('err-email').textContent = 'Enter your email.'; return; }
+  $('err-email').textContent = '';
+  var btn = $('cj-continue'); btn.disabled = true; btn.textContent = 'Checking...';
+  try {
+    var look = await post('/auth/lookup', { rosterPath: CJ.ROSTER_PATH, email: email });
+    if(!look.ok){ stepErr.textContent = CJ.message(look.j.code); stepErr.classList.add('on'); return; }
+    if(!look.j.found){ acctStep = 'new'; cjReveal(); $('pw').focus(); return; }
+    if(look.j.claimed){
+      pendingLogin = true;
+      CourtSenseAuth.showLogin('You already have a CourtSense account. Sign in to finish joining.');
+      return;
+    }
+    await post('/auth/reset-request', { rosterPath: CJ.ROSTER_PATH, email: email });
+    $('claim-email').textContent = email;
+    show('cj-form', false); show('cj-claim', true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Continue';
+  }
+}
+
+async function cjSubmit(){
+  say('');
+  var f = form();
+  var errs = CJ.validate(f, !signedIn);
+  showErrors(errs);
+  if(Object.keys(errs).length){ say('Check the fields marked in red.'); return; }
+  var btn = $('cj-go'); btn.disabled = true; btn.textContent = 'Joining...';
+  try {
+    if(!signedIn){
+      if(acctStep !== 'new'){ say('Enter your email and tap Continue first.'); return; }
+      {
+        var made = await CourtSenseAuth.createPlayer({ email: f.email, password: f.password, displayName: f.first + ' ' + f.last, city: 'Not set', skillLevel: 'Recreational', gender: f.gender, tenant: { slug: SLUG, name: CJ.clubName(CFG) } });
+        if(!made || !made.ok){
+          say(made && made.code === 'EMAIL_EXISTS' ? 'That email already has an account. Sign in to finish joining.' : made && made.code === 'NAME_TAKEN' ? 'That name is already on CourtSense. Add a middle initial and try again.' : ((made && made.error) || CJ.message('')));
+          return;
+        }
+        var tok = CourtSenseAuth.getSessionToken();
+        if(!tok){ say('Your account was made, but we could not sign you in. Reload this page and sign in to finish.'); return; }
+        signedIn = { accountId: made.playerKey, token: tok, email: f.email };
+      }
+    }
+    if(!joinDone){
+      var jr = await post('/club/join', CJ.joinBody(SLUG, signedIn.token, f, CFG));
+      if(!jr.ok){ say(CJ.message(jr.j.code)); if(jr.j.code === 'signed_out'){ signedIn = null; cjChangeEmail(); } return; }
+      joinDone = jr.j;
+    }
+    var note = '';
+    var cr = await post('/auth/contact', CJ.contactBody(SLUG, signedIn.token, signedIn.accountId, f));
+    if(!cr.ok){
+      var code = cr.j.code;
+      if(code === 'adult_required' || code === 'hs_account'){
+        var noSms = CJ.contactBody(SLUG, signedIn.token, signedIn.accountId, Object.assign({}, f, { sms: false }));
+        var again = await post('/auth/contact', noSms);
+        if(again.ok) note = CJ.message(code);
+      } else if(code === 'bad_phone'){ say(CJ.message('bad_phone')); return; }
+      if(!note && !(cr.ok)) note = CJ.CONTACT_FAILED;
+    }
+    if(TRYOUT){
+      var ck = await post('/club/checkin', { slug: SLUG, sessionToken: signedIn.token, sessionId: TRYOUT });
+      $('done-checkin').textContent = ck.ok ? 'You are checked in to this session.' : CJ.message(ck.j.code);
+      show('done-checkin', true);
+    }
+    $('done-text').textContent = "The " + CJ.clubName(CFG) + " execs will place you on a squad." + (note ? ' ' + note : '');
+    $('done-title').textContent = joinDone && joinDone.status && joinDone.status !== 'prospect' ? "You're already a member!" : "You're in!";
+    show('cj-form', false); show('cj-done', true);
+    window.scrollTo(0, 0);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Join the club';
+  }
+}
+
+(function start(){
+  if(!SLUG || !/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(SLUG)){ show('cj-loading', false); show('cj-missing', true); return; }
+  if(!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+  var db = firebase.database();
+  db.ref('courtsense_school_configs/' + SLUG).once('value').then(function(snap){
+    var cfg = snap.val();
+    if(!cfg){ show('cj-loading', false); show('cj-missing', true); return; }
+    // Not a new club (FSU Grass, a high school, a demo): its own pages, never this one.
+    if(!CJ.isNewClub(cfg)){ location.replace('/' + SLUG + '/'); return; }
+    CFG = cfg;
+    paint(cfg);
+    show('cj-loading', false); show('cj-form', true);
+    CourtSenseAuth.init({ firebaseDb: db, rosterPath: CJ.ROSTER_PATH, autoShowLogin: false, onLogin: markSignedIn }).catch(function(){});
+  }).catch(function(){ show('cj-loading', false); show('cj-missing', true); });
+})();
+</script>
+</body>
+</html>

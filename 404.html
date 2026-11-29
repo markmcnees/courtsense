@@ -173,7 +173,17 @@
     firebase.database().ref('courtsense_school_configs/'+slug).once('value').then(function(snap){
       var cfg=snap.val();
       if(!cfg || typeof cfg!=='object'){ notFound(); return; }
-      if(isSignup){ renderSignup(cfg,slug); return; }
+      if(isSignup){
+        // A new club (kind 'club' with its club block, not a demo, not FSU Grass) joins on the
+        // shared page, carrying a tryout code. Every other signup keeps the coming-soon page.
+        var m=String((cfg.dbRoots&&cfg.dbRoots.matches)||'');
+        if(cfg.kind==='club'&&cfg.club&&typeof cfg.club==='object'&&!cfg.demoMode&&m!=='grass_club_matches'&&m.indexOf('demo_')!==0){
+          var tq=new URLSearchParams(location.search).get('tryout');
+          location.replace('/club/join/?slug='+encodeURIComponent(slug)+(tq?'&tryout='+encodeURIComponent(tq):''));
+          return;
+        }
+        renderSignup(cfg,slug); return;
+      }
       // Re-attach the shared fbConfig (stripped when configs were migrated to Firebase),
       // publish the config, remove the overlay, then load app.js. app.js's own initFB
       // guards on firebase.apps.length, so it reuses the app already initialized above.
