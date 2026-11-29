@@ -167,6 +167,13 @@ function ncShowTab(t){
 // existing chat and pickup gate read the club's own setting.
 // clubPortalLite: the member portal without the high school season cards, as FSU Grass has it.
 if(isNewClub()){ SC.chatEnabled=newClubFeat('chat'); SC.pickupEnabled=newClubFeat('pickup'); SC.clubPortalLite=true; }
+// The join page for a new club (Session 4b): /{slug}/signup/. FSU Grass keeps its own applyUrl.
+if(isNewClub()&&ncSlug()) SC.applyUrl='/'+ncSlug()+'/signup/';
+if(isNewClub()&&!SC.applyLabel) SC.applyLabel='Join '+((SC.club&&SC.club.tenantName)||SC.displayName||SC.schoolName||'the club');
+// The shirt summary's bucket for members who are not on a squad yet (new clubs only).
+var NC_NO_SQUAD='No squad yet';
+// A new club's closed session shows no door code anywhere (the worker refuses its check-ins).
+function ncDoorHidden(sess){ return isNewClub()&&!!sess&&sess.closed===true; }
 // Label for the roster leadership marker (leadership:'exec'), which grants chat
 // and channel permissions ONLY. Deliberately distinct from the word "Exec",
 // which stays reserved for the exec sign-in list role and the club voice badge,
@@ -243,7 +250,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.242';
+const APP_VERSION='1.1.243';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2470,7 +2477,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     ${(SC.emailLogin&&SC.tiersEnabled)?'<div id="pp-sms-card"></div>':''}
     ${(SC.emailLogin&&SC.tiersEnabled&&!SC.demoMode)?`<div style="font-size:12px;color:var(--gray);margin:0 0 10px;line-height:1.5;">📲 <a href="https://courtsense.app/community/profile/#push-card" target="_blank" rel="noopener" style="color:var(--blue);font-weight:600;display:inline-block;padding:12px 0;margin:-12px 0;">Turn on phone alerts in your CourtSense profile</a> to get club announcements.</div>`:''}
     <div id="pp-latest-alert"></div>
-    <div id="pp-club-tn"></div>
+    <div id="pp-club-tn"></div>${(isNewClub()&&newClubFeat('tournaments'))?'<div id="pp-live-tn"></div>':''}
     <div id="pp-practice"></div>
     ${SC.chatEnabled?'<div id="pp-panel-chat"></div>':''}
     ${DEMO_CLUB?'':'<div id="pp-panel-travel"></div>'}
@@ -7106,6 +7113,9 @@ async function playerLoginEmail(){
         errEl.innerHTML='This account is not linked to a '+_who+' roster record yet. '
           +'<a href="javascript:void(0)" onclick="openApplyPage()" style="color:var(--red);font-weight:700;text-decoration:underline;">Apply now</a>'
           +' and you are checked in when you finish.';
+      } else if(isNewClub()&&SC.applyUrl){
+        errEl.innerHTML='This account is not linked to a '+csEsc(_who)+' roster record yet. '
+          +'<a href="javascript:void(0)" onclick="openApplyPage()" style="color:var(--red);font-weight:700;text-decoration:underline;">Join '+csEsc((SC.club&&SC.club.tenantName)||_who)+'</a>';
       } else {
         errEl.textContent='This account is not linked to a '+_who+' roster record yet. '+_ask;
       }
@@ -10220,7 +10230,7 @@ const SHIRT_NO_LINK='NO ACCOUNT LINK';
 function shirtClubMembership(acct){
   const m=acct&&acct.memberships;
   if(!m||typeof m!=='object') return null;
-  const slug=SC&&SC.orgSlug;
+  const slug=SC&&(SC.orgSlug||(isNewClub()?ncSlug():''));
   if(slug&&m[slug]) return m[slug];
   const want=String((SC&&(SC.displayName||SC.schoolName))||'').trim().toLowerCase();
   if(want){
@@ -10251,14 +10261,14 @@ async function exportShirtOrder(){
   // One row per roster record. Three values read per person, by name, never a spread.
   const rows=roster.map(p=>{
     const name=((p.firstName||'')+' '+(p.lastName||'')).trim()||'(no name)';
-    const tier=(p.tier==='garnet'||p.tier==='gold')?p.tier:SHIRT_NO_TIER;
+    const tier=isNewClub()?(clubSquadKeys().indexOf(p.tier)>=0?clubSquadLabel(p.tier):NC_NO_SQUAD):((p.tier==='garnet'||p.tier==='gold')?p.tier:SHIRT_NO_TIER);
     let size=SHIRT_NO_LINK;
     const acct=p.accountId?accounts[p.accountId]:null;
     if(acct){
       const mem=shirtClubMembership(acct);
       if(mem) size=(typeof mem.shirtSize==='string'&&mem.shirtSize.trim())?mem.shirtSize.trim():SHIRT_NO_SIZE;
     }
-    const gap=(tier===SHIRT_NO_TIER||size===SHIRT_NO_SIZE||size===SHIRT_NO_LINK);
+    const gap=(tier===SHIRT_NO_TIER||tier===NC_NO_SQUAD||size===SHIRT_NO_SIZE||size===SHIRT_NO_LINK);
     return {Name:name, Tier:tier, Size:size, _last:String(p.lastName||'').toLowerCase(), _gap:gap};
   });
 
@@ -10280,7 +10290,7 @@ async function exportShirtOrder(){
   // Sheet 2. The grid a printer works from: a row per tier, a column per size,
   // a total each way. Placeholder columns only appear when something is missing.
   const tiersSeen=[];
-  ['garnet','gold',SHIRT_NO_TIER].forEach(t=>{ if(rows.some(r=>r.Tier===t)) tiersSeen.push(t); });
+  (isNewClub()?clubSquads().map(q=>q.label).concat([NC_NO_SQUAD]):['garnet','gold',SHIRT_NO_TIER]).forEach(t=>{ if(rows.some(r=>r.Tier===t)) tiersSeen.push(t); });
   const sizesSeen=SHIRT_SIZE_ORDER.filter(sz=>rows.some(r=>r.Size===sz));
   [SHIRT_NO_SIZE,SHIRT_NO_LINK].forEach(ph=>{ if(rows.some(r=>r.Size===ph)) sizesSeen.push(ph); });
 
@@ -14726,7 +14736,7 @@ function tsTodaySessions(){
 // Whichever of today's sessions has most recently started. Before the first one starts, the
 // first one. Null when nothing is scheduled today.
 function tsCurrentDoorSession(){
-  var list=tsTodaySessions(); if(!list.length) return null;
+  var list=tsTodaySessions(); if(isNewClub()) list=list.filter(function(s){ return !ncDoorHidden(s); }); if(!list.length) return null;
   var now=tsNowMinutes(), cur=list[0];
   list.forEach(function(s){ var m=tsStartMinutes(s.time); if(m!=null&&m<=now) cur=s; });
   return cur;
@@ -15660,7 +15670,7 @@ function renderRecruiting(){
     }
 
     var doorHtml='';
-    if(_tsOpenDoor[sid]){
+    if(_tsOpenDoor[sid]&&!ncDoorHidden(sess)){
       var url=tryoutAttendUrl(sid);
       doorHtml='<div style="border-top:1px dashed var(--gray-lighter);margin-top:8px;padding-top:8px;">'
         +'<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">'
@@ -15692,9 +15702,10 @@ function renderRecruiting(){
       +'<input class="form-input" id="ts-loc-'+esc(sid)+'" value="'+esc(sess.location||'')+'" placeholder="Location" style="padding:6px 8px;font-size:12px;width:100%;box-sizing:border-box;margin-bottom:6px;">'
       +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">'
       +'<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="tsUpdateSession(\''+esc(sid)+'\')">Save</button>'
-      +'<button class="btn btn-small" style="padding:3px 10px;font-size:11px;background:#082A4F;color:#fff;border:none;" onclick="tsToggleDoor(\''+esc(sid)+'\')">'+(_tsOpenDoor[sid]?'Hide door code':'Door check-in code')+'</button>'
+      +(ncDoorHidden(sess)?'':'<button class="btn btn-small" style="padding:3px 10px;font-size:11px;background:#082A4F;color:#fff;border:none;" onclick="tsToggleDoor(\''+esc(sid)+'\')">'+(_tsOpenDoor[sid]?'Hide door code':'Door check-in code')+'</button>')
       +'<button class="btn btn-small" style="padding:3px 10px;font-size:11px;background:#217F7F;color:#fff;border:none;" onclick="tsTogglePicker(\''+esc(sid)+'\')">'+(_tsOpenPicker[sid]?'Close attendance':'Take attendance')+'</button>'
       +'<button class="btn btn-small btn-danger" style="padding:3px 10px;font-size:11px;" onclick="tsDeleteSession(\''+esc(sid)+'\')">Delete</button>'
+      +(isNewClub()?ncCloseBtnHtml(sid):'')
       +'<span style="font-size:11px;color:var(--gray);margin-left:auto;">'+tsPresentCount(sid)+' present · '+invitedIds.length+' invited</span>'
       +'</div>'
       +doorHtml
@@ -15794,7 +15805,7 @@ function renderRecruiting(){
     +(inactive.length?'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:13px;letter-spacing:1px;color:var(--gray);margin:14px 0 4px;">INACTIVE PROSPECTS</div>'+inactiveHtml:'')
     +'</div>';
 
-  sessions.forEach(function(sess){ if(_tsOpenDoor[sess.sid]) renderQrInto('ts-qr-'+sess.sid, tryoutAttendUrl(sess.sid)); });
+  sessions.forEach(function(sess){ if(_tsOpenDoor[sess.sid]&&!ncDoorHidden(sess)) renderQrInto('ts-qr-'+sess.sid, tryoutAttendUrl(sess.sid)); });
   if(hsSignupCardMode()) renderQrInto('hs-signup-qr', hsSignupUrl());
   // Re-apply any live roster search so a redraw does not dump the exec back to the full list.
   sessions.forEach(function(sess){ if(_tsOpenPicker[sess.sid]&&_tsPickerQuery[sess.sid]) tsPickerFilter(sess.sid); });
@@ -24294,13 +24305,14 @@ function renderPracticeCheckin(){
       +'<div><div style="font-family:\'Bebas Neue\',sans-serif;font-size:18px;letter-spacing:1px;color:var(--charcoal);line-height:1.1;">'+esc(sess.name||practiceSessionLabel(sess))+'</div>'
       +(sub?'<div style="font-size:11px;color:var(--gray);margin-top:2px;">'+esc(sub)+'</div>':'')+'</div>'
       +'<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="pcClose()">Hide</button>'
+      +(isNewClub()?ncCloseBtnHtml(sid):'')
       +'</div>'
       +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:24px;letter-spacing:1px;color:var(--red);margin:6px 0 8px;">'+pcPresentCount(sid)+' checked in</div>'
       +ratingsLine
       +'<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:10px;">'
-      +'<div id="pc-qr-slot"></div>'
+      +(ncDoorHidden(sess)?'<div style="font-size:13px;font-weight:700;color:var(--red);text-align:center;padding:12px 0;">Check-in is closed. Reopen it to show the code.</div>':'<div id="pc-qr-slot"></div>'
       +'<div style="font-size:11px;color:var(--gray);text-align:center;">Members scan this code or open the link while logged in.</div>'
-      +'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="font-size:11px;color:var(--red);word-break:break-all;text-align:center;">'+esc(url)+'</a>'
+      +'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="font-size:11px;color:var(--red);word-break:break-all;text-align:center;">'+esc(url)+'</a>')
       +'</div>'
       +ptHtml(sid,esc)
       +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:6px;">ATTENDANCE</div>'
@@ -27774,6 +27786,25 @@ async function ncRenderClubSettings(){
   ncPaintSettings();
 }
 
+// ── Close and reopen check-in (sessions) ─────────────────────
+// A closed session refuses member check-in (the worker checks it); reopening lets it take
+// check-ins again. The card says which state it is in.
+function ncCloseBtnHtml(sid){
+  var sess=(D.tryoutSessions||{})[sid]||{}, closed=sess.closed===true;
+  return (closed?'<span style="font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:0.5px;">Check-in closed</span> ':'')
+    +'<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="ncSetSessionClosed(\''+ncQ(sid)+'\','+(closed?'false':'true')+')">'+(closed?'Reopen check-in':'Close check-in')+'</button>';
+}
+function ncSetSessionClosed(sid,close){
+  ncExec('/club/exec/session',{action:close?'close':'reopen',sessionId:sid}).then(function(r){
+    if(!r.ok) return;
+    if(D.tryoutSessions&&D.tryoutSessions[sid]) D.tryoutSessions[sid].closed=!!close;
+    toast(close?'Check-in closed':'Check-in reopened');
+    if(typeof renderRecruiting==='function') renderRecruiting();
+    if(typeof renderPracticeCheckin==='function') renderPracticeCheckin();
+    if(typeof tsDoorSync==='function') tsDoorSync();
+  });
+}
+
 // ── The layer ────────────────────────────────────────────────
 var _ncOrig={};
 (function newClubLayer(){
@@ -27931,9 +27962,8 @@ var _ncOrig={};
     var jobs=[];
     Array.prototype.forEach.call(boxes,function(b){
       var pid=b.getAttribute('data-pid'); var rec=src[pid]; if(!rec) return;
-      jobs.push(ncExec('/club/exec/attendance',{sessionId:to,memberId:pid,present:!!rec.present}).then(function(r){
-        return r.ok?ncExec('/club/exec/attendance',{sessionId:sid,memberId:pid,present:null}).then(function(r2){ return r2.ok; }):false;
-      }));
+      // One call per member: the worker moves the record with its original time and method.
+    jobs.push(ncExec('/club/exec/attendance',{sessionId:to,memberId:pid,moveFrom:sid}).then(function(r){ return r.ok; }));
     });
     Promise.all(jobs).then(function(res){
       var moved=res.filter(Boolean).length, dest=(D.tryoutSessions||{})[to];
@@ -28049,6 +28079,7 @@ var _ncOrig={};
   setChatChannel=function(ch){ _ncOrig.setChatChannel(ch); ncChatRefresh(activeChatChannel,function(){ _ncOrig.renderClubChat(); }); };
   renderClubLife=function(){
     _ncOrig.renderClubLife();
+    if(typeof ppTnRender==='function') ppTnRender();
     ncChatRefresh(activeChatChannel,function(){ _ncOrig.renderClubChat(); });
     if(activeChatChannel!=='allclub') ncChatRefresh('allclub',function(){ _ncOrig.renderLatestAlert(); });
   };
