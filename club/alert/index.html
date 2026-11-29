@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Club Alert · CourtSense</title>
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --accent:#0081AB;--accent-dark:#006a8c;--accent-deep:#00506b;--accent-rgb:0,129,171;--accent-deep-rgb:0,80,107;--accent-tint:#e5f3f8;--trim:#bfe3ef;--trim-dark:#8cc9dd;
+  --paper:#f4f6f9;--ink:#13243A;--slate:#5C6B7A;--line:#dde3ea;--white:#ffffff;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Barlow',-apple-system,sans-serif;font-size:16px;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;min-height:100vh;}
+.hdr{background:linear-gradient(150deg,var(--accent-dark) 0%,var(--accent) 100%);padding:8px 16px;}
+.hdr-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px;}
+.home{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0;}
+.home img{width:30px;height:30px;border-radius:7px;display:block;object-fit:contain;}
+.club{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2.5px;color:var(--trim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px;}
+.kicker{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px;color:var(--accent);}
+.card{background:var(--white);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--radius);padding:20px 18px;margin:8px 0 20px;}
+h1{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;line-height:1.05;color:var(--ink);}
+.msg{font-size:18px;margin-top:10px;white-space:pre-line;overflow-wrap:anywhere;}
+.meta{font-size:14px;color:var(--slate);margin-top:14px;}
+.status{font-size:16px;color:var(--slate);}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:26px;background:var(--accent);color:#ffffff;font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1.5px;text-decoration:none;}
+.btn:hover{background:var(--accent-dark);}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-inner">
+    <a href="/" class="home" aria-label="CourtSense home"><img id="club-crest" src="/logo.png" alt=""></a>
+    <span class="club" id="club-name">&nbsp;</span>
+  </div>
+</div>
+
+<main>
+  <div class="kicker">Club alert</div>
+  <div class="card" id="alert" aria-live="polite">
+    <p class="status">Loading the alert...</p>
+  </div>
+  <a class="btn" id="open-app" href="/">Open club app</a>
+</main>
+
+<script>
+/* CP:BEGIN shared club page boot (the same block in /club/tournament/, /club/live/, /club/court/
+   and /club/alert/). The page is for a NEW club only: ?slug= names it, its config
+   (courtsense_school_configs/{slug}, world readable) gives its name, logo, accent and nodes. Any
+   other config (the built-in grass club, a high school, a demo) is sent to its own /{slug}/ page with the same
+   query, so those links behave exactly as before. Reads only the config and the logo; tournament
+   data comes from the worker (cpTournament). Never writes. Pure helpers first, read by the
+   worker's club-shared-pages-check. */
+var CP = {
+  WORKER: 'https://courtsense-email-worker.markmcnees-479.workers.dev',
+  DB_URL: 'https://leon-beach-volleyball-default-rtdb.firebaseio.com',
+  ACCENT: '#0081AB',
+  LOGO: '/logo.png',
+  // A new club: a kind 'club' config with its club block, not a demo, not the built-in grass
+  // club. The same
+  // test as /club/join/ and the 404 page.
+  isNewClub: function(cfg){
+    if(!cfg || typeof cfg !== 'object' || cfg.kind !== 'club' || !cfg.club || typeof cfg.club !== 'object' || cfg.demoMode) return false;
+    var m = String((cfg.dbRoots && cfg.dbRoots.matches) || '');
+    return m !== 'grass_club_matches' && m.indexOf('demo_') !== 0;
+  },
+  slugOk: function(s){ return typeof s === 'string' && s.length <= 80 && /^[a-z0-9]+([_-][a-z0-9]+)*$/.test(s); },
+  name: function(cfg){ return String((cfg.club && cfg.club.tenantName) || cfg.displayName || cfg.schoolName || 'Club').slice(0, 60); },
+  short: function(cfg){
+    var s = String(cfg.shortName || '').trim();
+    return s && s.length <= 20 ? s : CP.name(cfg);
+  },
+  accent: function(cfg){
+    var a = (cfg && cfg.club && cfg.club.accent) || (cfg && cfg.colors && cfg.colors.primary) || '';
+    return /^#[0-9a-fA-F]{6}$/.test(a) ? a : CP.ACCENT;
+  },
+  // Mix a #rrggbb color toward white (t > 0) or black (t < 0).
+  mix: function(hex, t){
+    var n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return c.map(function(v){ return Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t)); });
+  },
+  hex: function(c){ return '#' + c.map(function(v){ return ('0' + v.toString(16)).slice(-2); }).join(''); },
+  // The page's colors from one accent: the dark and deep shades, a light tint for badges, and a
+  // pale trim for the header stripe and the small header text.
+  palette: function(accent){
+    return {
+      '--accent': accent,
+      '--accent-dark': CP.hex(CP.mix(accent, -0.18)),
+      '--accent-deep': CP.hex(CP.mix(accent, -0.38)),
+      '--accent-rgb': CP.mix(accent, 0).join(','),
+      '--accent-deep-rgb': CP.mix(accent, -0.38).join(','),
+      '--accent-tint': CP.hex(CP.mix(accent, 0.9)),
+      '--trim': CP.hex(CP.mix(accent, 0.75)),
+      '--trim-dark': CP.hex(CP.mix(accent, 0.55)),
+    };
+  },
+  // Where a visitor goes when the slug is not a new club: that slug's own page, same query
+  // without slug. page is 'tournament.html', 'live.html', 'court.html' or 'alert/'.
+  fallback: function(slug, page, search){
+    var p = new URLSearchParams(search || ''); p.delete('slug');
+    var q = p.toString();
+    return '/' + slug + '/' + page + (q ? '?' + q : '');
+  },
+  tournamentUrl: function(slug, tid){ return CP.WORKER + '/club/tournament-public?slug=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(tid); },
+  configUrl: function(slug){ return CP.DB_URL + '/courtsense_school_configs/' + slug + '.json'; },
+  logoUrl: function(slug){ return CP.DB_URL + '/courtsense_school_logos/' + slug + '.json'; },
+};
+/* CP:END */
+var CLUB = { slug: '', cfg: null, base: '', name: '', short: '' };
+
+// This club's tournament node through the worker. null when there is no such tournament.
+async function cpTournament(tid){
+  var r = await fetch(CP.tournamentUrl(CLUB.slug, tid));
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error('read ' + r.status);
+  var j = await r.json();
+  if(!j || j.ok !== true) throw new Error('read');
+  return j.data == null ? null : j.data;
+}
+function cpPaint(){
+  var pal = CP.palette(CP.accent(CLUB.cfg)), root = document.documentElement;
+  Object.keys(pal).forEach(function(k){ root.style.setProperty(k, pal[k]); });
+  var nm = document.getElementById('club-name'); if(nm) nm.textContent = CLUB.name;
+  var crest = document.getElementById('club-crest');
+  if(crest){
+    crest.alt = CLUB.name;
+    if(CLUB.cfg.logo === 'firebase'){
+      fetch(CP.logoUrl(CLUB.slug)).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+        if(typeof d === 'string' && d.indexOf('data:image/') === 0) crest.src = d;
+      }).catch(function(){});
+    }
+  }
+}
+function cpFail(){
+  document.body.innerHTML = '<p style="padding:32px 16px;font-family:Barlow,system-ui,sans-serif;font-size:17px;text-align:center;">We could not load this page. Check your connection and refresh.</p>';
+}
+// Load the club named by ?slug=, then run the page. page: see CP.fallback.
+function cpStart(page, run){
+  var slug = String(new URLSearchParams(location.search).get('slug') || '').trim().toLowerCase();
+  if(!CP.slugOk(slug)){ location.replace('/'); return; }
+  fetch(CP.configUrl(slug)).then(function(r){
+    if(!r.ok) throw new Error('config ' + r.status);
+    return r.json();
+  }).then(function(cfg){
+    if(!CP.isNewClub(cfg)){ location.replace(CP.fallback(slug, page, location.search)); return; }
+    CLUB = { slug: slug, cfg: cfg, base: String(cfg.dbRoots.matches), name: CP.name(cfg), short: CP.short(cfg) };
+    if(typeof SLUG !== 'undefined') SLUG = slug;
+    cpPaint();
+    run();
+  }).catch(cpFail);
+}
+</script>
+<script>
+// Shared club alert page (/club/alert/?slug=...&id=...): one exec alert by id, for a new club.
+// The worker returns only the words and the time, never who received it. No login and no
+// Firebase read beyond the club's config and logo.
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function when(ms){
+  try {
+    return new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  } catch(e){ return ''; }
+}
+// Home Screen install as this club, and this club as the last door, as the club's own app does.
+function installAsClub(){
+  try {
+    var head = document.head;
+    var add = function(tag, attrs){ var el = document.createElement(tag); for(var k in attrs) el.setAttribute(k, attrs[k]); head.appendChild(el); };
+    add('link', { rel: 'manifest', href: CP.WORKER + '/app-manifest?school=' + encodeURIComponent(CLUB.slug) });
+    add('link', { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon-180.png' });
+    add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+    add('meta', { name: 'apple-mobile-web-app-title', content: CLUB.short.slice(0, 12) });
+    add('meta', { name: 'theme-color', content: '#082A4F' });
+  } catch(e){}
+  try { localStorage.setItem('cs_last_door', '/' + CLUB.slug + '/'); } catch(e){}
+}
+function showAlert(){
+  var box = document.getElementById('alert');
+  var gone = function(){ box.innerHTML = '<p class="status">This alert is no longer available. Open the club app to see club news.</p>'; };
+  document.getElementById('open-app').href = '/' + CLUB.slug + '/?view=chat';
+  installAsClub();
+  var id = '';
+  try { id = new URLSearchParams(location.search).get('id') || ''; } catch(e){}
+  if(!/^ca[A-Za-z0-9_-]{4,40}$/.test(id)){ gone(); return; }
+  fetch(CP.WORKER + '/club/alert?club=' + encodeURIComponent(CLUB.base) + '&id=' + encodeURIComponent(id))
+    .then(function(r){ return r.json().catch(function(){ return null; }); })
+    .then(function(j){
+      if(!j || j.ok !== true){ gone(); return; }
+      var t = when(j.at);
+      box.innerHTML = '<h1>' + esc(j.title) + '</h1>'
+        + '<p class="msg">' + esc(j.body) + '</p>'
+        + '<p class="meta">' + (t ? esc(t) + ' ET · ' : '') + 'From ' + esc(j.senderDisplay || 'Exec Team') + '</p>';
+      try { document.title = j.title + ' · ' + CLUB.short; } catch(e){}
+    })
+    .catch(gone);
+}
+cpStart('alert/', showAlert);
+</script>
+
+</body>
+</html>

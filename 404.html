@@ -173,6 +173,18 @@
     firebase.database().ref('courtsense_school_configs/'+slug).once('value').then(function(snap){
       var cfg=snap.val();
       if(!cfg || typeof cfg!=='object'){ notFound(); return; }
+      // A new club's tournament, live, court and alert links (/{slug}/tournament.html,
+      // live.html, court.html, alert/) open the shared club pages, with every query parameter.
+      // Same new club test as the signup redirect below. Everything else is unchanged.
+      var SHARED={'tournament.html':'tournament','live.html':'live','court.html':'court','alert':'alert'}, sub=(parts[1]||'').toLowerCase();
+      var shared=Object.prototype.hasOwnProperty.call(SHARED,sub)?SHARED[sub]:'';
+      if(shared&&parts.length===2){
+        var sm=String((cfg.dbRoots&&cfg.dbRoots.matches)||'');
+        if(cfg.kind==='club'&&cfg.club&&typeof cfg.club==='object'&&!cfg.demoMode&&sm!=='grass_club_matches'&&sm.indexOf('demo_')!==0){
+          location.replace('/club/'+shared+'/?slug='+encodeURIComponent(slug)+(location.search.length>1?'&'+location.search.slice(1):''));
+          return;
+        }
+      }
       if(isSignup){
         // A new club (kind 'club' with its club block, not a demo, not FSU Grass) joins on the
         // shared page, carrying a tryout code. Every other signup keeps the coming-soon page.

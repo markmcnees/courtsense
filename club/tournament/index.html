@@ -1,0 +1,2653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Club Tournament</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#0081AB;
+    --accent-dark:#006a8c;
+    --accent-deep:#00506b;
+    --accent-rgb:0,129,171;
+    --accent-deep-rgb:0,80,107;
+    --accent-tint:#e5f3f8;
+    --trim:#bfe3ef;
+    --trim-dark:#8cc9dd;
+    --cream:#eef2f6;
+    --paper:#f4f6f9;
+    --ink:#1d2430;
+    --slate:#5f6b7a;
+    --white:#FFFFFF;
+    --line:#dde3ea;
+    --green:#2E5D32;
+    --red:#a3261c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Barlow',system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .hero{background:linear-gradient(160deg,var(--accent) 0%,var(--accent-deep) 100%);color:var(--white);padding:36px 20px 104px;text-align:center;position:relative;overflow:hidden;}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--trim) 0%,var(--trim-dark) 100%);}
+  .crest{width:88px;height:88px;object-fit:contain;margin:0 auto 12px;display:block;filter:drop-shadow(0 6px 16px rgba(0,0,0,0.35));}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--trim);}
+  .hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(36px,8vw,56px);letter-spacing:1.5px;line-height:1;font-weight:400;margin-top:6px;}
+  .hero .when{font-style:italic;color:var(--cream);font-size:clamp(16px,4vw,19px);margin-top:10px;}
+  .hero .when-sub{color:var(--cream);font-size:15.5px;margin-top:4px;}
+  .hero .when-sub:empty{display:none;}
+  .wrap{max-width:560px;margin:-72px auto 40px;padding:0 16px;position:relative;z-index:2;}
+  .card{background:var(--white);border-radius:16px;box-shadow:0 12px 40px rgba(var(--accent-deep-rgb),0.16);overflow:hidden;}
+  .view{display:none;padding:28px 20px 26px;}
+  .view.on{display:block;}
+  .view h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(28px,6vw,34px);color:var(--accent);letter-spacing:0.8px;line-height:1.05;margin-bottom:10px;}
+  .view p{font-size:16px;margin-bottom:12px;}
+  .view p.muted{color:var(--slate);font-size:14.5px;}
+  .center{text-align:center;}
+  .cico{font-size:48px;line-height:1;margin-bottom:10px;}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  label{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.7px;}
+  label .opt{color:var(--slate);font-weight:500;text-transform:none;letter-spacing:0;font-size:12.5px;}
+  input[type=text],input[type=email],input[type=tel],input[type=search],select{font-family:'Barlow',sans-serif;font-size:16px;min-height:50px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:100%;}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),0.12);background:var(--white);}
+  .hint{font-size:13.5px;color:var(--slate);}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;}
+  @media (max-width:480px){ .grid{grid-template-columns:1fr;} }
+  .btn{width:100%;min-height:56px;font-family:'Bebas Neue',sans-serif;font-size:23px;letter-spacing:1.2px;padding:14px;background:var(--accent);color:var(--white);border:none;border-radius:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;}
+  .btn:active{transform:translateY(1px);}
+  .btn:disabled{opacity:.65;cursor:not-allowed;}
+  .btn.ghost{background:var(--white);color:var(--accent);border:2px solid var(--accent);}
+  .btn.danger{background:var(--white);color:var(--red);border:2px solid var(--red);}
+  .btn.small{min-height:48px;font-size:19px;padding:10px 14px;}
+  .btn + .btn, .btn + a.btn, a.btn + .btn{margin-top:12px;}
+  .link-btn{background:none;border:none;color:var(--accent);font-family:'Barlow',sans-serif;font-size:16px;font-weight:700;text-decoration:underline;padding:12px 8px;min-height:48px;cursor:pointer;display:block;margin:6px auto 0;}
+  .text-link{background:none;border:none;color:var(--accent);font-family:'Barlow',sans-serif;font-size:15px;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px;cursor:pointer;}
+  .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;display:none;}
+  .btn.busy .spin{display:inline-block;}
+  .btn.ghost .spin,.btn.danger .spin{border-color:rgba(var(--accent-rgb),.3);border-top-color:var(--accent);}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .form-err{color:var(--accent);font-size:14.5px;font-weight:600;text-align:center;margin-top:12px;min-height:20px;line-height:1.4;}
+  /* A failed registration: a clear red box with what to do next. */
+  #r-err:not(:empty){background:#FDECEC;border:1.5px solid #B42318;color:#8A1C14;border-radius:10px;padding:12px 14px;text-align:left;font-size:15px;}
+  /* The registration confirmation. */
+  .done-card{text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px 4px;margin:6px 0 14px;}
+  .done-h{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--slate);margin-top:10px;}
+  .done-mail{font-weight:700;color:var(--green);}
+  #done-status.incomplete{color:#8A1C14;}
+  /* Focus moves to the heading for screen readers; no box drawn around it. */
+  #done-title:focus{outline:none;}
+  .divinfo{font-size:14.5px;color:var(--slate);margin-top:-6px;margin-bottom:14px;}
+  .slot{border:1.5px solid var(--line);border-radius:12px;padding:14px 14px 6px;margin-bottom:12px;background:var(--paper);}
+  .slot.bad{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),0.12);}
+  .slot-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .slot-title{font-family:'Bebas Neue',sans-serif;font-size:21px;color:var(--accent);letter-spacing:0.6px;}
+  .results{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px;}
+  .result{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--white);font-family:'Barlow',sans-serif;font-size:17px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer;}
+  .result:active{background:#eef2f6;}
+  .club-badge{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--accent);background:var(--accent-tint);border-radius:6px;padding:3px 7px;white-space:nowrap;}
+  .search-note{font-size:14px;color:var(--slate);padding:6px 2px;}
+  .picked{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px;font-weight:700;color:var(--green);min-height:48px;margin-bottom:6px;}
+  .slot-err{font-size:14px;font-weight:600;color:var(--accent);margin:4px 0 10px;}
+  .rm{background:none;border:none;color:var(--slate);font-size:14px;font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px;cursor:pointer;}
+  .checklist{background:#eef2f6;border-radius:10px;padding:12px 14px;font-size:15px;margin:6px 0 16px;line-height:1.6;}
+  .checklist strong{color:var(--accent);}
+  .partner{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);}
+  .partner p{font-size:14.5px;color:var(--slate);text-align:center;margin-bottom:8px;}
+  .roster{list-style:none;margin:6px 0 14px;}
+  .roster li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:17px;}
+  .roster li:last-child{border-bottom:none;}
+  .roster .you{color:var(--slate);font-size:14px;}
+  .badge{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;border-radius:6px;padding:3px 8px;}
+  .badge.ok{background:#e7f1e8;color:var(--green);}
+  .badge.warn{background:#fbeee0;color:#8a4b08;}
+  .kv{font-size:15.5px;margin-bottom:6px;}
+  .kv b{color:var(--accent);}
+  .note{font-size:15px;font-weight:600;color:var(--green);text-align:center;margin-top:10px;min-height:20px;}
+  .section{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);}
+  .section h3{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);letter-spacing:0.6px;margin-bottom:8px;}
+  .started{background:#eef2f6;border-left:5px solid var(--accent);border-radius:8px;padding:12px 14px;font-size:16.5px;font-weight:600;margin:4px 0 14px;}
+  .ym{border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--white);}
+  .ym.done{background:var(--paper);}
+  .ym-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14.5px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.5px;}
+  .role{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;border-radius:6px;padding:4px 9px;}
+  .role.play{background:#0f766e;color:var(--white);}
+  .role.ref{background:#d4a843;color:#1a1a1a;}
+  .role.sit{background:#e5e7eb;color:#4b5563;}
+  .ym.sit{background:#f7f7f8;border-style:dashed;}
+  .ym.now{border-color:#0f766e;}
+  .ym-now{color:#0f766e;}
+  .ym-teams{font-size:19px;font-weight:700;margin:8px 0 2px;line-height:1.3;}
+  .ym-teams .vs{color:var(--slate);font-weight:600;font-size:15px;margin:0 6px;}
+  .ym-sub{font-size:15px;color:var(--slate);}
+  .ym-score{font-size:17px;font-weight:700;color:var(--green);margin-top:6px;}
+  .sets{margin-top:12px;}
+  .setrow{display:grid;grid-template-columns:72px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px;}
+  .setrow.head{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+  .setrow.head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .setrow .sl{font-size:15px;font-weight:700;color:var(--slate);}
+  .setrow input{font-family:'Barlow',sans-serif;font-size:22px;font-weight:700;text-align:center;min-height:54px;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:100%;}
+  .setrow input:focus{outline:none;border-color:var(--accent);background:var(--white);}
+  .lost{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);text-align:left;}
+  .lost .link-btn{margin:0 auto;}
+  .ym-live{font-size:17px;font-weight:700;color:#b3121b;margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .live-dot{display:inline-flex;align-items:center;gap:6px;background:#c81e1e;color:#fff;font-size:13px;font-weight:800;letter-spacing:1px;border-radius:6px;padding:3px 8px;}
+  .live-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:lp 1.2s ease-in-out infinite;}
+  @keyframes lp{0%,100%{opacity:1;}50%{opacity:.25;}}
+  .ym .btn.small + .btn.small{margin-top:10px;}
+  /* Full-screen live scorer: one hand, bright sun. */
+  .scr{position:fixed;inset:0;z-index:50;background:#111;color:#fff;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));font-family:'Barlow',sans-serif;}
+  .scr[hidden]{display:none;}
+  .scr-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .scr-x,.scr-flip{min-height:48px;min-width:48px;padding:8px 14px;border-radius:10px;border:2px solid #555;background:#222;color:#fff;font-family:'Barlow',sans-serif;font-size:16px;font-weight:700;cursor:pointer;}
+  .scr-set{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:1.5px;}
+  .scr-prev{text-align:center;font-size:16px;color:#ccc;min-height:22px;margin:4px 0 8px;}
+  .scr-btns{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;}
+  .scr-team{border:none;border-radius:18px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:16px 8px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;}
+  .scr-team:active{filter:brightness(1.25);transform:scale(.99);}
+  .scr-team.l{background:var(--accent);}
+  .scr-team.r{background:#1f3a5f;}
+  .scr-team .nm{font-size:20px;font-weight:800;line-height:1.2;text-align:center;word-break:break-word;}
+  .scr-team .pts{font-family:'Bebas Neue',sans-serif;font-size:min(34vw,170px);line-height:.9;font-variant-numeric:tabular-nums;}
+  .scr-team .tap{font-size:14px;font-weight:700;opacity:.85;letter-spacing:.5px;text-transform:uppercase;}
+  .scr-bottom{display:flex;gap:10px;align-items:center;margin-top:10px;}
+  .scr-undo{flex:0 0 auto;min-height:64px;min-width:120px;border-radius:14px;border:2px solid #fff;background:#000;color:#fff;font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;cursor:pointer;}
+  .scr-msg{flex:1;font-size:15px;font-weight:600;color:#ffd666;line-height:1.3;}
+  .scr-ov{position:fixed;inset:0;z-index:60;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:18px;}
+  .scr-ov[hidden]{display:none;}
+  .scr-ov.switch{background:#1e40af;}
+  .scr-ov.tto{background:#8a4b08;}
+  .scr-ov.set{background:#1f5a26;}
+  .scr-ov.match{background:#111;}
+  .scr-ov .big{font-family:'Bebas Neue',sans-serif;font-size:min(16vw,72px);letter-spacing:2px;line-height:1;}
+  .scr-ov .sub{font-size:19px;font-weight:600;line-height:1.4;max-width:420px;}
+  .scr-ov .cd{font-family:'Bebas Neue',sans-serif;font-size:min(30vw,140px);line-height:1;}
+  .scr-ov .sets{font-size:24px;font-weight:700;line-height:1.6;}
+  .scr-ok{min-height:72px;min-width:220px;border-radius:16px;border:none;background:#fff;color:#111;font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1.5px;cursor:pointer;padding:0 28px;}
+  .scr-back{min-height:56px;min-width:160px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-family:'Barlow',sans-serif;font-size:18px;font-weight:700;cursor:pointer;}
+  /* Corrections the way the KotB and HS scorers do them: a grey minus under each team. */
+  .scr-colm{display:flex;flex-direction:column;gap:8px;min-height:0;}
+  .scr-colm .scr-team{flex:1;min-height:0;}
+  .scr-minus{min-height:58px;border:none;border-radius:12px;background:#d9d9d9;color:#333;font-family:'Bebas Neue',sans-serif;font-size:36px;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;}
+  .scr-minus:active{transform:scale(.96);}
+  .scr-fin{flex:1;min-height:64px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-family:'Barlow',sans-serif;font-size:17px;font-weight:700;cursor:pointer;}
+  .scr-msg{min-height:20px;margin-top:6px;}
+  .scr-ov .fin{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;}
+  .scr-ov .fin-row{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:center;}
+  .scr-ov .fin-row.head{font-size:14px;font-weight:700;opacity:.9;}
+  .scr-ov .fin-row.head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .scr-ov .fin input{font-family:'Barlow',sans-serif;font-size:28px;font-weight:700;text-align:center;min-height:58px;border:none;border-radius:10px;width:100%;color:#111;}
+  .scr-ov .fin-msg{font-size:17px;font-weight:700;min-height:24px;color:#ffd666;}
+  .foot{text-align:center;padding:4px 16px 36px;font-size:13px;color:var(--slate);}
+  .foot a{color:var(--accent);font-weight:700;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="crest" id="club-crest" src="/logo.png" alt="">
+  <div class="eyebrow" id="club-name">&nbsp;</div>
+  <h1 id="t-name">Tournament</h1>
+  <div class="when" id="t-when"></div>
+  <div class="when-sub" id="t-sched"></div>
+  <div class="when-sub" id="t-reg"></div>
+</header>
+
+<main class="wrap">
+  <div class="card">
+
+    <section class="view on" id="v-loading" aria-live="polite">
+      <p class="muted center">Loading the tournament...</p>
+    </section>
+
+    <section class="view center" id="v-invalid">
+      <div class="cico" aria-hidden="true">🔗</div>
+      <h2>This registration link is not valid</h2>
+      <p id="invalid-msg">Double check the link, or ask the exec team for a fresh one.</p>
+    </section>
+
+    <section class="view center" id="v-gone">
+      <div class="cico" aria-hidden="true">🔗</div>
+      <h2>This tournament is no longer available</h2>
+      <p>Ask the exec team if you have questions.</p>
+    </section>
+
+    <section class="view center" id="v-link-invalid">
+      <div class="cico" aria-hidden="true">🔗</div>
+      <h2>This link is no longer valid</h2>
+      <p>Use the link in your newest CourtSense email.</p>
+      <div class="lost" id="l-lost">
+        <button class="link-btn" type="button" onclick="toggleLost('l')">Lost your manage link?</button>
+        <div id="l-lost-form" style="display:none;">
+          <p class="muted">Enter the email you registered with. If it is on a team, we will email you a new link. Older links stop working.</p>
+          <div class="field"><label for="l-lost-email">Email</label><input type="email" id="l-lost-email" autocomplete="email" inputmode="email"></div>
+          <button class="btn ghost" id="l-lost-btn" type="button" onclick="doResend('l')"><span class="spin" aria-hidden="true"></span><span class="lbl">Send me a new link</span></button>
+          <div class="note" id="l-lost-note" role="status"></div>
+          <div class="form-err" id="l-lost-err" role="alert"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view center" id="v-closed">
+      <div class="cico" aria-hidden="true">🔒</div>
+      <h2>Registration is closed</h2>
+      <p id="closed-msg">Registration for <strong id="closed-name">this tournament</strong> is not open right now. Reach out to the exec team if you have questions.</p>
+      <div class="partner" id="closed-partner">
+        <p>Want to play another tournament?</p>
+        <a class="btn ghost" href="https://courtsense.app/pickup/?view=tournaments">Don't have a team yet? Find a partner</a>
+      </div>
+      <div class="lost" id="c-lost">
+        <button class="link-btn" type="button" onclick="toggleLost('c')">Lost your manage link?</button>
+        <div id="c-lost-form" style="display:none;">
+          <p class="muted">Enter the email you registered with. If it is on a team, we will email you a new link. Older links stop working.</p>
+          <div class="field"><label for="c-lost-email">Email</label><input type="email" id="c-lost-email" autocomplete="email" inputmode="email"></div>
+          <button class="btn ghost" id="c-lost-btn" type="button" onclick="doResend('c')"><span class="spin" aria-hidden="true"></span><span class="lbl">Send me a new link</span></button>
+          <div class="note" id="c-lost-note" role="status"></div>
+          <div class="form-err" id="c-lost-err" role="alert"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-register">
+      <h2>Register your team</h2>
+      <p class="muted">Teams register together. Find each player by name. Anyone new to CourtSense gets an account and an email to finish it.</p>
+      <div class="field">
+        <label for="r-div">Division</label>
+        <select id="r-div" onchange="onDivisionChange()"></select>
+      </div>
+      <div class="divinfo" id="r-divinfo"></div>
+      <div class="field">
+        <label for="r-team">Team name <span class="opt">(optional)</span></label>
+        <input type="text" id="r-team" maxlength="40" autocomplete="off">
+      </div>
+      <div id="r-slots"></div>
+      <button class="btn ghost small" id="r-addsub" type="button" onclick="addSub()">+ Add a sub</button>
+      <div class="checklist" id="r-check" aria-live="polite"></div>
+      <button class="btn" id="r-btn" type="button" onclick="doRegister()"><span class="spin" aria-hidden="true"></span><span class="lbl">Register team</span></button>
+      <div class="form-err" id="r-err" role="alert"></div>
+      <div class="partner">
+        <p>Need players?</p>
+        <a class="btn ghost" href="https://courtsense.app/pickup/?view=tournaments">Don't have a team yet? Find a partner</a>
+      </div>
+      <div class="lost" id="r-lost">
+        <button class="link-btn" type="button" onclick="toggleLost('r')">Lost your manage link?</button>
+        <div id="r-lost-form" style="display:none;">
+          <p class="muted">Enter the email you registered with. If it is on a team, we will email you a new link. Older links stop working.</p>
+          <div class="field"><label for="r-lost-email">Email</label><input type="email" id="r-lost-email" autocomplete="email" inputmode="email"></div>
+          <button class="btn ghost" id="r-lost-btn" type="button" onclick="doResend('r')"><span class="spin" aria-hidden="true"></span><span class="lbl">Send me a new link</span></button>
+          <div class="note" id="r-lost-note" role="status"></div>
+          <div class="form-err" id="r-lost-err" role="alert"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view center" id="v-done" aria-live="polite">
+      <div class="cico" aria-hidden="true">✅</div>
+      <h2 id="done-title" tabindex="-1">You're registered!</h2>
+      <div class="done-card">
+        <div class="kv">Team: <b id="done-team"></b></div>
+        <div class="kv">Tournament: <b id="done-trn"></b></div>
+        <div class="kv">Division: <b id="done-div"></b></div>
+        <div class="kv" id="done-when-row">When: <b id="done-when"></b></div>
+        <div class="kv" id="done-where-row">Location: <b id="done-where"></b></div>
+        <div class="kv">Status: <b id="done-status"></b></div>
+        <div class="done-h">Players</div>
+        <ul class="roster" id="done-players"></ul>
+      </div>
+      <p class="done-mail">A confirmation email is on its way.</p>
+      <p>Everyone on the team gets an email with their own link to manage the team.</p>
+      <a class="link-btn" id="done-back" href="#">Back to the tournament</a>
+      <button class="link-btn" type="button" onclick="startRegister()">Register another team</button>
+    </section>
+
+    <section class="view" id="v-manage">
+      <h2>Your team</h2>
+      <div class="kv">Division: <b id="m-div"></b></div>
+      <div class="kv">Team: <b id="m-team"></b></div>
+      <div class="kv">Status: <span id="m-status"></span></div>
+      <ul class="roster" id="m-players"></ul>
+      <div class="note" id="m-note" role="status"></div>
+      <a class="btn" id="m-teampage" href="/team/" style="margin-top:14px;">Open team page</a>
+      <div id="m-contacts"></div>
+      <div class="section" id="m-game" style="display:none;">
+        <p class="started">Pool play has started. See an exec for team changes.</p>
+        <a class="btn ghost" id="m-live" href="/club/live/">Watch live</a>
+        <h3 style="margin-top:18px;" id="m-day-h">Your day</h3>
+        <p class="muted">The ref team scores live, point by point, from this page. If a match is never scored live, either team or the ref can enter the final score when it is done. The first score in counts, so check it before you send.</p>
+        <div class="form-err" id="m-game-err" role="alert"></div>
+        <div id="m-matches"></div>
+        <button class="link-btn" type="button" onclick="refreshMatches()">Refresh my matches</button>
+      </div>
+      <div class="section" id="m-add-sec">
+        <h3>Add a player</h3>
+        <p class="muted">Someone can't make it, or you want a sub? Find them by name.</p>
+        <div id="m-slots"></div>
+        <button class="btn" id="m-add-btn" type="button" onclick="doAdd()"><span class="spin" aria-hidden="true"></span><span class="lbl">Add to team</span></button>
+        <div class="form-err" id="m-add-err" role="alert"></div>
+      </div>
+      <div class="partner" id="m-partner">
+        <p>Need another player?</p>
+        <a class="btn ghost" href="https://courtsense.app/pickup/?view=tournaments">Don't have a team yet? Find a partner</a>
+      </div>
+      <div class="section" id="m-change">
+        <h3>Change of plans</h3>
+        <button class="btn ghost" id="m-wd-btn" type="button" onclick="doWithdraw()"><span class="spin" aria-hidden="true"></span><span class="lbl">Withdraw me</span></button>
+        <button class="btn danger" id="m-drop-btn" type="button" onclick="doDrop()"><span class="spin" aria-hidden="true"></span><span class="lbl">Drop our team</span></button>
+        <p class="muted" style="margin-top:10px;">Withdraw takes only you off the team. Drop removes the whole team. Your teammates get an email either way.</p>
+        <div class="form-err" id="m-err" role="alert"></div>
+      </div>
+    </section>
+
+    <section class="view center" id="v-result" aria-live="polite">
+      <div class="cico" aria-hidden="true" id="res-ico">👋</div>
+      <h2 id="res-title"></h2>
+      <p id="res-msg"></p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <a href="https://courtsense.app">Powered by CourtSense</a>
+</footer>
+
+<!-- Live scorer: the ref team scores the match point by point. -->
+<div class="scr" id="scr" hidden role="dialog" aria-modal="true" aria-label="Live scoring">
+  <div class="scr-top">
+    <button class="scr-x" type="button" onclick="closeLive()">Close</button>
+    <div class="scr-set" id="scr-set">Set 1</div>
+    <button class="scr-flip" type="button" onclick="flipLive()" aria-label="Switch display">&#8644; Switch display</button>
+  </div>
+  <div class="scr-prev" id="scr-prev"></div>
+  <div class="scr-btns">
+    <div class="scr-colm">
+      <button class="scr-team l" id="scr-l" type="button" onclick="tapLive('l')"><span class="nm" id="scr-l-nm"></span><span class="pts" id="scr-l-pts">0</span><span class="tap">Tap for a point</span></button>
+      <button class="scr-minus" type="button" onclick="minusLive('l')" aria-label="Take a point away from this team">−</button>
+    </div>
+    <div class="scr-colm">
+      <button class="scr-team r" id="scr-r" type="button" onclick="tapLive('r')"><span class="nm" id="scr-r-nm"></span><span class="pts" id="scr-r-pts">0</span><span class="tap">Tap for a point</span></button>
+      <button class="scr-minus" type="button" onclick="minusLive('r')" aria-label="Take a point away from this team">−</button>
+    </div>
+  </div>
+  <div class="scr-bottom">
+    <button class="scr-undo" type="button" onclick="undoLive()">Undo</button>
+    <button class="scr-fin" type="button" onclick="openFinalLive()">Enter final score</button>
+  </div>
+  <div class="scr-msg" id="scr-msg" role="status" aria-live="polite"></div>
+</div>
+<div class="scr-ov" id="scr-ov" hidden role="alertdialog" aria-modal="true"></div>
+
+<script src="/partner-contact.js?v=11"></script>
+<script>
+// ===== TN ENGINE START =====
+// ---- Club tournament engine (divisions, pools, playoffs) ------------------
+// Pure functions only: no DOM, no Firebase, no globals read or written, and nothing passed in is
+// ever mutated. Every name starts with tn. scripts/tn-engine-test.js runs this block on its own.
+// Later steps store one tournament at grass_club_matches/tournaments/{tid} in this shape:
+//   meta      { name, date, status:'registration'|'setup'|'pools'|'playoffs'|'final', createdAt, updatedAt }
+//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4, rosterMax,
+//               coed:{minGuys,minGirls}|null, poolCount, advancePerPool, courts:[n],
+//               pool:{bestOf:1|3, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3, scoreTo, cap, thirdSetTo} } }
+//   teams     { teamId: { divId, name, seed, pool, captainAccountId, players:[ {accountId, name, gender} ] } }
+//   pools     { divId: { poolKey: { teamIds:[], courts:[], matches:[ {mid, round, wave, court, t1, t2, ref} ] } } }
+//   bracket   { divId: { rounds:[ [ {mid, round, slot, t1, t2, fromA?, fromB?, seedA?, seedB?, court?, bye?} ] ] } }
+//   results   { mid: { t1, t2, sets:[ {a,b} ], winner, at, by, byRole } }
+// A single game is sets of length 1. In a result, a is t1's points and b is t2's. Every player is a
+// CourtSense account, identified by accountId (the tally_kotb_pickup/players key), and there are no
+// guests. Tournament players are not club members: nothing here reads or writes the club roster.
+// Gender is 'M' | 'F' | null; 'male' and 'female' in any case are read the same way, and anything
+// else (the account's 'unspecified' included) counts toward neither coed minimum.
+// results is keyed by mid for the whole tournament, so pool and bracket mids take an optional
+// prefix (the divId) that keeps two divisions' "A-r1-m1" or "po-r1-m1" apart.
+// Tournament results stay apart from Kings Night: nothing here touches practiceTournaments.
+
+// Firebase hands arrays back as objects when they have gaps, so every list goes through tnArr.
+function tnArr(v){
+  if(Array.isArray(v)) return v.filter(function(x){ return x!=null; });
+  if(v&&typeof v==='object') return Object.keys(v).sort(function(a,b){ return a-b; }).map(function(k){ return v[k]; }).filter(function(x){ return x!=null; });
+  return [];
+}
+function tnClone(v){ return v==null?null:JSON.parse(JSON.stringify(v)); }
+function tnNum(v){
+  if(typeof v==='number') return (isFinite(v)&&v>=0&&Math.floor(v)===v)?v:null;
+  var s=String(v==null?'':v).trim();
+  return /^\d{1,3}$/.test(s)?parseInt(s,10):null;
+}
+function tnGender(g){
+  var s=String(g==null?'':g).trim().toLowerCase();
+  return (s==='m'||s==='male')?'M':(s==='f'||s==='female')?'F':null;
+}
+function tnPoolKey(i){ return i<26?String.fromCharCode(65+i):'P'+(i+1); }
+function tnMidPrefix(p){ return (p==null||p==='')?'':String(p)+'-'; }
+
+// Round robin by the circle method, ported from the 4v4 league generator. An odd count gets a BYE
+// sentinel that never appears in the output. Returns rounds, each a list of { a, b } pairings.
+function tnRoundRobin(teamIds){
+  var BYE='__BYE__', ids=tnArr(teamIds).slice();
+  if(ids.length<2) return [];
+  if(ids.length%2===1) ids.push(BYE);
+  var n=ids.length, rounds=[], rot=ids.slice(1);
+  for(var r=0;r<n-1;r++){
+    var seq=[ids[0]].concat(rot), round=[];
+    for(var i=0;i<n/2;i++){
+      var a=seq[i], b=seq[n-1-i];
+      if(a!==BYE&&b!==BYE) round.push({a:a, b:b});
+    }
+    rounds.push(round);
+    rot=[rot[rot.length-1]].concat(rot.slice(0,-1));
+  }
+  return rounds;
+}
+
+// Teams in seed order: seeded teams by seed ascending, then unseeded teams by name, then id.
+// teams may be a list of { id or teamId, seed, name } or the teams map keyed by teamId.
+function tnTeamList(teams){
+  if(Array.isArray(teams)) return teams.filter(Boolean).map(function(t){ return {id:(t.teamId!=null?t.teamId:t.id), seed:t.seed, name:t.name||''}; });
+  return Object.keys(teams||{}).filter(function(k){ return !!teams[k]; }).map(function(k){ return {id:k, seed:teams[k].seed, name:teams[k].name||''}; });
+}
+function tnSeedVal(s){
+  if(s==null||s==='') return null;
+  var n=+s; return (isFinite(n)&&n>0)?n:null;
+}
+function tnSeedOrder(list){
+  return list.slice().sort(function(a,b){
+    var sa=tnSeedVal(a.seed), sb=tnSeedVal(b.seed);
+    if(sa!=null&&sb!=null&&sa!==sb) return sa-sb;
+    if((sa!=null)!==(sb!=null)) return sa!=null?-1:1;
+    var c=String(a.name).localeCompare(String(b.name));
+    if(c) return c;
+    return String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0;
+  });
+}
+// Snake the seed order into pools A, B, C...: 1 2 3 then 6 5 4 then 7 8 9. Each pool lists its
+// teams in seed order. Returns { A:[teamId...], B:[...] }.
+function tnSnakePools(teams,poolCount){
+  var P=Math.max(1,Math.floor(+poolCount)||1), out={};
+  for(var i=0;i<P;i++) out[tnPoolKey(i)]=[];
+  tnSeedOrder(tnTeamList(teams)).forEach(function(t,idx){
+    var row=Math.floor(idx/P), col=idx%P;
+    if(row%2===1) col=P-1-col;
+    out[tnPoolKey(col)].push(t.id);
+  });
+  return out;
+}
+
+// Every match of one pool, ready to store at pools/{divId}/{poolKey} as { teamIds, courts, matches }.
+// It starts from tnSchedulePoolGreedy (the round robin in round order) and then tnImprovePool
+// reorders those same matches across the same waves and reassigns refs so the day is fairer. Only
+// newly built pools go through here; saved pools are never rebuilt.
+function tnSchedulePool(poolKey,teamIds,courts,idPrefix){
+  return tnImprovePool(tnSchedulePoolGreedy(poolKey,teamIds,courts,idPrefix));
+}
+// The first draft. Rounds come from tnRoundRobin and stay in order. A round with more matches than
+// the pool has courts spills into later waves, so waves count up across the pool and no team ever
+// plays twice in one wave. Courts go in order within each wave. Each match gets a ref: a pool team
+// not playing in that wave and not already reffing in it, fewest ref duties first, then the team on
+// a bye that round, then pool order. ref is null when every team is on the sand.
+function tnSchedulePoolGreedy(poolKey,teamIds,courts,idPrefix){
+  var ids=tnArr(teamIds), cs=tnArr(courts), C=Math.max(1,cs.length), pre=tnMidPrefix(idPrefix);
+  var refCount={}, order={}, matches=[], wave=0;
+  ids.forEach(function(id,i){ refCount[id]=0; order[id]=i; });
+  tnRoundRobin(ids).forEach(function(round,ri){
+    var inRound={};
+    round.forEach(function(p){ inRound[p.a]=1; inRound[p.b]=1; });
+    var list=round.map(function(p,mi){ return {mid:pre+poolKey+'-r'+(ri+1)+'-m'+(mi+1), round:ri+1, t1:p.a, t2:p.b}; });
+    for(var start=0;start<list.length;start+=C){
+      wave++;
+      var batch=list.slice(start,start+C), busy={};
+      batch.forEach(function(m){ busy[m.t1]=1; busy[m.t2]=1; });
+      batch.forEach(function(m,ci){
+        var cands=ids.filter(function(id){ return !busy[id]; }).sort(function(a,b){
+          return (refCount[a]-refCount[b])||((inRound[a]?1:0)-(inRound[b]?1:0))||(order[a]-order[b]);
+        });
+        var ref=cands.length?cands[0]:null;
+        if(ref!=null){ busy[ref]=1; refCount[ref]++; }
+        matches.push({mid:m.mid, round:m.round, wave:wave, court:cs.length?cs[ci]:null, t1:m.t1, t2:m.t2, ref:ref});
+      });
+    }
+  });
+  tnBalanceRefs(matches,ids);
+  return {teamIds:ids.slice(), courts:cs.slice(), matches:matches};
+}
+// The first pass above can leave ref duty uneven (five teams on one court lands at 3 and 1). This
+// moves duty from the busiest team along a chain of hand offs (X gives a match to Y, Y gives one to
+// Z...) to a team at least two duties lighter, where each new ref is free in that match's wave.
+// Every move lowers the spread, so it stops; changes only the matches list it is handed.
+function tnBalanceRefs(matches,ids){
+  var playing={}, reffing={};
+  matches.forEach(function(m){
+    var p=(playing[m.wave]=playing[m.wave]||{}); p[m.t1]=1; p[m.t2]=1;
+    if(m.ref!=null) (reffing[m.wave]=reffing[m.wave]||{})[m.ref]=1;
+  });
+  for(var guard=0;guard<500;guard++){
+    var c={}; ids.forEach(function(id){ c[id]=0; });
+    matches.forEach(function(m){ if(m.ref!=null) c[m.ref]++; });
+    var starts=ids.slice().sort(function(a,b){ return c[b]-c[a]; }), hit=null, prev=null;
+    for(var si=0;si<starts.length&&!hit;si++){
+      var s=starts[si], queue=[s];
+      prev={}; prev[s]={from:null, m:null};
+      while(queue.length&&!hit){
+        var X=queue.shift();
+        if(X!==s&&c[X]<=c[s]-2){ hit=X; break; }
+        matches.forEach(function(m){
+          if(m.ref!==X) return;
+          ids.forEach(function(Y){
+            if(prev[Y]||playing[m.wave][Y]||(reffing[m.wave]||{})[Y]) return;
+            prev[Y]={from:X, m:m}; queue.push(Y);
+          });
+        });
+      }
+    }
+    if(!hit) return;
+    for(var Z=hit;prev[Z].from!=null;Z=prev[Z].from){
+      var step=prev[Z], w=step.m.wave;
+      reffing[w][step.from]=0; reffing[w][Z]=1; step.m.ref=Z;
+    }
+  }
+}
+
+// ---- Fairer pool order ---------------------------------------------------------------
+// The rules, in order: (1) no team plays two waves in a row, (2) no team is busy (playing or
+// reffing) three waves in a row and no team sits three in a row, (3) ref duty and sits spread
+// within 1. Every match keeps a ref whenever a team is free in its wave. tnPoolCost scores a
+// draft so lower is better and each rule outweighs everything below it.
+function tnPoolCost(waves,n){
+  var W=waves.length, s=[], refs=[], plays=[], t, w, nullPen=0;
+  for(t=0;t<n;t++){ s.push([]); refs.push(0); plays.push(0); for(w=0;w<W;w++) s[t].push(0); }
+  for(w=0;w<W;w++){
+    var used=0, open=0;
+    waves[w].forEach(function(m){ s[m.a][w]=2; s[m.b][w]=2; plays[m.a]++; plays[m.b]++; used+=2; });
+    waves[w].forEach(function(m){ if(m.r>=0){ s[m.r][w]=1; refs[m.r]++; used++; } else open++; });
+    nullPen+=Math.min(open,Math.max(0,n-used));
+  }
+  var b2b=0, runs=0;
+  for(t=0;t<n;t++){
+    for(w=0;w+1<W;w++) if(s[t][w]===2&&s[t][w+1]===2) b2b++;
+    for(w=0;w+2<W;w++){
+      if(s[t][w]&&s[t][w+1]&&s[t][w+2]) runs++;
+      else if(!s[t][w]&&!s[t][w+1]&&!s[t][w+2]) runs++;
+    }
+  }
+  var sits=refs.map(function(r,i){ return W-plays[i]-r; });
+  var spread=function(a){ return Math.max(0,Math.max.apply(null,a)-Math.min.apply(null,a)-1); };
+  return nullPen*1e9+b2b*1e6+runs*1e3+spread(refs)*10+spread(sits);
+}
+// A small seeded random number source, so the same pool always gets the same schedule.
+function tnSeededRandom(text){
+  var h=2166136261;
+  for(var i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
+  return function(){
+    h=(h+0x6D2B79F5)>>>0;
+    var x=Math.imul(h^(h>>>15),1|h);
+    x=(x+Math.imul(x^(x>>>7),61|x))^x;
+    return ((x^(x>>>14))>>>0)/4294967296;
+  };
+}
+// Gives every match in wave w a valid ref: a team not playing in that wave and not reffing another
+// match in it, fewest ref duties so far first, then pool order; none when no team is free.
+function tnPoolFixRefs(waves,w,n){
+  var count=[], t, busy={};
+  for(t=0;t<n;t++) count.push(0);
+  waves.forEach(function(ms){ ms.forEach(function(m){ if(m.r>=0) count[m.r]++; }); });
+  waves[w].forEach(function(m){ busy[m.a]=1; busy[m.b]=1; });
+  waves[w].forEach(function(m){ if(m.r>=0&&(busy[m.r]===1||busy[m.r]===2)){ count[m.r]--; m.r=-1; } else if(m.r>=0) busy[m.r]=2; });
+  waves[w].forEach(function(m){
+    if(m.r>=0) return;
+    var best=-1;
+    for(t=0;t<n;t++) if(!busy[t]&&(best<0||count[t]<count[best])) best=t;
+    if(best>=0){ m.r=best; busy[best]=2; count[best]++; }
+  });
+}
+// Searches for a fairer order of the draft's matches: the same matches, the same number of waves,
+// at most one match per court in a wave, no team twice in a wave, and a ref free in its wave. Each
+// step makes one small change in place and keeps it when the score is no worse, or now and then
+// when it is a little worse early on (so the search can climb out of a dead end); the best draft
+// seen is the answer, so it is never less fair than the first draft. A fixed number of steps from
+// a seeded start keeps it fast and the same every time.
+function tnImprovePool(draft){
+  var ids=draft.teamIds, cs=draft.courts, C=Math.max(1,cs.length), n=ids.length, idx={};
+  if(n<3||draft.matches.length<2) return draft;
+  ids.forEach(function(id,i){ idx[id]=i; });
+  var W=0, cur=[], order={};
+  draft.matches.forEach(function(m,i){ W=Math.max(W,m.wave); order[m.mid]=i; });
+  for(var w=0;w<W;w++) cur.push([]);
+  draft.matches.forEach(function(m){ cur[m.wave-1].push({mid:m.mid, round:m.round, a:idx[m.t1], b:idx[m.t2], r:m.ref!=null?idx[m.ref]:-1}); });
+  var copy=function(ws){ return ws.map(function(ms){ return ms.map(function(m){ return {mid:m.mid, round:m.round, a:m.a, b:m.b, r:m.r}; }); }); };
+  var clash=function(ms){ var seen={}; return ms.some(function(m){ var c=seen[m.a]||seen[m.b]; seen[m.a]=seen[m.b]=1; return c; }); };
+  var refsOf=function(x,y){ return cur[x].concat(x===y?[]:cur[y]).map(function(m){ return [m,m.r]; }); };
+  var putRefs=function(saved){ saved.forEach(function(p){ p[0].r=p[1]; }); };
+  var rand=tnSeededRandom(ids.join('|')+'#'+C), pick=function(k){ return Math.floor(rand()*k); };
+  var curCost=tnPoolCost(cur,n), best=copy(cur), bestCost=curCost, steps=Math.min(12000,2000+W*300,Math.floor(2400000/(n*W)));
+  for(var it=0;it<steps&&bestCost>0;it++){
+    var T=2000*Math.pow(0.0002,it/steps), roll=rand(), a=pick(W), b=pick(W), undo=null;
+    if(roll<0.3){
+      // Move one whole wave to another place in the day.
+      if(a!==b){ cur.splice(b,0,cur.splice(a,1)[0]); undo=function(){ cur.splice(a,0,cur.splice(b,1)[0]); }; }
+    } else if(roll<0.6){
+      // Swap one match from each of two waves, then fix the refs of both.
+      if(a!==b){
+        var i=pick(cur[a].length), j=pick(cur[b].length), saved=refsOf(a,b), mi=cur[a][i];
+        cur[a][i]=cur[b][j]; cur[b][j]=mi;
+        undo=function(){ var x=cur[a][i]; cur[a][i]=cur[b][j]; cur[b][j]=x; putRefs(saved); };
+        if(clash(cur[a])||clash(cur[b])){ undo(); undo=null; }
+        else { tnPoolFixRefs(cur,a,n); tnPoolFixRefs(cur,b,n); }
+      }
+    } else if(roll<0.7){
+      // Move a match into a wave with a free court, never emptying a wave.
+      if(C>1&&a!==b&&cur[a].length>1&&cur[b].length<C){
+        var k=pick(cur[a].length), saved2=refsOf(a,b), mv=cur[a].splice(k,1)[0];
+        cur[b].push(mv);
+        undo=function(){ cur[b].pop(); cur[a].splice(k,0,mv); putRefs(saved2); };
+        if(clash(cur[b])){ undo(); undo=null; }
+        else { tnPoolFixRefs(cur,a,n); tnPoolFixRefs(cur,b,n); }
+      }
+    } else {
+      // Give one match a different free ref.
+      var m=cur[a][pick(cur[a].length)], busy={}, free=[];
+      cur[a].forEach(function(x){ busy[x.a]=1; busy[x.b]=1; if(x!==m&&x.r>=0) busy[x.r]=1; });
+      for(var t=0;t<n;t++) if(!busy[t]&&t!==m.r) free.push(t);
+      if(free.length){ var was=m.r; m.r=free[pick(free.length)]; undo=function(){ m.r=was; }; }
+    }
+    if(!undo) continue;
+    var c=tnPoolCost(cur,n), d=c-curCost;
+    if(d<=0||rand()<Math.exp(-d/T)){
+      curCost=c;
+      if(c<bestCost){ best=copy(cur); bestCost=c; }
+    } else undo();
+  }
+  var matches=[];
+  best.forEach(function(ms,wi){
+    ms.slice().sort(function(x,y){ return order[x.mid]-order[y.mid]; }).forEach(function(m,ci){
+      matches.push({mid:m.mid, round:m.round, wave:wi+1, court:cs.length?cs[ci]:null, t1:ids[m.a], t2:ids[m.b], ref:m.r>=0?ids[m.r]:null});
+    });
+  });
+  return {teamIds:ids.slice(), courts:cs.slice(), matches:matches};
+}
+
+// One set against its target. A set ends when a side reaches the target with a 2 point lead, or
+// reaches the cap (the cap overrides win by 2). Returns an error string, or '' when the set is valid.
+function tnSetError(s,target,cap){
+  var a=tnNum(s&&s.a), b=tnNum(s&&s.b);
+  if(a==null||b==null) return 'scores must be whole numbers';
+  if(a===b) return 'a set cannot end tied';
+  var w=Math.max(a,b), l=Math.min(a,b), c=(cap&&cap>=target)?cap:0;
+  if(w<target) return 'not finished, the winner needs '+target;
+  if(c&&w>c) return 'over the cap of '+c;
+  if(w===target&&l<=target-2) return '';
+  if(c&&w===c&&l===c-1) return '';
+  if(w>target&&w-l===2) return '';
+  return w===target?'must be won by 2':'past '+target+' a set ends at a 2 point lead'+(c?' or at '+c:'');
+}
+// The winner of a match from its sets. fmt { bestOf:1|3, scoreTo, cap, thirdSetTo }: set 3 plays to
+// thirdSetTo when it is set, with win by 2 and no cap (the cap is written for scoreTo). Returns
+// { winner:'t1'|'t2'|null, valid, reason }; winner is null and valid true while the match is
+// unfinished, and valid is false for any bad set or a set played after the match was decided.
+function tnMatchWinner(result,fmt){
+  var f=fmt||{}, bestOf=(+f.bestOf===3)?3:1, need=(bestOf===3)?2:1;
+  var scoreTo=+f.scoreTo||21, cap=+f.cap||0, third=+f.thirdSetTo||0;
+  var sets=tnArr(result&&result.sets);
+  if(!sets.length) return {winner:null, valid:true, reason:'No sets entered'};
+  if(sets.length>bestOf) return {winner:null, valid:false, reason:'More sets than best of '+bestOf};
+  var w1=0, w2=0;
+  for(var i=0;i<sets.length;i++){
+    if(w1===need||w2===need) return {winner:null, valid:false, reason:'Set '+(i+1)+' was entered after the match was decided'};
+    var isThird=(i===2&&third>0);
+    var err=tnSetError(sets[i],isThird?third:scoreTo,isThird?0:cap);
+    if(err) return {winner:null, valid:false, reason:'Set '+(i+1)+': '+err};
+    if(tnNum(sets[i].a)>tnNum(sets[i].b)) w1++; else w2++;
+  }
+  if(w1===need) return {winner:'t1', valid:true, reason:''};
+  if(w2===need) return {winner:'t2', valid:true, reason:''};
+  return {winner:null, valid:true, reason:'Match not finished'};
+}
+// The result's sides for a scheduled match: { t1, t2 } with a scores belonging to t1. The result's
+// own t1 and t2 win when present, and must be the match's two teams; null when they are not.
+function tnResultSides(m,r){
+  var t1=(r&&r.t1!=null)?r.t1:m.t1, t2=(r&&r.t2!=null)?r.t2:m.t2;
+  if(!t1||!t2||t1===t2) return null;
+  var ok=(t1===m.t1&&t2===m.t2)||(t1===m.t2&&t2===m.t1);
+  return ok?{t1:t1, t2:t2}:null;
+}
+
+// Standings for one pool. Only finished, valid results whose teams match the scheduled match count.
+// Order: wins; head to head when exactly two teams share a win total; then set difference, point
+// difference, fewest points against. Teams still level after that keep teamIds order (the pool's
+// seed order) and carry tieUnresolved:true. rank is the 1 based position.
+function tnPoolStandings(teamIds,matches,results,fmt){
+  var ids=tnArr(teamIds), res=results||{}, rows={}, h2h={};
+  ids.forEach(function(id,i){ rows[id]={teamId:id, mp:0, w:0, l:0, setsW:0, setsL:0, ptsFor:0, ptsAgainst:0, pd:0, rank:0, tieUnresolved:false, _o:i}; });
+  tnArr(matches).forEach(function(m){
+    var r=m&&res[m.mid]; if(!r) return;
+    var x=tnResultSides(m,r); if(!x) return;
+    var A=rows[x.t1], B=rows[x.t2]; if(!A||!B) return;
+    var mw=tnMatchWinner(r,fmt); if(!mw.valid||!mw.winner) return;
+    tnArr(r.sets).forEach(function(s){
+      var a=tnNum(s.a), b=tnNum(s.b);
+      A.ptsFor+=a; A.ptsAgainst+=b; B.ptsFor+=b; B.ptsAgainst+=a;
+      if(a>b){ A.setsW++; B.setsL++; } else { B.setsW++; A.setsL++; }
+    });
+    A.mp++; B.mp++;
+    var win=(mw.winner==='t1')?A:B, lose=(win===A)?B:A;
+    win.w++; lose.l++;
+    h2h[win.teamId+'|'+lose.teamId]=(h2h[win.teamId+'|'+lose.teamId]||0)+1;
+  });
+  var list=ids.map(function(id){ var r=rows[id]; r.pd=r.ptsFor-r.ptsAgainst; return r; });
+  list.sort(function(a,b){ return (b.w-a.w)||(a._o-b._o); });
+  var out=[], i=0;
+  while(i<list.length){
+    var j=i; while(j<list.length&&list[j].w===list[i].w) j++;
+    out=out.concat(tnBreakTie(list.slice(i,j),h2h));
+    i=j;
+  }
+  return out.map(function(r,k){ var c=tnClone(r); delete c._o; c.rank=k+1; return c; });
+}
+function tnStatCmp(a,b){
+  return ((b.setsW-b.setsL)-(a.setsW-a.setsL))||(b.pd-a.pd)||(a.ptsAgainst-b.ptsAgainst);
+}
+function tnBreakTie(group,h2h){
+  if(group.length<2) return group;
+  if(group.length===2){
+    var a=group[0], b=group[1], ha=h2h[a.teamId+'|'+b.teamId]||0, hb=h2h[b.teamId+'|'+a.teamId]||0;
+    if(ha!==hb) return ha>hb?[a,b]:[b,a];
+  }
+  var g=group.slice().sort(function(x,y){ return tnStatCmp(x,y)||(x._o-y._o); });
+  for(var k=1;k<g.length;k++){
+    if(!tnStatCmp(g[k-1],g[k])){ g[k-1].tieUnresolved=true; g[k].tieUnresolved=true; }
+  }
+  return g;
+}
+
+// Cross pool playoff seeds. divisionStandings is { poolKey: tnPoolStandings rows }. Every pool's
+// first place team is ranked among the other first places (win %, set difference, point difference,
+// fewest points against, then pool key), then every second place, and so on down to
+// advancePerPool. Returns [ { seed, teamId, pool, poolRank } ] in seed order.
+function tnSeedPlayoffs(divisionStandings,advancePerPool){
+  var S=divisionStandings||{}, K=Math.max(0,Math.floor(+advancePerPool)||0), out=[];
+  var keys=Object.keys(S).sort();
+  var pct=function(r){ return r.mp?r.w/r.mp:0; };
+  for(var k=0;k<K;k++){
+    var tier=[];
+    keys.forEach(function(pk){
+      var rows=tnArr(S[pk]).slice().sort(function(a,b){ return (a.rank||0)-(b.rank||0); });
+      if(rows[k]) tier.push({row:rows[k], pool:pk});
+    });
+    tier.sort(function(x,y){ return (pct(y.row)-pct(x.row))||tnStatCmp(x.row,y.row)||(x.pool<y.pool?-1:x.pool>y.pool?1:0); });
+    tier.forEach(function(t){ out.push({seed:out.length+1, teamId:t.row.teamId, pool:t.pool, poolRank:k+1}); });
+  }
+  return out;
+}
+
+// Seed numbers in bracket order for a power of two: 1 8 4 5 2 7 3 6 for eight, the same pattern
+// for sixteen. Consecutive pairs are first round matches.
+function tnBracketOrder(size){
+  var o=[1];
+  while(o.length<size){
+    var n=o.length*2, nx=[];
+    o.forEach(function(s){ nx.push(s,n+1-s); });
+    o=nx;
+  }
+  return o;
+}
+// Single elimination from tnSeedPlayoffs output. The draw is the next power of two and byes fall to
+// the top seeds. A first round match between two teams from the same pool swaps its lower seed with
+// the next seed in the same pool finish tier (then the one before) when that clears it without
+// making another same pool match; otherwise it stands. A bye match carries bye:true and its team
+// moves straight on. Later matches name their feeders in fromA and fromB. Returns { rounds }.
+// opts.thirdPlace (4 or more teams) adds {prefix}po-3rd to the last round: the two semifinal
+// losers (fromLoser) play for third.
+function tnBuildBracket(seeds,idPrefix,opts){
+  var list=tnArr(seeds).slice().sort(function(a,b){ return (+a.seed||0)-(+b.seed||0); });
+  var N=list.length, pre=tnMidPrefix(idPrefix);
+  if(N<2) return {rounds:[]};
+  var size=2; while(size<N) size*=2;
+  var at=function(n){ return list[n-1]; };
+  var slots=tnBracketOrder(size).map(function(n){ return n<=N?n:null; });
+  var samePool=function(x,y){ return x!=null&&y!=null&&at(x).pool!=null&&at(x).pool===at(y).pool; };
+  var tierOf=function(n){ return at(n).poolRank||0; };
+  for(var p=0;p<slots.length;p+=2){
+    var x=slots[p], y=slots[p+1];
+    if(!samePool(x,y)) continue;
+    var hi=Math.min(x,y), lo=Math.max(x,y), loIdx=(slots[p]===lo)?p:p+1;
+    [lo+1,lo-1].some(function(c){
+      if(c<1||c>N||c===hi||tierOf(c)!==tierOf(lo)) return false;
+      var j=slots.indexOf(c), o=slots[j%2===0?j+1:j-1];
+      if(o==null||o===lo) return false;
+      if(samePool(hi,c)||samePool(o,lo)) return false;
+      slots[loIdx]=c; slots[j]=lo;
+      return true;
+    });
+  }
+  var rounds=[], r1=[];
+  for(var q=0;q<slots.length;q+=2){
+    var A=slots[q], B=slots[q+1];
+    if(A==null){ A=B; B=null; }
+    var m={mid:pre+'po-r1-m'+(q/2+1), round:1, slot:q/2+1, t1:at(A).teamId, t2:B!=null?at(B).teamId:null, seedA:at(A).seed};
+    if(B!=null) m.seedB=at(B).seed; else m.bye=true;
+    r1.push(m);
+  }
+  rounds.push(r1);
+  for(var r=2, count=size/4; count>=1; r++, count/=2){
+    var rd=[];
+    for(var s=1;s<=count;s++){
+      rd.push({mid:pre+'po-r'+r+'-m'+s, round:r, slot:s, t1:null, t2:null,
+        fromA:pre+'po-r'+(r-1)+'-m'+(2*s-1), fromB:pre+'po-r'+(r-1)+'-m'+(2*s)});
+    }
+    rounds.push(rd);
+  }
+  if(opts&&opts.thirdPlace&&N>=4&&rounds.length>=2){
+    var semis=rounds[rounds.length-2];
+    rounds[rounds.length-1].push({mid:pre+'po-3rd', round:rounds.length, slot:2, t1:null, t2:null,
+      fromA:semis[0].mid, fromB:semis[1].mid, fromLoser:true});
+  }
+  var filled=tnAdvance({rounds:rounds},{},null);
+  return {rounds:filled.rounds};
+}
+// Winners carried forward through a copy of the bracket; the input is never changed and no result
+// is ever removed. Each later match takes its teams from its feeders' winners. A result that no
+// longer fits its match (the teams changed after a feeder edit, the teams are not both known yet,
+// a result on a bye, or an invalid score) is left in place, gives no winner, and is listed in
+// conflicts as { mid, kind, reason }. A fromLoser match (third place) takes its feeders' losers.
+// Returns { rounds, conflicts, champion, won, lost } (won and lost: mid to team id or null).
+function tnAdvance(bracket,results,fmt){
+  var rounds=tnArr(bracket&&bracket.rounds).map(function(rd){ return tnArr(rd).map(function(m){ return tnClone(m); }); });
+  var res=results||{}, conflicts=[], winners={}, losers={};
+  var get=function(map,mid){ return Object.prototype.hasOwnProperty.call(map,mid)?map[mid]:null; };
+  rounds.forEach(function(rd,ri){
+    rd.forEach(function(m){
+      if(ri>0&&(m.fromA||m.fromB)){ var src=m.fromLoser?losers:winners; m.t1=m.fromA?get(src,m.fromA):null; m.t2=m.fromB?get(src,m.fromB):null; }
+      var w=tnBracketWinner(m,res[m.mid],fmt,conflicts);
+      winners[m.mid]=w;
+      losers[m.mid]=(w&&!m.bye)?(w===m.t1?m.t2:m.t1):null;
+    });
+  });
+  var last=rounds.length?rounds[rounds.length-1]:[], fin=last.filter(function(m){ return !m.fromLoser; });
+  return {rounds:rounds, conflicts:conflicts, champion:(fin.length===1?get(winners,fin[0].mid):null), won:winners, lost:losers};
+}
+function tnBracketWinner(m,r,fmt,conflicts){
+  var t1=m.t1||null, t2=m.t2||null;
+  if(m.bye){
+    if(r) conflicts.push({mid:m.mid, kind:'bye', reason:'A result was saved for a bye'});
+    return t1||t2;
+  }
+  if(!r) return null;
+  if(!t1||!t2){ conflicts.push({mid:m.mid, kind:'teams_unknown', reason:'A result is saved but both teams are not known yet'}); return null; }
+  var x=tnResultSides({t1:t1, t2:t2},r);
+  if(!x){ conflicts.push({mid:m.mid, kind:'teams_changed', reason:'The saved result is for different teams than this match now has'}); return null; }
+  var mw=tnMatchWinner(r,fmt);
+  if(!mw.valid){ conflicts.push({mid:m.mid, kind:'invalid', reason:mw.reason}); return null; }
+  if(!mw.winner) return null;
+  return mw.winner==='t1'?x.t1:x.t2;
+}
+
+// Every problem with a tournament's setup, as [ { code, message, divId?, teamId?, poolKey?, accountId? } ].
+// Empty means ready. "In no pool" is only checked once a division has pools.
+function tnValidateTournament(t){
+  var T=t||{}, divs=T.divisions||{}, teams=T.teams||{}, pools=T.pools||{}, issues=[];
+  var add=function(code,message,extra){
+    var x={code:code, message:message};
+    Object.keys(extra||{}).forEach(function(k){ x[k]=extra[k]; });
+    issues.push(x);
+  };
+  var dName=function(d){ return (divs[d]&&divs[d].name)||d; };
+  var tName=function(id){ return (teams[id]&&teams[id].name)||id; };
+  var teamsByDiv={}, seat={};
+  Object.keys(divs).forEach(function(d){ teamsByDiv[d]=[]; });
+  Object.keys(pools).forEach(function(d){
+    Object.keys(pools[d]||{}).forEach(function(pk){
+      var ids=tnArr((pools[d][pk]||{}).teamIds);
+      if(ids.length<2) add('pool_too_small','Pool '+pk+' in '+dName(d)+' has fewer than 2 teams',{divId:d, poolKey:pk});
+      ids.forEach(function(id){ (seat[id]=seat[id]||[]).push({divId:d, poolKey:pk}); });
+    });
+  });
+  Object.keys(divs).forEach(function(d){
+    var dv=divs[d]||{}, size=+dv.teamSize, max=(dv.rosterMax!=null)?+dv.rosterMax:size;
+    if([2,3,4].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, or 4',{divId:d});
+    else if(!(max>=size)) add('bad_roster_max',dName(d)+' roster max is smaller than the team size',{divId:d});
+    if(dv.coed&&((+dv.coed.minGuys||0)+(+dv.coed.minGirls||0))>max) add('coed_impossible',dName(d)+' coed minimums need more players than the roster max allows',{divId:d});
+  });
+  Object.keys(teams).forEach(function(id){
+    var tm=teams[id]; if(!tm) return;
+    var d=tm.divId, dv=divs[d];
+    if(!dv){ add('team_no_division',tName(id)+' is not in a division',{teamId:id}); return; }
+    teamsByDiv[d].push(id);
+    var players=tnArr(tm.players), size=+dv.teamSize, max=(dv.rosterMax!=null)?+dv.rosterMax:size;
+    players.forEach(function(p,i){
+      if(!String((p&&p.accountId)||'').trim()) add('player_missing_accountId',tName(id)+' player '+(i+1)+((p&&p.name)?' ('+p.name+')':'')+' is not linked to a CourtSense account',{divId:d, teamId:id});
+    });
+    if([2,3,4].indexOf(size)>=0){
+      if(players.length<size) add('roster_short',tName(id)+' has '+players.length+' players and needs at least '+size,{divId:d, teamId:id});
+      if(max>=size&&players.length>max) add('roster_long',tName(id)+' has '+players.length+' players and the roster max is '+max,{divId:d, teamId:id});
+    }
+    if(dv.coed){
+      var men=0, women=0;
+      players.forEach(function(p){ var g=tnGender(p&&p.gender); if(g==='M') men++; else if(g==='F') women++; });
+      if(men<(+dv.coed.minGuys||0)) add('coed_short_guys',tName(id)+' needs at least '+dv.coed.minGuys+' guys on the roster',{divId:d, teamId:id});
+      if(women<(+dv.coed.minGirls||0)) add('coed_short_girls',tName(id)+' needs at least '+dv.coed.minGirls+' girls on the roster',{divId:d, teamId:id});
+    }
+    var s=seat[id]||[], inDivs=[];
+    s.forEach(function(x){ if(inDivs.indexOf(x.divId)<0) inDivs.push(x.divId); });
+    if(inDivs.length>1||(inDivs.length===1&&inDivs[0]!==d)) add('team_two_divisions',tName(id)+' is placed in a pool outside its own division',{divId:d, teamId:id});
+    var own=s.filter(function(x){ return x.divId===d; });
+    if(own.length>1) add('team_two_pools',tName(id)+' is in more than one pool',{divId:d, teamId:id});
+    if(!own.length&&pools[d]&&Object.keys(pools[d]).length) add('team_no_pool',tName(id)+' is not in a pool',{divId:d, teamId:id});
+  });
+  Object.keys(teamsByDiv).forEach(function(d){
+    var owner={};
+    teamsByDiv[d].forEach(function(id){
+      var mine={};
+      tnArr(teams[id].players).forEach(function(p){
+        var r=String((p&&p.accountId)||'').trim(); if(!r) return;
+        if(mine[r]){ add('player_twice_on_team',tName(id)+' lists '+((p&&p.name)||r)+' twice',{divId:d, teamId:id, accountId:r}); return; }
+        mine[r]=1;
+        if(owner[r]) add('player_on_two_teams',((p&&p.name)||r)+' is on both '+tName(owner[r])+' and '+tName(id)+' in '+dName(d),{divId:d, teamId:id, accountId:r});
+        else owner[r]=id;
+      });
+    });
+  });
+  Object.keys(divs).forEach(function(d){
+    var dv=divs[d]||{}, n=teamsByDiv[d].length, pk=Object.keys(pools[d]||{});
+    var pc=pk.length||(+dv.poolCount||0), adv=+dv.advancePerPool||0;
+    if(pc*adv>n) add('too_many_advancing',dName(d)+' advances '+(pc*adv)+' teams but has '+n,{divId:d});
+    pk.forEach(function(k){
+      var sz=tnArr((pools[d][k]||{}).teamIds).length;
+      if(sz>=2&&adv>sz) add('pool_advance_exceeds_size','Pool '+k+' in '+dName(d)+' has '+sz+' teams and advances '+adv,{divId:d, poolKey:k});
+    });
+  });
+  return issues;
+}
+
+// ---- Pickup partner page listing for one club division --------------------------------
+// While a club tournament's registration is open, each division is listed on the pickup
+// "Find a Tournament Partner" directory at tally_kotb_pickup/tournaments/club-{tid}-{divId},
+// in pickup's own record shape. Returns { key, fields } where fields are paths RELATIVE to
+// that listing node, ready to prefix and merge into one multi-path update. The listing node
+// itself and its pool (written by players) are never in the map. existing is the listing as
+// it stands (or null): its createdAt is kept, and any stale division entry is cleared.
+// Returns { key, error } instead when the division cannot be listed.
+function tnPickupCategory(cat){ return cat==='mens'?'mens':cat==='womens'?'womens':'coed'; }
+function tnPickupListingKey(tid,divId){ return 'club-'+tid+'-'+divId; }
+function tnPickupListing(o){
+  var key=tnPickupListingKey(o.tid,o.divId), meta=o.meta||{}, div=o.div||{}, ex=o.existing||null;
+  if(key.length>60) return {key:key, error:'too_long'};
+  var date=String(meta.date||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {key:key, error:'no_date'};
+  var loc=String(meta.location||'').trim();
+  if(!loc) return {key:key, error:'no_location'};
+  var size=+div.teamSize;
+  if([2,3,4].indexOf(size)<0) return {key:key, error:'bad_size'};
+  // Pickup keys a division by day, category and level (divIdFor). Club "open" has no pickup
+  // category, so it lists as coed; every club division lists at level open.
+  var cat=tnPickupCategory(div.category), level='open', pdiv=date+'-'+cat+'-'+level;
+  var f={};
+  f.id=key;
+  f.name=(String(meta.name||'Club tournament').trim()+': '+String(div.name||'Division').trim()).slice(0,150);
+  f.startDate=date; f.endDate=date; f.days=[date];
+  f.location=loc.slice(0,150);
+  f.locationAddress=String(meta.locationAddress||'').trim().slice(0,250)||null;
+  f.eventUrl=String(o.regLink||'').slice(0,500);
+  f.surface='grass';
+  f.format=size+'v'+size;
+  f.organizer=String(o.org||'').slice(0,100);
+  f.createdBy=String(o.createdBy||'').slice(0,200);
+  f.createdByName=String(o.org||'').slice(0,100);
+  f.createdAt=(ex&&typeof ex.createdAt==='number')?ex.createdAt:o.now;
+  f.status='open';
+  f.source='club'; f.clubTid=o.tid; f.clubDivId=o.divId;
+  f['divisions/'+pdiv]={id:pdiv, day:date, category:cat, level:level, regStatus:'open'};
+  Object.keys((ex&&ex.divisions)||{}).forEach(function(k){ if(k!==pdiv) f['divisions/'+k]=null; });
+  return {key:key, fields:f};
+}
+// Hide a listing the way pickup hides one (its directory skips status 'cancelled'). Only
+// for a listing that exists: a lone status write would fail the node's required-fields rule.
+function tnPickupHide(existing){ return (existing&&existing.name)?{status:'cancelled'}:null; }
+
+// ---- Schedule (America/New_York) -------------------------------------------------------
+// Club tournaments run on Eastern time. The registration deadline is entered as a local date
+// and time and stored as epoch ms, so every device and the worker agree on the instant.
+// US daylight saving (since 2007): EDT from the second Sunday of March at 2:00 AM local to
+// the first Sunday of November at 2:00 AM local; EST otherwise. In the repeated hour on the
+// November change, the earlier (EDT) instant is used. Returns null for a bad date or time.
+function tnNthSunday(y,month,n){ // month 1 to 12, nth Sunday as a day of the month
+  var first=new Date(Date.UTC(y,month-1,1)).getUTCDay();
+  return 1+((7-first)%7)+(n-1)*7;
+}
+function tnNyEpoch(dateStr,timeStr){
+  var d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr||'')), t=/^(\d{2}):(\d{2})$/.exec(String(timeStr||''));
+  if(!d||!t) return null;
+  var y=+d[1], mo=+d[2], da=+d[3], h=+t[1], mi=+t[2];
+  if(mo<1||mo>12||da<1||da>31||h>23||mi>59) return null;
+  var local=(mo*100+da)*10000+h*100+mi; // MMDDhhmm, comparable within a year
+  var start=(3*100+tnNthSunday(y,3,2))*10000+200, end=(11*100+tnNthSunday(y,11,1))*10000+200;
+  // Before 2:00 AM on the November Sunday is still EDT (so the repeated 1:00 hour reads as
+  // its first, EDT pass); from 2:00 AM local it is EST.
+  var edt=local>=start&&local<end;
+  return Date.UTC(y,mo-1,da,h,mi)+(edt?4:5)*3600000;
+}
+// "08:30" -> "8:30 AM", "23:59" -> "11:59 PM". '' for anything else.
+function tnTimeLabel(hhmm){
+  var t=/^(\d{2}):(\d{2})$/.exec(String(hhmm||''));
+  if(!t) return '';
+  var h=+t[1], ampm=h>=12?'PM':'AM', h12=h%12||12;
+  return h12+':'+t[2]+' '+ampm;
+}
+// "YYYY-MM-DD" -> "Sunday, October 11". Read at noon UTC so no time zone moves the day.
+function tnDayLabel(dateStr){
+  var d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr||''));
+  if(!d) return '';
+  var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var dt=new Date(Date.UTC(+d[1],+d[2]-1,+d[3],12));
+  return days[dt.getUTCDay()]+', '+months[+d[2]-1]+' '+(+d[3]);
+}
+// Time left as words: "2 days 4 hours", "5 hours 10 minutes", "12 minutes", "less than a minute".
+function tnCountdown(ms){
+  if(!(ms>0)) return '';
+  var m=Math.floor(ms/60000), d=Math.floor(m/1440), h=Math.floor((m%1440)/60), mm=m%60;
+  var w=function(n,u){ return n+' '+u+(n===1?'':'s'); };
+  if(d) return w(d,'day')+(h?' '+w(h,'hour'):'');
+  if(h) return w(h,'hour')+(mm?' '+w(mm,'minute'):'');
+  return mm?w(mm,'minute'):'less than a minute';
+}
+// The day before a YYYY-MM-DD date, for the default registration deadline.
+function tnDayBefore(dateStr){
+  var d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr||''));
+  if(!d) return '';
+  var dt=new Date(Date.UTC(+d[1],+d[2]-1,+d[3]-1));
+  return dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0')+'-'+String(dt.getUTCDate()).padStart(2,'0');
+}
+
+// ---- Team ratings for seeding -------------------------------------------------------
+// ratings is one entry per player: a number, or null when the player is unrated. The team
+// rating is the mean of the numbers present; a team with none has no rating.
+function tnTeamRating(ratings){
+  var nums=tnArr(ratings).filter(function(x){ return typeof x==='number'&&isFinite(x); });
+  var total=Array.isArray(ratings)?ratings.length:nums.length;
+  return {avg:nums.length?Math.round(nums.reduce(function(a,b){ return a+b; },0)/nums.length):null, rated:nums.length, total:total};
+}
+// ---- Pools for game day -------------------------------------------------------------
+// Split a division's courts across its pools. With at least as many courts as pools, each
+// pool gets its own contiguous block and the blocks differ in size by at most one (earlier
+// pools take the extra court). With fewer courts than pools, pools share: pool i plays on
+// court i mod the number of courts, and pools on the same court take their waves in turn.
+// Returns one court list per pool.
+function tnSplitCourts(courts,poolCount){
+  var cs=tnArr(courts), P=Math.max(1,Math.floor(+poolCount)||1), out=[], i;
+  if(!cs.length){ for(i=0;i<P;i++) out.push([]); return out; }
+  if(cs.length>=P){
+    var base=Math.floor(cs.length/P), extra=cs.length%P, k=0;
+    for(i=0;i<P;i++){ var n=base+(i<extra?1:0); out.push(cs.slice(k,k+n)); k+=n; }
+  } else {
+    for(i=0;i<P;i++) out.push([cs[i%cs.length]]);
+  }
+  return out;
+}
+// A full pool preview for one division: snake the seeded teams into pools, split the
+// courts, and schedule each pool with mids prefixed by the divId. teams is a list of
+// { id, seed, name }. Returns { pools:{ key:{ teamIds, courts, matches } }, split:[ { pool,
+// courts } ], shared } where shared means pools have to share courts.
+function tnBuildPoolsPreview(divId,teams,poolCount,courts){
+  var P=Math.max(1,Math.floor(+poolCount)||1), cs=tnArr(courts);
+  var snake=tnSnakePools(teams,P), keys=Object.keys(snake), split=tnSplitCourts(cs,keys.length), pools={};
+  keys.forEach(function(k,i){ pools[k]=tnSchedulePool(k,snake[k],split[i],divId); });
+  return {pools:pools, split:keys.map(function(k,i){ return {pool:k, courts:split[i]}; }), shared:cs.length>0&&cs.length<keys.length};
+}
+
+// Strongest first: rated teams by average descending, then unrated teams, each tie broken
+// by name. Returns a new list; the input is untouched.
+function tnSortByRating(rows){
+  return tnArr(rows).slice().sort(function(a,b){
+    var x=a.teamRating, y=b.teamRating;
+    if((x==null)!==(y==null)) return x==null?1:-1;
+    if(x!=null&&y!=null&&x!==y) return y-x;
+    return String(a.name||'').localeCompare(String(b.name||''));
+  });
+}
+// ---- Live point scoring --------------------------------------------------------------
+// Side switches and the technical timeout for one format (a division's pool or playoff).
+// Missing settings take the defaults: switch every 7 points when sets go to 21 or more (5
+// otherwise), every 5 in the third set, and a technical timeout at scoreTo combined points
+// in sets 1 and 2 only, never in the third (deciding) set. tto is on unless set to false.
+function tnLiveRules(fmt){
+  var f=fmt||{}, to=Number(f.scoreTo)||21;
+  var sw=tnNum(f.switchEvery), sw3=tnNum(f.thirdSetSwitchEvery), at=tnNum(f.ttoAt);
+  return {switchEvery:(sw&&sw>0)?sw:(to>=21?7:5), thirdSetSwitchEvery:(sw3&&sw3>0)?sw3:5,
+    tto:f.tto!==false, ttoAt:(at&&at>0)?at:to};
+}
+// The target and cap for set i (0 based), as tnMatchWinner reads them: the third set plays
+// to thirdSetTo with no cap when thirdSetTo is set.
+function tnSetTarget(fmt,i){
+  var f=fmt||{}, third=Number(f.thirdSetTo)||0;
+  if(i===2&&third>0) return {target:third, cap:0};
+  return {target:Number(f.scoreTo)||21, cap:Number(f.cap)||0};
+}
+// What to tell the scorer after a live action. sets are the live sets so far, i the current
+// set index, point true when this action just added a point. setOver: set i is finished and
+// valid. matchOver: the sets through i decide the match. switchSides and tto only follow a
+// point that did not end the set.
+function tnLivePrompts(fmt,sets,i,point){
+  var list=tnArr(sets), s=list[i]||{}, a=tnNum(s.a)||0, b=tnNum(s.b)||0, total=a+b;
+  var r=tnLiveRules(fmt), tg=tnSetTarget(fmt,i);
+  var setOver=a!==b&&tnSetError({a:a, b:b},tg.target,tg.cap)==='';
+  var mw=tnMatchWinner({sets:list.slice(0,i+1)},fmt);
+  var third=(i===2), every=third?r.thirdSetSwitchEvery:r.switchEvery, live=!!point&&!setOver&&total>0;
+  return {switchSides:live&&total%every===0, tto:live&&r.tto&&!third&&total===r.ttoAt,
+    setOver:setOver, matchOver:mw.valid&&!!mw.winner};
+}
+
+// ---- Playoff formats -------------------------------------------------------------------
+// bracket/{divId} and silver/{divId} hold one of:
+//   { format:'single', opts:{ thirdPlace }, rounds:[ [match...] ] }
+//   { format:'double', opts:{ finalReset }, winners:[rounds], losers:[rounds], final:[gf1, gf2?] }
+// A match names its feeders in fromA and fromB: the winner of that mid, or its loser when
+// fromLoser (both sides; the single third place match) or fromALoser / fromBLoser (double)
+// is set. tnScheduleBracket adds order (the play sequence) and court to every match that will
+// be played; byes and empty matches get neither.
+
+// Placements from a single elimination tnAdvance: 1st and 2nd from the final, 3rd and 4th from
+// the third place match when there is one (else the semifinal losers share 3rd), and each
+// earlier round's losers share the place after everyone who got further.
+function tnSinglePlacements(a){
+  var rounds=a.rounds, out=[], n=rounds.length, W=a.won||{}, Lo=a.lost||{};
+  if(!n) return out;
+  var last=rounds[n-1], fin=last.filter(function(m){ return !m.fromLoser; })[0], third=last.filter(function(m){ return m.fromLoser; })[0];
+  if(a.champion){ out.push({place:1, teamIds:[a.champion]}); if(fin&&Lo[fin.mid]) out.push({place:2, teamIds:[Lo[fin.mid]]}); }
+  if(third&&W[third.mid]){ out.push({place:3, teamIds:[W[third.mid]]}); if(Lo[third.mid]) out.push({place:4, teamIds:[Lo[third.mid]]}); }
+  for(var r=n-2;r>=0;r--){
+    if(r===n-2&&third) continue;
+    var lost=rounds[r].map(function(m){ return Lo[m.mid]; }).filter(Boolean);
+    if(lost.length) out.push({place:rounds[r].length+1, teamIds:lost});
+  }
+  return out;
+}
+
+// Double elimination from tnSeedPlayoffs output. The winners bracket is tnBuildBracket's draw
+// (byes to the top seeds, same pool first round swaps) with mids {prefix}de-w-r{r}-m{s}. The
+// losers bracket ({prefix}de-l-r{r}-m{s}) starts with the round 1 losers in pairs, then
+// alternates: a drop-in round where the losers of the next winners round come down to meet
+// the losers bracket survivors (in reverse order, so teams from the same corner do not meet
+// again straight away), then a round where those survivors play each other. A slot fed by a
+// bye has no team: a losers match with one empty side is a bye, with two it is empty (void).
+// The grand final {prefix}de-gf1 is the winners bracket champion against the losers bracket
+// champion; with opts.finalReset, {prefix}de-gf2 is played only if the losers bracket team
+// wins gf1. Returns { format:'double', opts, winners, losers, final }.
+function tnBuildDoubleElim(seeds,idPrefix,opts){
+  var o=opts||{}, pre=tnMidPrefix(idPrefix), single=tnBuildBracket(seeds,idPrefix);
+  var out={format:'double', opts:{finalReset:!!o.finalReset}, winners:[], losers:[], final:[]};
+  if(!single.rounds.length) return out;
+  var from=pre+'po-r', to=pre+'de-w-r';
+  var rn=function(mid){ return (mid&&mid.indexOf(from)===0)?to+mid.slice(from.length):mid; };
+  var W=single.rounds.map(function(rd){ return rd.map(function(m){
+    var c=tnClone(m); c.mid=rn(c.mid); if(c.fromA) c.fromA=rn(c.fromA); if(c.fromB) c.fromB=rn(c.fromB); return c;
+  }); });
+  var k=W.length, L=[], lm=function(r,s){ return pre+'de-l-r'+r+'-m'+s; };
+  if(k>=2){
+    var r1=[];
+    for(var s=1;s<=W[0].length/2;s++){
+      r1.push({mid:lm(1,s), round:1, slot:s, t1:null, t2:null, fromA:W[0][2*s-2].mid, fromALoser:true, fromB:W[0][2*s-1].mid, fromBLoser:true});
+    }
+    L.push(r1);
+    for(var j=2;j<=k;j++){
+      var prev=L[L.length-1], wr=W[j-1], rno=L.length+1, drop=[];
+      for(var d=1;d<=wr.length;d++){
+        drop.push({mid:lm(rno,d), round:rno, slot:d, t1:null, t2:null, fromA:prev[d-1].mid, fromB:wr[wr.length-d].mid, fromBLoser:true});
+      }
+      L.push(drop);
+      if(j<k){
+        var r2=L.length+1, pair=[];
+        for(var q=1;q<=drop.length/2;q++) pair.push({mid:lm(r2,q), round:r2, slot:q, t1:null, t2:null, fromA:drop[2*q-2].mid, fromB:drop[2*q-1].mid});
+        L.push(pair);
+      }
+    }
+  }
+  var wFinal=W[k-1][0].mid, lFinal=L.length?L[L.length-1][0].mid:null;
+  var F=[{mid:pre+'de-gf1', round:1, slot:1, t1:null, t2:null, fromA:wFinal, fromB:lFinal||wFinal, fromBLoser:!lFinal}];
+  if(o.finalReset) F.push({mid:pre+'de-gf2', round:2, slot:1, t1:null, t2:null, fromA:F[0].mid, fromB:F[0].mid, ifNeeded:true});
+  var filled=tnAdvanceDouble({format:'double', winners:W, losers:L, final:F},{},null);
+  out.winners=filled.winners; out.losers=filled.losers; out.final=filled.final;
+  return out;
+}
+
+// Winners and losers carried forward through a copy of a double elimination bracket; nothing
+// passed in is changed. Conflicts are reported as tnAdvance does, plus a result saved on an
+// empty match or on an if needed final that is not (or not yet) needed. Returns { winners,
+// losers, final, conflicts, champion, placements, needGf2, won, lost }: placements are 1st,
+// 2nd, then the losers bracket final loser 3rd, and each earlier losers round's losers share
+// the place after everyone who got further.
+function tnAdvanceDouble(bracket,results,fmt){
+  var b=bracket||{}, res=results||{}, conflicts=[], won={}, lost={}, dead={};
+  var cp=function(rs){ return tnArr(rs).map(function(rd){ return tnArr(rd).map(function(m){ return tnClone(m); }); }); };
+  var W=cp(b.winners), L=cp(b.losers), F=tnArr(b.final).map(function(m){ return tnClone(m); });
+  var has=function(o,k){ return Object.prototype.hasOwnProperty.call(o,k); };
+  var side=function(mid,loser){
+    if(!mid||dead[mid+(loser?':l':':w')]) return {dead:true};
+    var o=loser?lost:won; return {team:has(o,mid)?o[mid]:null};
+  };
+  var settle=function(m,fed){
+    if(fed){
+      var a=side(m.fromA,!!m.fromALoser), c=side(m.fromB,!!m.fromBLoser);
+      delete m.bye; delete m.void;
+      if(a.dead&&c.dead){ m.void=true; m.t1=null; m.t2=null; }
+      else if(a.dead||c.dead){ m.bye=true; m.t1=a.dead?c.team:a.team; m.t2=null; }
+      else { m.t1=a.team; m.t2=c.team; }
+    }
+    if(m.void){
+      if(res[m.mid]) conflicts.push({mid:m.mid, kind:'void', reason:'A result is saved for a match that has no teams'});
+      dead[m.mid+':w']=true; dead[m.mid+':l']=true; won[m.mid]=null; lost[m.mid]=null; return;
+    }
+    var w=tnBracketWinner(m,res[m.mid],fmt,conflicts);
+    won[m.mid]=w;
+    if(m.bye){ dead[m.mid+':l']=true; lost[m.mid]=null; }
+    else lost[m.mid]=w?(w===m.t1?m.t2:m.t1):null;
+  };
+  W.forEach(function(rd,ri){ rd.forEach(function(m){ settle(m,ri>0); }); });
+  L.forEach(function(rd){ rd.forEach(function(m){ settle(m,true); }); });
+  var g1=F[0], g2=F[1], champion=null, runnerUp=null, needGf2=false;
+  if(g1){
+    settle(g1,true);
+    var w1=won[g1.mid];
+    if(g2){
+      g2.ifNeeded=true; delete g2.void; delete g2.bye;
+      if(w1&&w1===g1.t2){ needGf2=true; g2.t1=g1.t1; g2.t2=g1.t2; settle(g2,false); }
+      else if(w1){
+        g2.void=true; g2.t1=null; g2.t2=null; won[g2.mid]=null; lost[g2.mid]=null;
+        if(res[g2.mid]) conflicts.push({mid:g2.mid, kind:'not_needed', reason:'A result is saved for the if needed final, but it was not needed'});
+      } else {
+        g2.t1=null; g2.t2=null; won[g2.mid]=null; lost[g2.mid]=null;
+        if(res[g2.mid]) conflicts.push({mid:g2.mid, kind:'not_needed_yet', reason:'A result is saved for the if needed final before the first final is decided'});
+      }
+    }
+    if(w1&&(w1===g1.t1||!g2)){ champion=w1; runnerUp=lost[g1.mid]; }
+    else if(w1&&g2&&won[g2.mid]){ champion=won[g2.mid]; runnerUp=lost[g2.mid]; }
+  }
+  var places=[];
+  if(champion){ places.push({place:1, teamIds:[champion]}); if(runnerUp) places.push({place:2, teamIds:[runnerUp]}); }
+  var next=3;
+  for(var i=L.length-1;i>=0;i--){
+    var real=L[i].filter(function(m){ return !m.bye&&!m.void; });
+    var out=real.map(function(m){ return lost[m.mid]; }).filter(Boolean);
+    if(out.length) places.push({place:next, teamIds:out});
+    next+=real.length;
+  }
+  return {winners:W, losers:L, final:F, conflicts:conflicts, champion:champion, placements:places, needGf2:needGf2, won:won, lost:lost};
+}
+
+// One view of any stored bracket, single or double: sections of rounds in display order, every
+// match in one flat list (each with section, winner and loser filled in), the champion, the
+// placements and the conflicts. A bracket with no format is single (build 2 stored rounds only).
+function tnBracketView(bracket,results,fmt){
+  var b=bracket||{}, out={format:b.format==='double'?'double':'single', sections:[], matches:[], champion:null, placements:[], conflicts:[], needGf2:false};
+  var won, lost;
+  if(out.format==='double'){
+    var d=tnAdvanceDouble(b,results,fmt);
+    out.sections=[{key:'winners', label:'Winners bracket', rounds:d.winners}, {key:'losers', label:'Losers bracket', rounds:d.losers},
+      {key:'final', label:'Final', rounds:d.final.length?[d.final]:[]}];
+    won=d.won; lost=d.lost; out.champion=d.champion; out.placements=d.placements; out.conflicts=d.conflicts; out.needGf2=d.needGf2;
+  } else {
+    var a=tnAdvance(b,results,fmt);
+    out.sections=[{key:'main', label:'Bracket', rounds:a.rounds}];
+    won=a.won; lost=a.lost; out.champion=a.champion; out.placements=tnSinglePlacements(a); out.conflicts=a.conflicts;
+  }
+  out.sections.forEach(function(sec){
+    sec.rounds.forEach(function(rd){ rd.forEach(function(m){ m.section=sec.key; m.winner=won[m.mid]||null; m.loser=lost[m.mid]||null; out.matches.push(m); }); });
+  });
+  return out;
+}
+
+// Silver bracket seeds: the teams that did not advance, ranked across pools tier by tier the
+// same way tnSeedPlayoffs ranks the advancing ones (every pool's first non-advancing team,
+// then the next, and so on). Returns [ { seed, teamId, pool, poolRank } ].
+function tnSeedSilver(divisionStandings,advancePerPool){
+  var S=divisionStandings||{}, K=Math.max(0,Math.floor(+advancePerPool)||0), out=[], keys=Object.keys(S).sort(), max=0;
+  var pct=function(r){ return r.mp?r.w/r.mp:0; };
+  keys.forEach(function(pk){ max=Math.max(max,tnArr(S[pk]).length); });
+  for(var k=K;k<max;k++){
+    var tier=[];
+    keys.forEach(function(pk){
+      var rows=tnArr(S[pk]).slice().sort(function(a,b){ return (a.rank||0)-(b.rank||0); });
+      if(rows[k]) tier.push({row:rows[k], pool:pk});
+    });
+    tier.sort(function(x,y){ return (pct(y.row)-pct(x.row))||tnStatCmp(x.row,y.row)||(x.pool<y.pool?-1:x.pool>y.pool?1:0); });
+    tier.forEach(function(t){ out.push({seed:out.length+1, teamId:t.row.teamId, pool:t.pool, poolRank:k+1}); });
+  }
+  return out;
+}
+
+// Order and courts for a stored bracket (a copy is returned). A match's level is one more than
+// its latest feeder's, so it can never be scheduled before what it waits on. Play order is by
+// level, then winners before losers before the final, then round, then slot. Courts go round
+// robin in that order, so each court plays its matches in sequence and the same court keeps
+// a steady rhythm. Byes and empty matches get order and court null.
+function tnScheduleBracket(bracket,courts){
+  var b=tnClone(bracket)||{}, C=tnArr(courts).filter(function(c){ return c!=null&&c!==''; });
+  var v=tnBracketView(b,{},null), byMid={}, level={};
+  v.matches.forEach(function(m){ byMid[m.mid]=m; });
+  var lv=function(mid){
+    if(level[mid]!=null) return level[mid];
+    var m=byMid[mid], l=1; if(!m) return 0;
+    [m.fromA,m.fromB].forEach(function(f){ if(f&&f!==mid) l=Math.max(l,lv(f)+1); });
+    level[mid]=l; return l;
+  };
+  var rank={main:0, winners:0, losers:1, final:2};
+  var play=v.matches.filter(function(m){ return !m.bye&&!m.void; }).sort(function(x,y){
+    return (lv(x.mid)-lv(y.mid))||(rank[x.section]-rank[y.section])||((x.round||0)-(y.round||0))||((x.slot||0)-(y.slot||0));
+  });
+  var at={};
+  play.forEach(function(m,i){ at[m.mid]={order:i+1, court:C.length?C[i%C.length]:null}; });
+  var each=function(rd){ tnArr(rd).forEach(function(m){ var a=at[m.mid]; m.order=a?a.order:null; m.court=a?a.court:null; }); };
+  if(b.format==='double'){ tnArr(b.winners).forEach(each); tnArr(b.losers).forEach(each); each(b.final); }
+  else tnArr(b.rounds).forEach(each);
+  return b;
+}
+
+// Refs for a bracket's matches that have no result yet, in play order. An exec override
+// (overrides[mid] = teamId) wins. Otherwise the loser of the most recent finished match (by
+// order) on the same court. When there is none (the first match on a court, or that loser is
+// playing this match), and every match in this match's round has both teams known, the ref is
+// picked in this order:
+//   1. a team in this bracket not playing in this round (a bye in the round first), not
+//      already reffing in this round, and not busy at this order slot (opts.busy);
+//   2. a team from opts.pool (the division's teams that did not make the playoffs), not in
+//      this round, not reffing in it, and not busy at this order slot;
+//   3. null.
+// Ties go to the fewest ref assignments so far in the bracket, then the best pool finish
+// (opts.finish[teamId], lower is better), then team id. A ref is never playing that match.
+// A round is one round index of one section (winners and losers rounds are separate).
+// opts.busy is { order: [teamIds] }: teams playing or reffing another bracket's match with
+// the same order slot. Returns { mid: teamId|null } for every unplayed match with an order.
+function tnPlayoffRefs(bracket,results,overrides,fmt,opts){
+  var o=opts||{}, res=results||{}, ov=overrides||{}, out={}, v=tnBracketView(bracket,res,fmt);
+  var finish=o.finish||{}, pool=tnArr(o.pool), busy=o.busy||{};
+  var has=function(x,k){ return Object.prototype.hasOwnProperty.call(x,k); };
+  var rk=function(m){ return m.section+':'+(m.round||0); };
+  var rounds={}, inBracket={}, list=[];
+  v.matches.forEach(function(m){
+    var k=rk(m), r=rounds[k]||(rounds[k]={playing:{}, byes:{}, complete:true});
+    if(m.void) return;
+    if(m.bye){ var b=m.t1||m.t2; if(b) r.byes[b]=1; else r.complete=false; }
+    else { if(m.t1) r.playing[m.t1]=1; if(m.t2) r.playing[m.t2]=1; if(!m.t1||!m.t2) r.complete=false; }
+    [m.t1,m.t2].forEach(function(id){ if(id){ if(!has(inBracket,id)) list.push(id); inBracket[id]=1; } });
+  });
+  var done=v.matches.filter(function(m){ return m.order!=null&&m.loser; });
+  var count={}, reffing={};
+  var rank=function(a,b,byes){
+    var ba=byes&&byes[a]?0:1, bb=byes&&byes[b]?0:1;
+    return (ba-bb)||((count[a]||0)-(count[b]||0))||((has(finish,a)?+finish[a]:999)-(has(finish,b)?+finish[b]:999))||(a<b?-1:a>b?1:0);
+  };
+  v.matches.filter(function(m){ return m.order!=null&&!m.bye&&!m.void&&!res[m.mid]; })
+    .sort(function(x,y){ return x.order-y.order; })
+    .forEach(function(m){
+      var k=rk(m), r=rounds[k], refs=reffing[k]||(reffing[k]={}), ref=null;
+      var free=function(id){ return id&&id!==m.t1&&id!==m.t2&&!r.playing[id]&&!refs[id]&&tnArr(busy[m.order]).indexOf(id)<0; };
+      if(has(ov,m.mid)&&ov[m.mid]) ref=String(ov[m.mid]);
+      else {
+        var prior=null;
+        done.forEach(function(d){ if(String(d.court)===String(m.court)&&d.order<m.order&&(!prior||d.order>prior.order)) prior=d; });
+        ref=prior?prior.loser:null;
+        if((!ref||ref===m.t1||ref===m.t2)&&r.complete&&m.t1&&m.t2){
+          var c1=list.filter(free).sort(function(a,b){ return rank(a,b,r.byes); });
+          var c2=c1.length?[]:pool.filter(function(id){ return !inBracket[id]&&free(id); }).sort(function(a,b){ return rank(a,b,null); });
+          ref=c1[0]||c2[0]||null;
+        }
+      }
+      if(ref&&(ref===m.t1||ref===m.t2)) ref=null;
+      out[m.mid]=ref;
+      if(ref){ count[ref]=(count[ref]||0)+1; refs[ref]=1; }
+    });
+  return out;
+}
+// Refs for a whole division: the playoff bracket and the Silver bracket together, so a team
+// is never asked to ref two matches in the same order slot or to ref while it plays Silver.
+// o: { pools, bracket, silver, results, overrides, poolFmt, playoffFmt }. Pool finish (the
+// rank in its pool) breaks ties; teams in no playoff bracket are the fallback refs. Silver
+// refs come first, then the playoff bracket avoids every team playing or reffing a Silver
+// match in the same order slot. Returns { playoff:{ mid: ref }, silver:{ mid: ref } }.
+function tnDivisionPlayoffRefs(o){
+  var res=o.results||{}, ov=o.overrides||{}, f=o.playoffFmt||null, finish={}, teams=[];
+  Object.keys(o.pools||{}).sort().forEach(function(k){
+    var p=o.pools[k]||{};
+    tnPoolStandings(p.teamIds,p.matches,res,o.poolFmt||null).forEach(function(r){ finish[r.teamId]=r.rank; teams.push(r.teamId); });
+  });
+  var inMain={};
+  if(o.bracket) tnBracketView(o.bracket,res,f).matches.forEach(function(m){ if(m.t1) inMain[m.t1]=1; if(m.t2) inMain[m.t2]=1; });
+  var pool=teams.filter(function(id){ return !inMain[id]; });
+  var silver=o.silver?tnPlayoffRefs(o.silver,res,ov,f,{finish:finish, pool:pool}):{};
+  var busy={};
+  if(o.silver){
+    tnBracketView(o.silver,res,f).matches.forEach(function(m){
+      if(m.order==null||m.bye||m.void) return;
+      var b=busy[m.order]||(busy[m.order]=[]);
+      [m.t1,m.t2,silver[m.mid]].forEach(function(id){ if(id) b.push(id); });
+    });
+  }
+  var playoff=o.bracket?tnPlayoffRefs(o.bracket,res,ov,f,{finish:finish, pool:pool, busy:busy}):{};
+  return {playoff:playoff, silver:silver};
+}
+
+// ---- Approximate times -----------------------------------------------------------------
+// Estimates only; everything that shows one says "about". A day runs on minutes after
+// midnight. minutesPerMatch is set per format (pool and playoff); with none set it is 20 for
+// one game and 45 for best of 3.
+function tnHHMMToMin(s){ var m=/^(\d{2}):(\d{2})$/.exec(String(s||'')); return m?(+m[1]*60+(+m[2])):null; }
+function tnMinToHHMM(n){
+  var v=((Math.round(+n)%1440)+1440)%1440, h=Math.floor(v/60), mm=v%60;
+  return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm;
+}
+function tnAboutLabel(min){ return (min==null||!isFinite(min))?'':'about '+tnTimeLabel(tnMinToHHMM(min)); }
+function tnMinutesPerMatch(fmt){
+  var f=fmt||{}, n=tnNum(f.minutesPerMatch);
+  return (n&&n>0)?n:((+f.bestOf===3)?45:20);
+}
+// Start times for one division. o: { startTime:'HH:MM', poolMpm, playoffMpm, pools, bracket,
+// silver }. Pool matches: wave w starts at startTime + (w - 1) slots; pools that share a court
+// take their waves in turn, so a slot there is one wave of each sharing pool. Playoff and
+// Silver matches follow pool play, court by court in play order (main bracket first when two
+// share an order number). Returns { times:{ mid: minutes }, poolEnd, end } (minutes after
+// midnight), or empty times when there is no start time.
+function tnApproxTimes(o){
+  var start=tnHHMMToMin(o&&o.startTime), out={times:{}, poolEnd:null, end:null};
+  if(start==null) return out;
+  var pm=+o.poolMpm||20, om=+o.playoffMpm||20, P=o.pools||{}, keys=Object.keys(P).filter(function(k){ return !!P[k]; }).sort();
+  var courtsOf={}, slots=0;
+  keys.forEach(function(k){ courtsOf[k]=tnArr(P[k].courts).map(String); });
+  keys.forEach(function(k){
+    var share=keys.filter(function(j){ return j===k||courtsOf[j].some(function(c){ return courtsOf[k].indexOf(c)>=0; }); });
+    var n=share.length, idx=share.indexOf(k);
+    tnArr(P[k].matches).forEach(function(m){
+      var w=Math.max(1,Math.floor(+m.wave)||1), slot=(w-1)*n+idx;
+      out.times[m.mid]=start+slot*pm;
+      slots=Math.max(slots,slot+1);
+    });
+  });
+  out.poolEnd=start+slots*pm;
+  var list=[];
+  [o.bracket,o.silver].forEach(function(b,bi){
+    if(!b) return;
+    tnBracketView(b,{},null).matches.forEach(function(m){
+      if(m.order==null||m.bye||m.void) return;
+      list.push({mid:m.mid, court:String(m.court), order:+m.order, b:bi});
+    });
+  });
+  list.sort(function(x,y){ return (x.order-y.order)||(x.b-y.b); });
+  var free={}, end=out.poolEnd;
+  list.forEach(function(x){
+    var at=(free[x.court]!=null)?free[x.court]:out.poolEnd;
+    out.times[x.mid]=at; free[x.court]=at+om; end=Math.max(end,at+om);
+  });
+  out.end=end;
+  return out;
+}
+// Day at a glance for one division before anyone registers. o: { teams (expected count),
+// poolSize, adv, courts, startTime, pool (format), playoff (format with format, thirdPlace,
+// finalReset, silver, silverThirdPlace) }. Builds the pools and brackets that many teams
+// would get and times them. Returns { poolCount, poolSizes, gamesPerTeam:{min,max},
+// advancing, silverTeams, poolMinutes, playoffMinutes, silverExtra, doubleExtra, poolEnd,
+// finish } (minutes; finish and poolEnd after midnight), or { error }.
+function tnEstimateDay(o){
+  var n=Math.floor(+o.teams)||0, size=Math.max(2,Math.floor(+o.poolSize)||4), adv=Math.max(1,Math.floor(+o.adv)||1);
+  if(n<2) return {error:'At least 2 teams are needed for an estimate'};
+  if(tnHHMMToMin(o.startTime)==null) return {error:'Add a play start time to see the estimate'};
+  var courts=tnArr(o.courts).filter(function(c){ return c!=null&&c!==''; });
+  if(!courts.length) return {error:'Add at least one court'};
+  var P=Math.max(1,Math.min(16,Math.round(n/size)||1));
+  var teams=[]; for(var i=0;i<n;i++) teams.push({id:'e'+(i+1), seed:i+1, name:'Team '+(i+1)});
+  var pv=tnBuildPoolsPreview('e',teams,P,courts), keys=Object.keys(pv.pools).sort();
+  var tier=function(from,to){
+    var out=[];
+    for(var k=from;k<to;k++) keys.forEach(function(pk){ var id=pv.pools[pk].teamIds[k]; if(id) out.push({seed:out.length+1, teamId:id, pool:pk, poolRank:k+1}); });
+    return out;
+  };
+  var maxSize=0; keys.forEach(function(k){ maxSize=Math.max(maxSize,pv.pools[k].teamIds.length); });
+  var f=o.playoff||{}, seeds=tier(0,adv), sil=f.silver?tier(adv,maxSize):[];
+  var useSil=sil.length>=2, split=(useSil&&courts.length>=2)?tnSplitCourts(courts,2):[courts,courts];
+  var build=function(fmt){
+    if(seeds.length<2) return null;
+    var b=fmt==='double'?tnBuildDoubleElim(seeds,'e',{finalReset:f.finalReset===undefined?true:!!f.finalReset})
+      :Object.assign({format:'single', opts:{thirdPlace:!!f.thirdPlace}},tnBuildBracket(seeds,'e',{thirdPlace:!!f.thirdPlace}));
+    return tnScheduleBracket(b,split[0]);
+  };
+  var main=build(f.format==='double'?'double':'single');
+  var silver=useSil?tnScheduleBracket(Object.assign({format:'single', opts:{thirdPlace:!!f.silverThirdPlace}},tnBuildBracket(sil,'e-si',{thirdPlace:!!f.silverThirdPlace})),split[1]):null;
+  var base={startTime:o.startTime, poolMpm:tnMinutesPerMatch(o.pool), playoffMpm:tnMinutesPerMatch(f), pools:pv.pools};
+  var all=tnApproxTimes(Object.assign({},base,{bracket:main, silver:silver}));
+  var noSil=tnApproxTimes(Object.assign({},base,{bracket:main}));
+  var start=tnHHMMToMin(o.startTime), sizes=keys.map(function(k){ return pv.pools[k].teamIds.length; });
+  var out={poolCount:keys.length, poolSizes:sizes, gamesPerTeam:{min:Math.min.apply(null,sizes)-1, max:Math.max.apply(null,sizes)-1},
+    advancing:seeds.length, silverTeams:useSil?sil.length:0, poolMinutes:all.poolEnd-start, playoffMinutes:noSil.end-noSil.poolEnd,
+    silverExtra:useSil?Math.max(0,all.end-noSil.end):0, doubleExtra:0, poolEnd:all.poolEnd, finish:all.end};
+  if(f.format==='double'&&main){
+    var single=tnApproxTimes(Object.assign({},base,{bracket:build('single')}));
+    out.doubleExtra=Math.max(0,noSil.end-single.end);
+  }
+  return out;
+}
+
+// ---- Your day and the pool grid ----------------------------------------------------------
+// A pool's wave is one time slot, shown to players as "Round N". In every wave each pool team
+// plays, refs, or sits, exactly one of the three (playing wins if a team is somehow both). A
+// pool whose matches do not all carry a wave has no rounds: tnPoolGrid answers waves:false and
+// tnTeamDay lists the team's own matches only, with no Sitting rows. times is { mid: minutes }
+// from tnApproxTimes (or {}). Nothing here changes a schedule; it only reads one.
+function tnPoolGrid(pool,times){
+  var p=pool||{}, T=times||{}, ids=tnArr(p.teamIds), ms=tnArr(p.matches);
+  var waved=ms.length>0&&ms.every(function(m){ var w=+m.wave; return isFinite(w)&&w>=1&&Math.floor(w)===w; });
+  if(!waved) return {waves:false, teamIds:ids.slice(), rows:[]};
+  var by={}, has=function(o,k){ return Object.prototype.hasOwnProperty.call(o,k); };
+  ms.forEach(function(m){ (by[+m.wave]=by[+m.wave]||[]).push(m); });
+  var rows=Object.keys(by).map(Number).sort(function(a,b){ return a-b; }).map(function(w){
+    var list=by[w], cells={}, at=null;
+    ids.forEach(function(id){ cells[id]='sit'; });
+    list.forEach(function(m){ if(m.ref!=null&&m.ref!==''&&has(cells,m.ref)&&cells[m.ref]==='sit') cells[m.ref]='ref'; });
+    list.forEach(function(m){ if(has(cells,m.t1)) cells[m.t1]='play'; if(has(cells,m.t2)) cells[m.t2]='play'; });
+    list.forEach(function(m){ var x=T[m.mid]; if(typeof x==='number'&&isFinite(x)&&(at==null||x<at)) at=x; });
+    return {wave:w, label:'Round '+w, at:at, mids:list.map(function(m){ return m.mid; }), matches:list.map(tnClone), cells:cells};
+  });
+  return {waves:true, teamIds:ids.slice(), rows:rows};
+}
+// One team's day: a row per round of its pool (playing, ref, or sitting), then playoffRows as
+// given (rows the caller built, in play order; each gets kind 'playoff' and mids [mid] when
+// missing). Row: { kind, wave, label, role:'playing'|'ref'|'sitting', mid, mids, t1, t2, ref,
+// opp, court, at }. mids are the matches that must be scored for the row to be done: its own
+// match, or for a Sitting row every match in that round. Returns { waves, rows }.
+function tnTeamDay(pool,teamId,times,playoffRows){
+  var g=tnPoolGrid(pool,times), T=times||{}, rows=[];
+  var at=function(mid){ var x=T[mid]; return (typeof x==='number'&&isFinite(x))?x:null; };
+  var row=function(m,role,wave,label){
+    return {kind:'pool', wave:wave, label:label, role:role, mid:m.mid, mids:[m.mid], t1:m.t1, t2:m.t2, ref:(m.ref!=null&&m.ref!=='')?m.ref:null,
+      opp:role==='playing'?(m.t1===teamId?m.t2:m.t1):null, court:(m.court!=null&&m.court!=='')?m.court:null, at:at(m.mid)};
+  };
+  if(g.waves){
+    g.rows.forEach(function(r){
+      var c=Object.prototype.hasOwnProperty.call(r.cells,teamId)?r.cells[teamId]:null;
+      if(!c) return;
+      if(c==='sit'){ rows.push({kind:'pool', wave:r.wave, label:r.label, role:'sitting', mid:null, mids:r.mids.slice(), t1:null, t2:null, ref:null, opp:null, court:null, at:r.at}); return; }
+      var m=r.matches.filter(function(x){ return c==='play'?(x.t1===teamId||x.t2===teamId):x.ref===teamId; })[0];
+      rows.push(row(m,c==='play'?'playing':'ref',r.wave,r.label));
+    });
+  } else {
+    tnArr((pool||{}).matches).forEach(function(m){
+      var role=(m.t1===teamId||m.t2===teamId)?'playing':(m.ref!=null&&m.ref!==''&&m.ref===teamId)?'ref':'';
+      if(role) rows.push(row(m,role,null,''));
+    });
+  }
+  tnArr(playoffRows).forEach(function(x){
+    var o={}; Object.keys(x).forEach(function(k){ o[k]=x[k]; });
+    o.kind=o.kind||'playoff'; o.mids=o.mids?tnArr(o.mids):(o.mid?[o.mid]:[]);
+    if(o.opp===undefined) o.opp=o.role==='playing'?(o.t1===teamId?o.t2:o.t1):null;
+    rows.push(o);
+  });
+  return {waves:g.waves, rows:rows};
+}
+// The row to highlight: the first one not done yet (a row is done when every one of its mids has
+// a result). -1 when every row is done.
+function tnTeamDayNext(rows,results){
+  var R=results||{}, L=tnArr(rows);
+  for(var i=0;i<L.length;i++){
+    var ms=tnArr(L[i].mids);
+    if(!ms.length||ms.some(function(mid){ return !R[mid]; })) return i;
+  }
+  return -1;
+}
+// A team name short enough for a grid column: up to 14 characters, else cut with an ellipsis.
+function tnShortName(s){
+  var v=String(s==null?'':s).trim()||'Team';
+  return v.length<=14?v:v.slice(0,13).replace(/\s+$/,'')+'…';
+}
+// The full pool grid as HTML: rows are rounds with their about time, columns are the pool's
+// teams, each cell Play, Ref, or Sit. Scrolls sideways inside its own box on a narrow screen.
+// o: { name(id) -> escaped short team name, about(minutes) -> text, mine: teamId, now: wave,
+// bg, line, muted, nowBg }. '' when the pool has no rounds.
+function tnPoolGridHtml(grid,o){
+  var g=grid||{}, x=o||{};
+  if(!g.waves||!g.rows||!g.rows.length) return '';
+  var ids=tnArr(g.teamIds), name=x.name||function(){ return 'Team'; }, about=x.about||function(){ return ''; };
+  var bg=x.bg||'#ffffff', line=x.line||'#e5e5e5', muted=x.muted||'#6b7280', nowBg=x.nowBg||'#fff4cc';
+  var chip={play:['Play','#0f766e','#ffffff'], ref:['Ref','#d4a843','#1a1a1a'], sit:['Sit','transparent',muted]};
+  var first='position:sticky;left:0;z-index:1;text-align:left;padding:6px 8px 6px 6px;white-space:nowrap;';
+  var th='padding:6px 3px;font-size:11px;font-weight:700;text-align:center;vertical-align:bottom;min-width:56px;max-width:84px;overflow-wrap:anywhere;line-height:1.2;';
+  var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;border:1px solid '+line+';border-radius:10px;margin:8px 0;">'
+    +'<table style="border-collapse:collapse;width:100%;font-size:13px;"><thead><tr>'
+    +'<th scope="col" style="'+first+'background:'+bg+';font-size:11px;">Round</th>'
+    +ids.map(function(id){ return '<th scope="col" style="'+th+(id===x.mine?'text-decoration:underline;':'')+'">'+name(id)+'</th>'; }).join('')
+    +'</tr></thead><tbody>';
+  g.rows.forEach(function(r){
+    var now=x.now!=null&&r.wave===x.now, a=r.at!=null?about(r.at):'', rb=now?nowBg:bg;
+    h+='<tr style="border-top:1px solid '+line+';'+(now?'background:'+nowBg+';':'')+'">'
+      +'<th scope="row" style="'+first+'background:'+rb+';font-weight:700;">'+r.label+(a?'<div style="font-size:11px;font-weight:500;color:'+muted+';">'+a+'</div>':'')+'</th>'
+      +ids.map(function(id){
+        var c=chip[r.cells[id]]||chip.sit;
+        return '<td style="padding:5px 3px;text-align:center;'+(id===x.mine?'box-shadow:inset 2px 0 0 #0f766e,inset -2px 0 0 #0f766e;':'')+'">'
+          +'<span style="display:inline-block;min-width:36px;padding:3px 6px;border-radius:6px;font-weight:700;font-size:12px;background:'+c[1]+';color:'+c[2]+';">'+c[0]+'</span></td>';
+      }).join('')+'</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+
+// ===== TN ENGINE END =====
+</script>
+<script>
+/* CP:BEGIN shared club page boot (the same block in /club/tournament/, /club/live/, /club/court/
+   and /club/alert/). The page is for a NEW club only: ?slug= names it, its config
+   (courtsense_school_configs/{slug}, world readable) gives its name, logo, accent and nodes. Any
+   other config (the built-in grass club, a high school, a demo) is sent to its own /{slug}/ page with the same
+   query, so those links behave exactly as before. Reads only the config and the logo; tournament
+   data comes from the worker (cpTournament). Never writes. Pure helpers first, read by the
+   worker's club-shared-pages-check. */
+var CP = {
+  WORKER: 'https://courtsense-email-worker.markmcnees-479.workers.dev',
+  DB_URL: 'https://leon-beach-volleyball-default-rtdb.firebaseio.com',
+  ACCENT: '#0081AB',
+  LOGO: '/logo.png',
+  // A new club: a kind 'club' config with its club block, not a demo, not the built-in grass
+  // club. The same
+  // test as /club/join/ and the 404 page.
+  isNewClub: function(cfg){
+    if(!cfg || typeof cfg !== 'object' || cfg.kind !== 'club' || !cfg.club || typeof cfg.club !== 'object' || cfg.demoMode) return false;
+    var m = String((cfg.dbRoots && cfg.dbRoots.matches) || '');
+    return m !== 'grass_club_matches' && m.indexOf('demo_') !== 0;
+  },
+  slugOk: function(s){ return typeof s === 'string' && s.length <= 80 && /^[a-z0-9]+([_-][a-z0-9]+)*$/.test(s); },
+  name: function(cfg){ return String((cfg.club && cfg.club.tenantName) || cfg.displayName || cfg.schoolName || 'Club').slice(0, 60); },
+  short: function(cfg){
+    var s = String(cfg.shortName || '').trim();
+    return s && s.length <= 20 ? s : CP.name(cfg);
+  },
+  accent: function(cfg){
+    var a = (cfg && cfg.club && cfg.club.accent) || (cfg && cfg.colors && cfg.colors.primary) || '';
+    return /^#[0-9a-fA-F]{6}$/.test(a) ? a : CP.ACCENT;
+  },
+  // Mix a #rrggbb color toward white (t > 0) or black (t < 0).
+  mix: function(hex, t){
+    var n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return c.map(function(v){ return Math.round(t >= 0 ? v + (255 - v) * t : v * (1 + t)); });
+  },
+  hex: function(c){ return '#' + c.map(function(v){ return ('0' + v.toString(16)).slice(-2); }).join(''); },
+  // The page's colors from one accent: the dark and deep shades, a light tint for badges, and a
+  // pale trim for the header stripe and the small header text.
+  palette: function(accent){
+    return {
+      '--accent': accent,
+      '--accent-dark': CP.hex(CP.mix(accent, -0.18)),
+      '--accent-deep': CP.hex(CP.mix(accent, -0.38)),
+      '--accent-rgb': CP.mix(accent, 0).join(','),
+      '--accent-deep-rgb': CP.mix(accent, -0.38).join(','),
+      '--accent-tint': CP.hex(CP.mix(accent, 0.9)),
+      '--trim': CP.hex(CP.mix(accent, 0.75)),
+      '--trim-dark': CP.hex(CP.mix(accent, 0.55)),
+    };
+  },
+  // Where a visitor goes when the slug is not a new club: that slug's own page, same query
+  // without slug. page is 'tournament.html', 'live.html', 'court.html' or 'alert/'.
+  fallback: function(slug, page, search){
+    var p = new URLSearchParams(search || ''); p.delete('slug');
+    var q = p.toString();
+    return '/' + slug + '/' + page + (q ? '?' + q : '');
+  },
+  tournamentUrl: function(slug, tid){ return CP.WORKER + '/club/tournament-public?slug=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(tid); },
+  configUrl: function(slug){ return CP.DB_URL + '/courtsense_school_configs/' + slug + '.json'; },
+  logoUrl: function(slug){ return CP.DB_URL + '/courtsense_school_logos/' + slug + '.json'; },
+};
+/* CP:END */
+var CLUB = { slug: '', cfg: null, base: '', name: '', short: '' };
+
+// This club's tournament node through the worker. null when there is no such tournament.
+async function cpTournament(tid){
+  var r = await fetch(CP.tournamentUrl(CLUB.slug, tid));
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error('read ' + r.status);
+  var j = await r.json();
+  if(!j || j.ok !== true) throw new Error('read');
+  return j.data == null ? null : j.data;
+}
+function cpPaint(){
+  var pal = CP.palette(CP.accent(CLUB.cfg)), root = document.documentElement;
+  Object.keys(pal).forEach(function(k){ root.style.setProperty(k, pal[k]); });
+  var nm = document.getElementById('club-name'); if(nm) nm.textContent = CLUB.name;
+  var crest = document.getElementById('club-crest');
+  if(crest){
+    crest.alt = CLUB.name;
+    if(CLUB.cfg.logo === 'firebase'){
+      fetch(CP.logoUrl(CLUB.slug)).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+        if(typeof d === 'string' && d.indexOf('data:image/') === 0) crest.src = d;
+      }).catch(function(){});
+    }
+  }
+}
+function cpFail(){
+  document.body.innerHTML = '<p style="padding:32px 16px;font-family:Barlow,system-ui,sans-serif;font-size:17px;text-align:center;">We could not load this page. Check your connection and refresh.</p>';
+}
+// Load the club named by ?slug=, then run the page. page: see CP.fallback.
+function cpStart(page, run){
+  var slug = String(new URLSearchParams(location.search).get('slug') || '').trim().toLowerCase();
+  if(!CP.slugOk(slug)){ location.replace('/'); return; }
+  fetch(CP.configUrl(slug)).then(function(r){
+    if(!r.ok) throw new Error('config ' + r.status);
+    return r.json();
+  }).then(function(cfg){
+    if(!CP.isNewClub(cfg)){ location.replace(CP.fallback(slug, page, location.search)); return; }
+    CLUB = { slug: slug, cfg: cfg, base: String(cfg.dbRoots.matches), name: CP.name(cfg), short: CP.short(cfg) };
+    if(typeof SLUG !== 'undefined') SLUG = slug;
+    cpPaint();
+    run();
+  }).catch(cpFail);
+}
+</script>
+<script>
+// Shared club tournament page (/club/tournament/?slug=...): TEAM registration and team management,
+// for a new club. Reads the tournament's meta and divisions through the worker
+// (/club/tournament-public, cpTournament) and never writes to Firebase. Every write goes through
+// the CourtSense worker, with this club's slug:
+//   /club/tournament-search         { slug, tid, divId, q }            -> { results:[ { ref, name, club } ] }
+//   /club/tournament-register-team  { slug, tid, divId, teamName?, members:[ { ref, gender? } | { email, newPlayer } ] }
+//   /club/tournament-manage-info    { slug, tid, a, m }
+//   /club/tournament-team-add       { slug, tid, a, m, member }
+//   /club/tournament-withdraw       { slug, tid, a, m }
+//   /club/tournament-team-drop      { slug, tid, a, m }
+//   /club/tournament-score          { slug, tid, a, m, mid, sets:[ {a,b} ] }   (once pool play starts)
+//   /club/tournament-resend         { slug, tid, email }                        (always the same answer)
+//   /club/tournament-live           { slug, tid, a, m, mid, action, side?, seq } (point by point scoring)
+// A picked player is shown by the name search returned; nothing on this page ever shows an
+// email or a phone that the person did not just type.
+var SLUG = ''; // this club's slug, set by cpStart from ?slug=
+var DB_URL = 'https://leon-beach-volleyball-default-rtdb.firebaseio.com';
+var AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev';
+var ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+var state = { tid:'', meta:null, divisions:{}, divId:'', slots:[], addSlots:[], busy:false, a:'', m:'', manage:null, manageRules:null };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function show(view){
+  var views = document.querySelectorAll('.view');
+  for(var i = 0; i < views.length; i++) views[i].classList.toggle('on', views[i].id === view);
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function emailValid(e){ return /^\S+@\S+\.\S+$/.test(e); }
+// Mirrors the worker's normalizePhone (src/auth.ts). Only decides whether to warn; the
+// worker decides what is stored.
+function phoneOk(input){
+  var raw = String(input == null ? '' : input).trim();
+  if(!raw) return false;
+  var digits = raw.replace(/\D/g, '');
+  if(raw.charAt(0) === '+') return digits.length >= 8 && digits.length <= 15;
+  return digits.length === 10 || (digits.length === 11 && digits.charAt(0) === '1');
+}
+function setBusy(btnId, busy, label){
+  var b = $(btnId); if(!b) return;
+  b.disabled = !!busy;
+  b.classList.toggle('busy', !!busy);
+  if(label) b.querySelector('.lbl').textContent = label;
+}
+function dateLabel(d){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+  if(!m) return '';
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+}
+// Schedule fields are Eastern time strings set by the exec team: "08:30" -> "8:30 AM".
+function timeLabel(hhmm){
+  var t = /^(\d{2}):(\d{2})$/.exec(String(hhmm || ''));
+  if(!t) return '';
+  var h = +t[1];
+  return ((h % 12) || 12) + ':' + t[2] + (h >= 12 ? ' PM' : ' AM');
+}
+var dayLabel = dateLabel;
+function genericErr(r, j){
+  if(r && r.status === 429) return 'Too many tries in a short time. Wait a few minutes and try again.';
+  if(j && j.error && j.code !== 'server_error' && j.error !== 'retired') return j.error;
+  return 'Something went wrong on our end. Please try again in a moment.';
+}
+async function post(path, body){
+  var r = null, j = null;
+  try {
+    r = await fetch(AUTH_WORKER + path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    j = await r.json().catch(function(){ return null; });
+  } catch(e){ return { net:true, r:null, j:null }; }
+  return { net:false, r:r, j:j };
+}
+
+// ---- Divisions ----
+function divRules(d){
+  if(!d) return null;
+  var size = Number(d.teamSize);
+  if([2,3,4].indexOf(size) < 0) return null;
+  var rm = Number(d.rosterMax);
+  var max = (isFinite(rm) && rm >= size) ? Math.min(rm, 12) : size;
+  var coed = (d.category === 'coed' && d.coed) ? { guys: Number(d.coed.minGuys) || 0, girls: Number(d.coed.minGirls) || 0 } : null;
+  return { name: String(d.name || 'Division'), size: size, max: max, coed: coed };
+}
+function divIds(){
+  var D = state.divisions || {};
+  return Object.keys(D).filter(function(k){ return D[k] && ID_RE.test(k) && divRules(D[k]); })
+    .sort(function(a, b){ return String(D[a].name || '').localeCompare(String(D[b].name || '')); });
+}
+function divText(r){
+  var t = r.name + ': ' + r.size + ' players';
+  if(r.max > r.size) t += ', up to ' + r.max + ' with subs';
+  if(r.coed) t += ', at least ' + r.coed.guys + ' guy' + (r.coed.guys === 1 ? '' : 's') + ' and ' + r.coed.girls + ' girl' + (r.coed.girls === 1 ? '' : 's');
+  return t;
+}
+function curRules(){ return divRules(state.divisions[state.divId]); }
+
+// ---- Player slots ----
+// A slot is one player, in one of three modes:
+//   search  type a name, pick from the results
+//   picked  a CourtSense player chosen from search (ref plus the name search returned)
+//   new     not on CourtSense yet: first, last, email, cell, gender
+// gNeeded is set only when the worker says a picked player's profile has no gender for a
+// coed division; the Guy/Girl choice is stored on the team only.
+function newSlot(){ return { mode:'search', q:'', results:null, note:'', ref:'', name:'', club:false, gNeeded:false, g:'', ne:'', nf:'', nl:'', nc:'', ng:'', err:'' }; }
+function slotsOf(p){ return p === 'm' ? state.addSlots : state.slots; }
+function rulesOf(p){ return p === 'm' ? state.manageRules : curRules(); }
+function divOf(p){ return p === 'm' ? (state.manage && state.manage.divId) : state.divId; }
+var _timers = {}, _seq = {};
+
+function slotHtml(p, i, s, title, removable, coed){
+  var id = function(f){ return p + '-' + i + '-' + f; };
+  var on = function(f){ return 'slotSet(\'' + p + '\',' + i + ',\'' + f + '\',this.value)'; };
+  var h = '<div class="slot' + (s.err ? ' bad' : '') + '"><div class="slot-head"><span class="slot-title">' + esc(title) + '</span>'
+    + (removable ? '<button class="rm" type="button" onclick="removeSub(' + i + ')">Remove</button>' : '') + '</div>';
+  if(s.mode === 'picked'){
+    h += '<div class="picked"><span>✓ ' + esc(s.name) + (s.club ? ' <span class="club-badge">' + esc(CLUB.short) + '</span>' : '') + '</span>'
+      + '<button class="text-link" type="button" onclick="slotChange(\'' + p + '\',' + i + ')">Change</button></div>';
+    if(s.gNeeded){
+      h += '<div class="field"><label for="' + id('g') + '">Guy or girl, for the coed count</label><select id="' + id('g') + '" onchange="' + on('g') + '">'
+        + '<option value="">Select</option><option value="M"' + (s.g === 'M' ? ' selected' : '') + '>Guy</option><option value="F"' + (s.g === 'F' ? ' selected' : '') + '>Girl</option></select>'
+        + '<span class="hint">Used for this tournament only.</span></div>';
+    }
+  } else if(s.mode === 'new'){
+    h += '<p class="hint" style="margin-bottom:10px;">We will set up a CourtSense account and email them. If this email already has one, we link it instead.</p>'
+      + '<div class="grid"><div class="field"><label for="' + id('nf') + '">First name</label><input type="text" id="' + id('nf') + '" maxlength="40" value="' + esc(s.nf) + '" oninput="' + on('nf') + '"></div>'
+      + '<div class="field"><label for="' + id('nl') + '">Last name</label><input type="text" id="' + id('nl') + '" maxlength="40" value="' + esc(s.nl) + '" oninput="' + on('nl') + '"></div></div>'
+      + '<div class="field"><label for="' + id('ne') + '">Email</label><input type="email" id="' + id('ne') + '" inputmode="email" autocapitalize="off" spellcheck="false" value="' + esc(s.ne) + '" oninput="' + on('ne') + '"></div>'
+      + '<div class="field"><label for="' + id('nc') + '">Cell phone</label><input type="tel" id="' + id('nc') + '" inputmode="tel" value="' + esc(s.nc) + '" oninput="' + on('nc') + '"><span class="hint">Never shown to other players.</span></div>'
+      + '<div class="field"><label for="' + id('ng') + '">Gender</label><select id="' + id('ng') + '" onchange="' + on('ng') + '">'
+      + '<option value="">Select</option><option value="M"' + (s.ng === 'M' ? ' selected' : '') + '>Guy</option><option value="F"' + (s.ng === 'F' ? ' selected' : '') + '>Girl</option>'
+      + (coed ? '' : '<option value="unspecified"' + (s.ng === 'unspecified' ? ' selected' : '') + '>Prefer not to say</option>')
+      + '</select></div>'
+      + '<button class="text-link" type="button" onclick="slotMode(\'' + p + '\',' + i + ',\'search\')">Search by name instead</button>';
+  } else {
+    h += '<label for="' + id('q') + '">Find a player</label>'
+      + '<input type="search" id="' + id('q') + '" placeholder="Type a name" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(s.q) + '" oninput="slotQuery(\'' + p + '\',' + i + ',this.value)">'
+      + '<div class="results" id="' + id('res') + '"></div>'
+      + '<button class="text-link" type="button" onclick="slotMode(\'' + p + '\',' + i + ',\'new\')">Not on CourtSense yet? Add them</button>';
+  }
+  if(s.err) h += '<div class="slot-err" role="alert">' + esc(s.err) + '</div>';
+  return h + '</div>';
+}
+
+function renderSlots(p){
+  var r = rulesOf(p);
+  var coed = !!(r && r.coed);
+  var list = slotsOf(p);
+  var box = $(p === 'm' ? 'm-slots' : 'r-slots');
+  box.innerHTML = list.map(function(s, i){
+    if(p === 'm') return slotHtml(p, i, s, 'New player', false, coed);
+    var size = r ? r.size : 2;
+    var title = i === 0 ? 'Player 1 (you)' : i < size ? 'Player ' + (i + 1) : 'Sub ' + (i - size + 1);
+    return slotHtml(p, i, s, title, i >= size, coed);
+  }).join('');
+  list.forEach(function(s, i){ if(s.mode === 'search') renderResults(p, i); });
+  if(p === 'r') renderChecklist();
+}
+
+// Results are drawn into their own box, so typing never loses focus.
+function renderResults(p, i){
+  var s = slotsOf(p)[i], box = $(p + '-' + i + '-res'); if(!s || !box) return;
+  box.innerHTML = '';
+  if(s.note){ var n = document.createElement('div'); n.className = 'search-note'; n.textContent = s.note; box.appendChild(n); return; }
+  if(!s.results) return;
+  // A player already picked in another slot is not offered again.
+  var taken = {};
+  slotsOf(p).forEach(function(o, k){ if(k !== i && o.mode === 'picked') taken[o.ref] = true; });
+  var list = s.results.filter(function(x){ return !taken[x.ref]; });
+  // Name matches already on a team in this division: say so, never suggest adding them as new.
+  var onTeam = (s.onTeam || []).filter(function(n){ return typeof n === 'string' && n.trim(); });
+  var onTeamMsg = !onTeam.length ? '' : onTeam.length === 1 ? onTeam[0] + ' is already on a team in this division.'
+    : 'Already on a team in this division: ' + onTeam.join(', ') + '.';
+  if(!list.length){
+    var e = document.createElement('div'); e.className = 'search-note';
+    e.textContent = onTeamMsg || 'No one by that name is available for this division. Try another spelling, or add them as new.';
+    box.appendChild(e); return;
+  }
+  list.forEach(function(x){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'result';
+    var nm = document.createElement('span'); nm.textContent = String(x.name); b.appendChild(nm);
+    if(x.club){ var c = document.createElement('span'); c.className = 'club-badge'; c.textContent = CLUB.short; b.appendChild(c); }
+    b.onclick = function(){ slotPick(p, i, x); };
+    box.appendChild(b);
+  });
+  if(onTeamMsg){ var t = document.createElement('div'); t.className = 'search-note'; t.style.fontSize = '13px'; t.textContent = onTeamMsg; box.appendChild(t); }
+}
+
+function slotQuery(p, i, v){
+  var s = slotsOf(p)[i]; if(!s) return;
+  s.q = v; s.err = '';
+  var key = p + i;
+  clearTimeout(_timers[key]);
+  var q = v.trim();
+  if(q.length < 2){ s.results = null; s.note = q.length ? 'Keep typing...' : ''; renderResults(p, i); return; }
+  if(!divOf(p)){ s.results = null; s.note = 'Pick a division first.'; renderResults(p, i); return; }
+  _timers[key] = setTimeout(function(){ runSearch(p, i, q); }, 300);
+}
+async function runSearch(p, i, q){
+  var key = p + i, seq = (_seq[key] = (_seq[key] || 0) + 1);
+  var s = slotsOf(p)[i]; if(!s) return;
+  s.note = 'Searching...'; renderResults(p, i);
+  var res = await post('/club/tournament-search', { slug:SLUG, tid:state.tid, divId:divOf(p), q:q });
+  if(seq !== _seq[key]) return; // a newer search is on its way
+  s = slotsOf(p)[i]; if(!s || s.mode !== 'search') return;
+  var j = res.j;
+  s.note = ''; s.results = null; s.onTeam = [];
+  if(res.net) s.note = 'We could not reach the server. Check your connection and try again.';
+  else if(j && j.ok === true && j.closed){
+    if(p === 'r'){ showClosed(); return; }
+    s.note = 'Name search is only open during registration. Add them as new with their email below, and we link their account if they have one.';
+  }
+  else if(j && j.ok === true){ s.results = Array.isArray(j.results) ? j.results : []; s.onTeam = Array.isArray(j.onTeam) ? j.onTeam.slice(0, 5) : []; }
+  else s.note = genericErr(res.r, j);
+  renderResults(p, i);
+}
+function slotPick(p, i, x){
+  var s = slotsOf(p)[i]; if(!s) return;
+  s.mode = 'picked'; s.ref = String(x.ref); s.name = String(x.name); s.club = !!x.club;
+  s.gNeeded = false; s.g = ''; s.err = ''; s.results = null; s.note = '';
+  renderSlots(p);
+}
+function slotChange(p, i){
+  var s = slotsOf(p)[i]; if(!s) return;
+  var keepQ = s.name;
+  slotsOf(p)[i] = newSlot(); slotsOf(p)[i].q = keepQ;
+  renderSlots(p);
+  var el = $(p + '-' + i + '-q'); if(el){ el.focus(); slotQuery(p, i, el.value); }
+}
+function slotMode(p, i, mode){
+  var s = slotsOf(p)[i]; if(!s) return;
+  s.mode = mode; s.err = '';
+  if(mode === 'search'){ s.results = null; s.note = ''; }
+  renderSlots(p);
+  var el = $(p + '-' + i + (mode === 'new' ? '-nf' : '-q')); if(el) el.focus();
+}
+function slotSet(p, i, f, v){ var s = slotsOf(p)[i]; if(!s) return; s[f] = v; if(p === 'r') renderChecklist(); }
+
+function slotFilled(s){ return s.mode === 'picked' || (s.mode === 'new' && !!(s.nf.trim() || s.nl.trim() || s.ne.trim() || s.nc.trim())); }
+function slotReady(s, coed){
+  if(s.mode === 'picked') return !s.gNeeded || s.g === 'M' || s.g === 'F';
+  if(s.mode === 'new') return !!(s.nf.trim() && s.nl.trim() && emailValid(s.ne.trim()) && phoneOk(s.nc) && (coed ? (s.ng === 'M' || s.ng === 'F') : !!s.ng));
+  return false;
+}
+function slotProblem(s, coed){
+  if(s.mode === 'search') return 'Find this player by name, or add them as new.';
+  if(s.mode === 'picked') return 'Pick Guy or Girl for this player.';
+  if(!s.nf.trim() || !s.nl.trim()) return 'Add their first and last name.';
+  if(!emailValid(s.ne.trim())) return "That email doesn't look right.";
+  if(!phoneOk(s.nc)) return 'Add a cell number we can reach, 10 digits or a plus sign and the full number.';
+  return coed ? 'Pick Guy or Girl for a coed division.' : 'Pick an option for gender.';
+}
+function memberOf(s){
+  if(s.mode === 'picked'){ var m = { ref: s.ref }; if(s.gNeeded && s.g) m.gender = s.g; return m; }
+  return { email: s.ne.trim().toLowerCase(), newPlayer: { firstName: s.nf.trim(), lastName: s.nl.trim(), cell: s.nc.trim(), gender: s.ng || 'unspecified' } };
+}
+// The same player, or the same new-player email, in two slots: only the later slot is
+// flagged, so the first one stays as it is.
+function flagDuplicates(list){
+  var refs = {}, emails = {}, bad = false;
+  list.forEach(function(s){
+    if(s.mode === 'picked'){ if(refs[s.ref]){ s.err = 'This player is already in an earlier slot.'; bad = true; } refs[s.ref] = true; }
+    if(s.mode === 'new'){ var e = s.ne.trim().toLowerCase(); if(e){ if(emails[e]){ s.err = 'That email is already in an earlier slot.'; bad = true; } emails[e] = true; } }
+  });
+  return bad;
+}
+
+function renderChecklist(){
+  var r = curRules(), box = $('r-check');
+  if(!r){ box.textContent = ''; return; }
+  var coed = !!r.coed;
+  var filled = state.slots.filter(slotFilled);
+  var ready = filled.filter(function(s){ return slotReady(s, coed); }).length;
+  var html = 'Players ready: <strong>' + ready + '</strong> of ' + r.size + (r.max > r.size ? ' (up to ' + r.max + ' with subs)' : '');
+  if(coed){
+    var guys = 0, girls = 0, onFile = 0;
+    filled.forEach(function(s){
+      var g = s.mode === 'new' ? s.ng : (s.gNeeded ? s.g : '');
+      if(g === 'M') guys++; else if(g === 'F') girls++; else if(s.mode === 'picked') onFile++;
+    });
+    html += '<br>Coed: at least ' + r.coed.guys + ' guys and ' + r.coed.girls + ' girls. So far ' + guys + ' guy' + (guys === 1 ? '' : 's') + ' and ' + girls + ' girl' + (girls === 1 ? '' : 's')
+      + (onFile ? ', plus ' + onFile + ' from their profile' : '') + '. We confirm the mix when you register.';
+  }
+  box.innerHTML = html;
+  $('r-addsub').style.display = state.slots.length < r.max ? '' : 'none';
+}
+
+// ---- Register ----
+function startRegister(){
+  var ids = divIds();
+  var sel = $('r-div');
+  sel.innerHTML = '';
+  if(ids.length > 1){ var ph = document.createElement('option'); ph.value = ''; ph.textContent = 'Pick a division'; sel.appendChild(ph); }
+  ids.forEach(function(id){ var o = document.createElement('option'); o.value = id; o.textContent = divRules(state.divisions[id]).name; sel.appendChild(o); });
+  state.divId = ids.length === 1 ? ids[0] : '';
+  sel.value = state.divId;
+  $('r-team').value = '';
+  $('r-err').textContent = '';
+  state.slots = [];
+  onDivisionChange(true);
+  show('v-register');
+}
+// Who is available depends on the division, so a division change clears every picked
+// player. New-player forms are kept: nothing in them depends on the division.
+function onDivisionChange(fresh){
+  state.divId = $('r-div').value;
+  var r = curRules();
+  $('r-divinfo').textContent = r ? divText(r) : 'Pick a division to see the team size.';
+  var size = r ? r.size : 2, max = r ? r.max : 2;
+  var old = fresh === true ? [] : state.slots;
+  var next = [];
+  for(var i = 0; i < Math.max(size, Math.min(old.length, max)); i++){
+    var s = old[i];
+    if(!s || s.mode !== 'new') s = newSlot();
+    s.err = '';
+    next.push(s);
+  }
+  state.slots = next;
+  $('r-slots').style.display = r ? '' : 'none';
+  $('r-addsub').style.display = r && state.slots.length < max ? '' : 'none';
+  renderSlots('r');
+}
+function addSub(){ var r = curRules(); if(!r || state.slots.length >= r.max) return; state.slots.push(newSlot()); renderSlots('r'); }
+function removeSub(i){ var r = curRules(); if(!r || i < r.size) return; state.slots.splice(i, 1); renderSlots('r'); }
+
+async function doRegister(){
+  if(state.busy) return;
+  $('r-err').textContent = '';
+  var r = curRules();
+  if(!r){ $('r-err').textContent = 'Pick a division.'; return; }
+  var coed = !!r.coed;
+  state.slots.forEach(function(s){ s.err = ''; });
+  var idx = [];
+  var ok = true;
+  state.slots.forEach(function(s, i){
+    if(!slotFilled(s)){ if(i < r.size){ s.err = 'Add this player.'; ok = false; } return; }
+    if(!slotReady(s, coed)){ s.err = slotProblem(s, coed); ok = false; return; }
+    idx.push(i);
+  });
+  if(flagDuplicates(idx.map(function(i){ return state.slots[i]; }))) ok = false;
+  if(!ok){ renderSlots('r'); $('r-err').textContent = 'Check the highlighted players.'; return; }
+  if(idx.length < r.size || idx.length > r.max){ $('r-err').textContent = divText(r) + '.'; return; }
+
+  var body = { slug:SLUG, tid:state.tid, divId:state.divId, members: idx.map(function(i){ return memberOf(state.slots[i]); }) };
+  var team = $('r-team').value.trim();
+  if(team) body.teamName = team.slice(0, 40);
+  state.busy = true; setBusy('r-btn', true, 'Registering...');
+  var res = await post('/club/tournament-register-team', body);
+  state.busy = false; setBusy('r-btn', false, 'Register team');
+  if(res.net){ regFail('We could not reach the server, so your team is not registered yet. Check your connection and tap Register team again.'); return; }
+  var j = res.j;
+  if(j && j.ok === true && j.closed){ showClosed(); return; }
+  if(j && j.ok === true && j.teamId){ showRegistered(j); return; }
+  if(j && typeof j.memberIndex === 'number' && idx[j.memberIndex] != null){
+    var s = state.slots[idx[j.memberIndex]];
+    if(j.code === 'gender_needed' && s.mode === 'picked') s.gNeeded = true;
+    s.err = j.error || 'Check this player.';
+    renderSlots('r');
+    regFail('Your team is not registered yet. Fix the highlighted player, then tap Register team again.');
+    return;
+  }
+  regFail('Your team is not registered yet. ' + genericErr(res.r, j) + ' If it keeps happening, contact the exec team.');
+}
+// A failed registration: the red box under the button, scrolled into view.
+function regFail(msg){
+  var e = $('r-err');
+  e.textContent = msg;
+  try { e.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(x){}
+}
+// The confirmation card: team, tournament, division, when, where, status and players.
+function showRegistered(j){
+  var m = state.meta || {};
+  var d = state.divisions[state.divId] || {};
+  $('done-team').textContent = j.teamName || 'Your team';
+  $('done-trn').textContent = m.name ? String(m.name) : 'this tournament';
+  $('done-div').textContent = d.name ? String(d.name) : '';
+  var ci = timeLabel(m.checkInTime), st = timeLabel(m.startTime);
+  var when = [dateLabel(m.date), ci ? 'check in ' + ci : '', st ? 'play starts ' + st : ''].filter(Boolean).join(', ');
+  $('done-when').textContent = when;
+  $('done-when-row').style.display = when ? '' : 'none';
+  $('done-where').textContent = m.location ? String(m.location) : '';
+  $('done-where-row').style.display = m.location ? '' : 'none';
+  var stEl = $('done-status');
+  stEl.textContent = j.statusText || (j.status === 'registered' ? 'Registered' : 'Incomplete');
+  stEl.className = j.status === 'registered' ? '' : 'incomplete';
+  fillRoster('done-players', j.players || [], '');
+  $('done-back').href = location.pathname + '?t=' + encodeURIComponent(state.tid);
+  show('v-done');
+  try { window.scrollTo(0, 0); $('done-title').focus(); } catch(x){}
+}
+
+function fillRoster(listId, names, you){
+  var ul = $(listId); ul.innerHTML = '';
+  names.forEach(function(n){
+    var li = document.createElement('li');
+    var a = document.createElement('span'); a.textContent = String(n); li.appendChild(a);
+    if(you && n === you){ var b = document.createElement('span'); b.className = 'you'; b.textContent = 'You'; li.appendChild(b); }
+    ul.appendChild(li);
+  });
+}
+
+// Past the deadline the closed card says when it closed and drops the Find a partner button:
+// registration is over, so there is nothing left to find a partner for.
+function pastDeadline(){
+  var m = state.meta || {};
+  return typeof m.regClosesAt === 'number' && Date.now() >= m.regClosesAt;
+}
+function showClosed(){
+  var m = state.meta || {};
+  var name = m.name ? String(m.name) : 'this tournament';
+  var msg = $('closed-msg');
+  if(pastDeadline()){
+    msg.textContent = 'Registration for ' + name + ' closed'
+      + (m.regCloseDate && m.regCloseTime ? ' on ' + dayLabel(m.regCloseDate) + ' at ' + timeLabel(m.regCloseTime) : '')
+      + '. Reach out to the exec team if you have questions.';
+    $('closed-partner').style.display = 'none';
+  } else {
+    msg.innerHTML = 'Registration for <strong id="closed-name"></strong> is not open right now. Reach out to the exec team if you have questions.';
+    $('closed-name').textContent = name;
+    $('closed-partner').style.display = '';
+  }
+  show('v-closed');
+}
+
+// ---- Manage ----
+function linkBody(){ return { slug:SLUG, tid:state.tid, a:state.a, m:state.m }; }
+async function loadManage(note){
+  var res = await post('/club/tournament-manage-info', linkBody());
+  var j = res.j;
+  if(res.net){ $('invalid-msg').textContent = 'We could not load your team. Check your connection and refresh the page.'; show('v-invalid'); return; }
+  if(!j || j.ok !== true){ if(j && j.code === 'not_available') show('v-gone'); else if(j && j.error === 'invalid_link') show('v-link-invalid'); else { $('invalid-msg').textContent = genericErr(res.r, j); show('v-invalid'); } return; }
+  state.manage = j;
+  state.manageRules = divRules(state.divisions[j.divId]) || { name: j.divisionName || '', size: 2, max: 2, coed: null };
+  $('m-div').textContent = j.divisionName || state.manageRules.name || '';
+  $('m-team').textContent = j.teamName || '';
+  var st = $('m-status'); st.innerHTML = '';
+  var b = document.createElement('span');
+  if(j.status === 'registered'){ b.className = 'badge ok'; b.textContent = 'Registered'; }
+  else { b.className = 'badge warn'; b.textContent = j.needed > 0 ? 'Incomplete: needs ' + j.needed + ' more' : 'Incomplete: needs the coed mix'; }
+  st.appendChild(b);
+  fillRoster('m-players', j.players || [], j.you || '');
+  $('m-note').textContent = note || '';
+  // Your team: teammates' phone and email (each can hide theirs), by this manage link.
+  // Team page (team chat and teammates) by the same personal link.
+  $('m-teampage').href = '/team/?slug=' + encodeURIComponent(SLUG) + '&t=' + encodeURIComponent(state.tid) + '&a=' + encodeURIComponent(state.a) + '&m=' + encodeURIComponent(state.m);
+  var mc = $('m-contacts'); mc.textContent = '';
+  if(window.CourtSensePartner && CourtSensePartner.teamContactCard) mc.appendChild(CourtSensePartner.teamContactCard({ auth: linkBody() }));
+  // Once pool play starts the team is frozen: no add, withdraw, or drop, and the page turns
+  // into the team's game day view.
+  var started = j.eventStarted === true;
+  $('m-game').style.display = started ? '' : 'none';
+  $('m-change').style.display = started ? 'none' : '';
+  $('m-live').href = '/club/live/?slug=' + encodeURIComponent(SLUG) + '&t=' + encodeURIComponent(state.tid);
+  $('m-add-sec').style.display = (j.canAdd && !started) ? '' : 'none';
+  $('m-partner').style.display = (j.status === 'incomplete' && !started) ? '' : 'none';
+  $('m-game-err').textContent = '';
+  if(started) renderMatches();
+  state.addSlots = [newSlot()];
+  $('m-add-err').textContent = ''; $('m-err').textContent = '';
+  renderSlots('m');
+  show('v-manage');
+}
+async function doAdd(){
+  if(state.busy) return;
+  $('m-add-err').textContent = '';
+  var s = state.addSlots[0]; var coed = !!(state.manageRules && state.manageRules.coed);
+  s.err = '';
+  if(!slotFilled(s) || !slotReady(s, coed)){ s.err = slotProblem(s, coed); renderSlots('m'); return; }
+  state.busy = true; setBusy('m-add-btn', true, 'Adding...');
+  var res = await post('/club/tournament-team-add', Object.assign(linkBody(), { member: memberOf(s) }));
+  state.busy = false; setBusy('m-add-btn', false, 'Add to team');
+  if(res.net){ $('m-add-err').textContent = 'We could not reach the server. Check your connection and try again.'; return; }
+  var j = res.j;
+  if(j && j.ok === true && j.closed){ $('m-add-err').textContent = 'Changes are closed for this tournament. Reach out to the exec team.'; return; }
+  if(j && j.ok === true){ await loadManage('Added. Everyone on the team got an email.'); return; }
+  if(j && j.error === 'invalid_link'){ show('v-link-invalid'); return; }
+  if(j && j.memberIndex === 0){
+    if(j.code === 'gender_needed' && s.mode === 'picked') s.gNeeded = true;
+    s.err = j.error || 'Check this player.';
+    renderSlots('m');
+    return;
+  }
+  $('m-add-err').textContent = genericErr(res.r, j);
+}
+function result(ico, title, msg){ $('res-ico').textContent = ico; $('res-title').textContent = title; $('res-msg').textContent = msg; show('v-result'); }
+async function doWithdraw(){
+  if(state.busy) return;
+  if(!window.confirm('Withdraw from ' + (state.manage.teamName || 'your team') + '? The team stays, and your teammates get an email.')) return;
+  state.busy = true; setBusy('m-wd-btn', true, 'Withdrawing...');
+  var res = await post('/club/tournament-withdraw', linkBody());
+  state.busy = false; setBusy('m-wd-btn', false, 'Withdraw me');
+  var j = res.j;
+  if(j && j.ok === true){ result('👋', "You're off the team", 'Thanks for letting us know. We emailed your teammates so they can find a replacement.'); return; }
+  if(j && j.error === 'invalid_link'){ show('v-link-invalid'); return; }
+  $('m-err').textContent = res.net ? 'We could not reach the server. Check your connection and try again.' : genericErr(res.r, j);
+}
+async function doDrop(){
+  if(state.busy) return;
+  if(!window.confirm('Drop ' + (state.manage.teamName || 'your team') + ' for everyone? This removes the whole team from the tournament and cannot be undone. Every player on the team gets an email.')) return;
+  state.busy = true; setBusy('m-drop-btn', true, 'Dropping...');
+  var res = await post('/club/tournament-team-drop', linkBody());
+  state.busy = false; setBusy('m-drop-btn', false, 'Drop our team');
+  var j = res.j;
+  if(j && j.ok === true){ result('🗑️', 'Your team is dropped', 'Everyone on the team got an email. You can register a new team any time registration is open.'); return; }
+  if(j && j.error === 'invalid_link'){ show('v-link-invalid'); return; }
+  $('m-err').textContent = res.net ? 'We could not reach the server. Check your connection and try again.' : genericErr(res.r, j);
+}
+
+// ---- Game day (manage mode once pool play starts) ----
+// The worker sends yourMatches: the team's pool and playoff matches and the matches it refs,
+// with team names only. Either team or the ref team enters a score; the first score in
+// counts and only an exec can change it. Sets are checked here with the same tnMatchWinner
+// the worker and the club app use (the TN ENGINE block above), then again by the worker.
+var _scoreOpen = '';
+function fmtFor(x){
+  var d = state.divisions[state.manage && state.manage.divId] || {};
+  return ((x.phase === 'playoff' || x.phase === 'silver') ? d.playoff : d.pool) || null;
+}
+function bestOfFor(x){ var f = fmtFor(x); return (f && Number(f.bestOf) === 3) ? 3 : 1; }
+function scoreLine(x){
+  var sets = (x.score || []).map(function(s){ return s.a + '-' + s.b; }).join(', ');
+  var w = tnMatchWinner({ sets:x.score || [] }, fmtFor(x));
+  var who = w.valid && w.winner ? (w.winner === 't1' ? x.t1Name : x.t2Name) : '';
+  return (who ? who + ' won ' : 'Score: ') + sets;
+}
+function matchHtml(x){
+  var head = [];
+  if(x.label) head.push(x.label);
+  if(x.phase === 'playoff') head.push('Playoffs');
+  if(x.phase === 'silver') head.push('Silver bracket');
+  if(x.order != null) head.push('Match ' + x.order);
+  if(x.court != null && x.court !== '') head.push('Court ' + x.court);
+  if(x.about && !x.score) head.push(x.about);
+  var now = x.now ? '<span class="ym-now">Up next</span> · ' : '';
+  if(x.role === 'sitting'){
+    return '<div class="ym sit' + (x.now ? ' now' : '') + '"><div class="ym-head"><span>' + now + esc(head.join(' · ') || 'Round') + '</span><span class="role sit">Sitting</span></div>'
+      + '<div class="ym-sub" style="margin-top:6px;">No match or ref duty this round.</div></div>';
+  }
+  var ready = x.t1Name !== 'To be decided' && x.t2Name !== 'To be decided';
+  var h = '<div class="ym' + (x.score ? ' done' : '') + (x.now ? ' now' : '') + '"><div class="ym-head"><span>' + now + esc(head.join(' · ') || 'Match') + '</span>'
+    + '<span class="role ' + (x.role === 'ref' ? 'ref">Ref' : 'play">Playing') + '</span></div>'
+    + '<div class="ym-teams">' + esc(x.t1Name) + '<span class="vs">vs</span>' + esc(x.t2Name) + '</div>'
+    + (x.role === 'playing' && x.refName ? '<div class="ym-sub">Ref: ' + esc(x.refName) + '</div>' : '');
+  if(x.score) return h + '<div class="ym-score">' + esc(scoreLine(x)) + '</div></div>';
+  if(!ready) return h + '<div class="ym-sub">Teams are set when the earlier matches finish.</div></div>';
+  // Live scoring: the ref team (or a playing team when there is no ref) runs it; everyone
+  // else sees the running score. The final score form is only for matches never scored live.
+  var lv = x.liveState;
+  if(lv && _scoreOpen === x.mid) _scoreOpen = '';
+  var liveLine = lv ? '<div class="ym-live"><span class="live-dot">LIVE</span>' + esc(liveText(lv)) + '</div>'
+    + (x.canLive ? '' : '<div class="ym-sub">Being scored live. The final score shows here when it ends.</div>') : '';
+  var acts = '';
+  if(x.canLive) acts += '<button class="btn small" type="button" style="margin-top:10px;" onclick="openLive(\'' + esc(x.mid) + '\')">' + (lv ? 'Resume live scoring' : 'Score live') + '</button>';
+  if(!lv && _scoreOpen !== x.mid) acts += '<button class="btn small ghost" type="button" style="margin-top:10px;" onclick="openScore(\'' + esc(x.mid) + '\')">Enter final score</button>';
+  if(_scoreOpen !== x.mid) return h + liveLine + acts + '</div>';
+  var n = bestOfFor(x), f = fmtFor(x) || {};
+  h += '<div class="sets"><div class="setrow head"><span></span><span>' + esc(x.t1Name) + '</span><span>' + esc(x.t2Name) + '</span></div>';
+  for(var i = 0; i < n; i++){
+    var lbl = 'Set ' + (i + 1) + (n === 3 && i === 2 ? '<br><span style="font-weight:500;font-size:12.5px;">if needed</span>' : '');
+    h += '<div class="setrow"><span class="sl">' + lbl + '</span>'
+      + '<input type="number" inputmode="numeric" min="0" max="99" id="sc-' + i + '-a" aria-label="Set ' + (i + 1) + ' ' + esc(x.t1Name) + '">'
+      + '<input type="number" inputmode="numeric" min="0" max="99" id="sc-' + i + '-b" aria-label="Set ' + (i + 1) + ' ' + esc(x.t2Name) + '"></div>';
+  }
+  var to = Number(f.scoreTo) || 21;
+  h += '<p class="hint">' + (n === 3 ? 'Best of 3. ' : 'One set. ') + 'Games to ' + to + (Number(f.cap) ? ', cap ' + Number(f.cap) : ', win by 2')
+    + (n === 3 && Number(f.thirdSetTo) ? '. Set 3 to ' + Number(f.thirdSetTo) : '') + '.</p>'
+    + '<button class="btn" id="sc-btn" type="button" style="margin-top:10px;" onclick="submitScore(\'' + esc(x.mid) + '\')"><span class="spin" aria-hidden="true"></span><span class="lbl">Send score</span></button>'
+    + '<button class="link-btn" type="button" onclick="openScore(\'\')">Cancel</button>'
+    + '<div class="form-err" id="sc-err" role="alert"></div></div>';
+  return h + '</div>';
+}
+function renderMatches(){
+  var list = (state.manage && state.manage.yourMatches) || [], day = (state.manage && state.manage.yourDay) || null;
+  $('m-day-h').textContent = (day && !day.waves) ? 'Your matches' : 'Your day';
+  $('m-matches').innerHTML = list.length ? list.map(matchHtml).join('')
+    : '<p class="muted">Your day shows up here once the exec team sets the pools.</p>';
+}
+function openScore(mid){ _scoreOpen = mid; $('m-game-err').textContent = ''; renderMatches(); }
+function readSets(n){
+  var sets = [];
+  for(var i = 0; i < n; i++){
+    var a = String($('sc-' + i + '-a').value || '').trim(), b = String($('sc-' + i + '-b').value || '').trim();
+    if(!a && !b) continue;
+    if(!a || !b) return { error:'Set ' + (i + 1) + ' needs a score for both teams.' };
+    if(sets.length < i) return { error:'Fill in set ' + i + ' before set ' + (i + 1) + '.' };
+    sets.push({ a:a, b:b });
+  }
+  if(!sets.length) return { error:'Enter the score for each set.' };
+  return { sets:sets };
+}
+async function submitScore(mid){
+  if(state.busy) return;
+  var x = ((state.manage && state.manage.yourMatches) || []).filter(function(m){ return m.mid === mid; })[0];
+  if(!x) return;
+  var err = $('sc-err'); err.textContent = '';
+  var got = readSets(bestOfFor(x));
+  if(got.error){ err.textContent = got.error; return; }
+  var w = tnMatchWinner({ sets:got.sets }, fmtFor(x));
+  if(!w.valid){ err.textContent = w.reason + '.'; return; }
+  if(!w.winner){ err.textContent = 'That match is not finished yet. Add the next set.'; return; }
+  var sets = got.sets.map(function(s){ return { a:tnNum(s.a), b:tnNum(s.b) }; });
+  var summary = (w.winner === 't1' ? x.t1Name : x.t2Name) + ' won ' + sets.map(function(s){ return s.a + '-' + s.b; }).join(', ');
+  if(!window.confirm('Send this score? ' + summary + '. Only an exec can change it after this.')) return;
+  state.busy = true; setBusy('sc-btn', true, 'Sending...');
+  var res = await post('/club/tournament-score', Object.assign(linkBody(), { mid:mid, sets:sets }));
+  state.busy = false;
+  var j = res.j;
+  if(j && j.ok === true){ _scoreOpen = ''; await loadManage('Score saved. Thanks!'); return; }
+  setBusy('sc-btn', false, 'Send score');
+  if(j && j.error === 'invalid_link'){ show('v-link-invalid'); return; }
+  if(j && (j.code === 'already_scored' || j.code === 'live_in_progress')){ _scoreOpen = ''; await loadManage(''); $('m-game-err').textContent = j.error; return; }
+  err.textContent = res.net ? 'We could not reach the server. Check your connection and try again.' : genericErr(res.r, j);
+}
+async function refreshMatches(){ if(!state.busy) await loadManage(''); }
+
+// ---- Live scorer (point by point) ----
+// The ref team runs it (or a playing team on a match with no ref). The worker holds the
+// score: every tap goes to /club/tournament-live with the seq last seen, one at a time in
+// order, and the screen shows the worker's score plus any taps still on their way. The
+// worker answers with prompts (switch sides, technical timeout, set over, match over)
+// worked out from the division's settings. Closing the page loses nothing: reopening the
+// scorer resumes from the worker's copy.
+var LV = { mid:'', x:null, live:null, flipped:false, queue:[], busy:false, lock:null, timer:null, resync:false };
+function liveText(lv){
+  var sets = lv.sets || [], i = Math.min(Number(lv.set) || 0, Math.max(0, sets.length - 1)), c = sets[i] || { a:0, b:0 };
+  var prev = sets.slice(0, i).map(function(s){ return s.a + '-' + s.b; });
+  return 'Set ' + (i + 1) + ': ' + c.a + '-' + c.b + (prev.length ? ' (earlier: ' + prev.join(', ') + ')' : '');
+}
+function liveSetOver(){
+  if(!LV.live || !LV.x) return false;
+  return tnLivePrompts(fmtFor(LV.x), LV.live.sets, LV.live.set, false).setOver;
+}
+function sideFor(pos){ return (pos === 'l') === !LV.flipped ? 'a' : 'b'; }
+function shownScore(side){
+  var lv = LV.live, c = lv ? (lv.sets[lv.set] || { a:0, b:0 }) : { a:0, b:0 }, n = c[side];
+  LV.queue.forEach(function(q){ if(q.side === side){ if(q.action === 'point') n++; if(q.action === 'minus') n--; } });
+  return n;
+}
+// A correction: one point off that team in this set (the KotB and HS minus). Undo puts it back.
+function minusLive(pos){
+  if(!LV.live || !$('scr-ov').hidden) return;
+  var side = sideFor(pos);
+  if(shownScore(side) <= 0){ liveMsg('That team has no points to take away in this set.'); return; }
+  LV.queue.push({ action:'minus', side:side });
+  drawLive();
+  pumpLive();
+}
+function drawLive(){
+  if(!LV.x) return;
+  var lv = LV.live, sets = lv ? lv.sets : [{ a:0, b:0 }], i = lv ? lv.set : 0, c = sets[i] || { a:0, b:0 };
+  var A = { nm:LV.x.t1Name, pts:shownScore('a') }, B = { nm:LV.x.t2Name, pts:shownScore('b') };
+  var L = LV.flipped ? B : A, R = LV.flipped ? A : B;
+  $('scr-l').className = 'scr-team ' + (LV.flipped ? 'r' : 'l');
+  $('scr-r').className = 'scr-team ' + (LV.flipped ? 'l' : 'r');
+  $('scr-l-nm').textContent = L.nm; $('scr-l-pts').textContent = L.pts;
+  $('scr-r-nm').textContent = R.nm; $('scr-r-pts').textContent = R.pts;
+  $('scr-set').textContent = 'Set ' + (i + 1);
+  $('scr-prev').textContent = sets.slice(0, i).map(function(s, k){ return 'Set ' + (k + 1) + ': ' + s.a + '-' + s.b; }).join('   ');
+}
+function liveMsg(t){ $('scr-msg').textContent = t || ''; }
+async function lockScreen(){
+  try {
+    if(navigator.wakeLock && !LV.lock){
+      LV.lock = await navigator.wakeLock.request('screen');
+      if(LV.lock && LV.lock.addEventListener) LV.lock.addEventListener('release', function(){ LV.lock = null; });
+    }
+  } catch(e){ /* not supported or not allowed; the screen may dim */ }
+}
+function openLive(mid){
+  var x = ((state.manage && state.manage.yourMatches) || []).filter(function(m){ return m.mid === mid; })[0];
+  if(!x) return;
+  var keep = LV.mid === mid ? LV.flipped : false;
+  LV = { mid:mid, x:x, live:x.liveState || null, flipped:keep, queue:[{ action:'start' }], busy:false, lock:LV.lock, timer:null, resync:false };
+  $('scr').hidden = false;
+  document.body.style.overflow = 'hidden';
+  hideOv();
+  liveMsg('Connecting...');
+  drawLive();
+  lockScreen();
+  pumpLive();
+}
+function closeLive(quiet){
+  LV.mid = ''; LV.queue = [];
+  hideOv();
+  $('scr').hidden = true;
+  document.body.style.overflow = '';
+  if(LV.lock){ try { LV.lock.release(); } catch(e){} LV.lock = null; }
+  if(!quiet) refreshMatches();
+}
+function flipLive(){ LV.flipped = !LV.flipped; drawLive(); }
+function tapLive(pos){
+  if(!LV.live || !$('scr-ov').hidden) return;
+  if(liveSetOver()){ showSetOver(); return; }
+  LV.queue.push({ action:'point', side:sideFor(pos) });
+  if(navigator.vibrate) try { navigator.vibrate(15); } catch(e){}
+  drawLive();
+  pumpLive();
+}
+function undoLive(){
+  if(!LV.live) return;
+  // A tap still waiting to go out is simply taken back.
+  var waiting = LV.queue.length - (LV.busy ? 1 : 0);
+  var lastQ = waiting > 0 ? LV.queue[LV.queue.length - 1].action : '';
+  if(lastQ === 'point' || lastQ === 'minus'){ LV.queue.pop(); drawLive(); return; }
+  LV.queue.push({ action:'undo' });
+  pumpLive();
+}
+function liveAction(a){ hideOv(); LV.queue.push({ action:a }); pumpLive(); }
+async function pumpLive(){
+  if(LV.busy) return;
+  LV.busy = true;
+  while(LV.mid && (LV.queue.length || LV.resync)){
+    if(!LV.queue.length && LV.resync){ LV.resync = false; LV.queue.push({ action:'start' }); }
+    var q = LV.queue[0], mid = LV.mid;
+    var res = await post('/club/tournament-live', Object.assign(linkBody(), { mid:mid, action:q.action, side:q.side, sets:q.sets, seq:LV.live ? LV.live.seq : 0 }));
+    if(LV.mid !== mid) break; // closed while the tap was on its way
+    LV.queue.shift();
+    if(await handleLive(res, q.action)){ LV.queue = []; }
+  }
+  LV.busy = false;
+  drawLive();
+}
+// Returns true when the taps still waiting should be dropped.
+async function handleLive(res, action){
+  var j = res.j;
+  if(res.net){ liveMsg('No connection. That tap was not saved. Tap again when you have signal.'); return true; }
+  if(j && j.ok === true && j.finished){
+    var done = 'Final score saved. Thanks!';
+    closeLive(true);
+    await loadManage(done);
+    return true;
+  }
+  if(j && j.ok === true && j.live){
+    LV.live = j.live; liveMsg('');
+    var p = j.prompts || {};
+    if(p.matchOver){ drawLive(); showMatchOver(); return true; }
+    if(p.setOver){ drawLive(); showSetOver(); return true; }
+    if(p.switchSides || p.tto) showBreak(p);
+    return false;
+  }
+  var code = j && j.code;
+  if(code === 'stale'){ if(j.live) LV.live = j.live; LV.resync = true; liveMsg('Score refreshed.'); return true; }
+  if(code === 'set_over'){ if(j.live) LV.live = j.live; drawLive(); showSetOver(); return true; }
+  if(code === 'nothing_to_undo'){ liveMsg('Nothing to undo.'); return false; }
+  if(code === 'at_zero'){ if(j.live) LV.live = j.live; liveMsg(j.error); return true; }
+  if(code === 'invalid_score'){ openFinalLive(j.error); return true; }
+  if(code === 'not_decided' || code === 'set_not_over' || code === 'match_over'){ if(j.live) LV.live = j.live; liveMsg(j.error); return true; }
+  if(j && j.error === 'invalid_link'){ closeLive(true); show('v-link-invalid'); return true; }
+  if(code === 'already_scored' || code === 'live_locked' || code === 'not_your_match' || code === 'not_scoring' || code === 'bad_match' || code === 'not_ready'){
+    var why = j.error;
+    closeLive(true);
+    await loadManage('');
+    $('m-game-err').textContent = why;
+    return true;
+  }
+  liveMsg(genericErr(res.r, j));
+  return true;
+}
+
+// ---- Scorer prompts ----
+function hideOv(){
+  var ov = $('scr-ov');
+  ov.hidden = true; ov.className = 'scr-ov'; ov.innerHTML = '';
+  if(LV.timer){ clearInterval(LV.timer); LV.timer = null; }
+}
+function showOv(cls, html){
+  hideOv();
+  var ov = $('scr-ov');
+  ov.className = 'scr-ov ' + cls; ov.innerHTML = html; ov.hidden = false;
+}
+function curScore(){
+  var lv = LV.live, c = lv && lv.sets[lv.set];
+  return c ? esc(LV.x.t1Name) + ' ' + c.a + ', ' + esc(LV.x.t2Name) + ' ' + c.b : '';
+}
+// A side switch and the technical timeout can land on the same point; one screen covers both.
+// After a switch the display flips with the teams, so each team stays on its side of the phone.
+function showBreak(p){
+  var sw = !!p.switchSides;
+  var h = p.tto
+    ? '<div class="big">Technical timeout</div>' + (sw ? '<div class="sub">Switch sides after the timeout.</div>' : '')
+      + '<div class="cd" id="scr-cd">30</div><div class="sub">' + curScore() + '</div>'
+    : '<div class="big">&#8644; Switch sides</div><div class="sub">' + curScore() + '<br>The display flips to match.</div>';
+  showOv(p.tto ? 'tto' : 'switch', h + '<button class="scr-ok" type="button" onclick="okBreak(' + (sw ? 'true' : 'false') + ')">OK</button>');
+  if(p.tto){
+    var left = 30;
+    LV.timer = setInterval(function(){
+      left -= 1;
+      var el = $('scr-cd'); if(el) el.textContent = left > 0 ? left : 'Time';
+      if(left <= 0){ clearInterval(LV.timer); LV.timer = null; if(navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch(e){} }
+    }, 1000);
+  }
+}
+function okBreak(sw){ hideOv(); if(sw){ LV.flipped = !LV.flipped; drawLive(); } }
+function showSetOver(){
+  var lv = LV.live; if(!lv) return;
+  var c = lv.sets[lv.set], next = lv.set + 2;
+  showOv('set', '<div class="big">Set over</div><div class="sub" style="font-size:24px;font-weight:800;">' + c.a + '-' + c.b + '</div>'
+    + '<button class="scr-ok" type="button" onclick="liveAction(\'nextSet\')">Start set ' + next + '</button>'
+    + '<button class="scr-back" type="button" onclick="hideOv()">Back (to fix with Undo)</button>');
+}
+function showMatchOver(){
+  var lv = LV.live, x = LV.x; if(!lv) return;
+  var sets = lv.sets.slice(0, lv.set + 1);
+  var w = tnMatchWinner({ sets:sets }, fmtFor(x));
+  var who = w.winner === 't1' ? x.t1Name : w.winner === 't2' ? x.t2Name : '';
+  showOv('match', '<div class="big">Match over</div><div class="sub">Confirm the final score</div>'
+    + '<div class="sets">' + sets.map(function(s, k){ return 'Set ' + (k + 1) + ': ' + s.a + '-' + s.b; }).join('<br>') + '</div>'
+    + '<div class="sub">' + esc(x.t1Name) + ' vs ' + esc(x.t2Name) + (who ? '<br><strong>' + esc(who) + ' wins</strong>' : '') + '</div>'
+    + '<button class="scr-ok" type="button" onclick="liveAction(\'finish\')">Confirm</button>'
+    + '<button class="scr-back" type="button" onclick="hideOv()">Back</button>');
+}
+// Enter final score: type every set, checked as you type, confirmed, then saved in one step.
+function openFinalLive(err){
+  if(!LV.x) return;
+  var f = fmtFor(LV.x), n = (f && Number(f.bestOf) === 3) ? 3 : 1, sets = (LV.live && LV.live.sets) || [], rows = '';
+  for(var i = 0; i < n; i++){
+    var s = sets[i];
+    rows += '<div class="fin-row"><span>Set ' + (i + 1) + '</span>'
+      + '<input type="number" inputmode="numeric" min="0" max="99" id="fin-' + i + '-a" value="' + (s ? s.a : '') + '" oninput="checkFinalLive()" aria-label="Set ' + (i + 1) + ' ' + esc(LV.x.t1Name) + '">'
+      + '<input type="number" inputmode="numeric" min="0" max="99" id="fin-' + i + '-b" value="' + (s ? s.b : '') + '" oninput="checkFinalLive()" aria-label="Set ' + (i + 1) + ' ' + esc(LV.x.t2Name) + '"></div>';
+  }
+  showOv('match', '<div class="big">Final score</div><div class="fin"><div class="fin-row head"><span></span><span>' + esc(LV.x.t1Name) + '</span><span>' + esc(LV.x.t2Name) + '</span></div>'
+    + rows + '<div class="fin-msg" id="fin-msg"></div></div>'
+    + '<button class="scr-ok" id="fin-ok" type="button" onclick="saveFinalLive()">Save final score</button>'
+    + '<button class="scr-back" type="button" onclick="hideOv()">Back</button>');
+  checkFinalLive();
+  if(err) $('fin-msg').textContent = err;
+}
+function readFinalLive(){
+  var f = fmtFor(LV.x), n = (f && Number(f.bestOf) === 3) ? 3 : 1, sets = [];
+  for(var i = 0; i < n; i++){
+    var a = String($('fin-' + i + '-a').value || '').trim(), b = String($('fin-' + i + '-b').value || '').trim();
+    if(!a && !b) continue;
+    if(!a || !b) return { error:'Set ' + (i + 1) + ' needs a score for both teams.' };
+    if(sets.length < i) return { error:'Fill in set ' + i + ' before set ' + (i + 1) + '.' };
+    sets.push({ a:tnNum(a), b:tnNum(b) });
+  }
+  if(!sets.length) return { error:'Enter the score for each set.' };
+  var w = tnMatchWinner({ sets:sets }, f);
+  if(!w.valid) return { error:w.reason + '.' };
+  if(!w.winner) return { error:'Not finished yet. Add the next set.' };
+  return { sets:sets, who:w.winner === 't1' ? LV.x.t1Name : LV.x.t2Name };
+}
+function checkFinalLive(){
+  var g = readFinalLive(), msg = $('fin-msg'), ok = $('fin-ok');
+  if(msg) msg.textContent = g.error || (g.who + ' wins ' + g.sets.map(function(s){ return s.a + '-' + s.b; }).join(', '));
+  if(ok) ok.disabled = !!g.error;
+}
+function saveFinalLive(){
+  var g = readFinalLive(); if(g.error) return;
+  if(!window.confirm('Save this final score? ' + g.who + ' wins ' + g.sets.map(function(s){ return s.a + '-' + s.b; }).join(', ') + '. Only an exec can change it after this.')) return;
+  hideOv();
+  LV.queue = [{ action:'final', sets:g.sets }];
+  pumpLive();
+}
+// Coming back to the page (screen woke, app switched back) refreshes the score and the lock.
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible' && LV.mid){ lockScreen(); LV.resync = true; pumpLive(); }
+});
+
+// ---- Lost your manage link? ----
+// Always the same answer, whether or not the email is on a team.
+function toggleLost(p){ var f = $(p + '-lost-form'); f.style.display = f.style.display === 'none' ? '' : 'none'; }
+async function doResend(p){
+  if(state.busy) return;
+  var email = String($(p + '-lost-email').value || '').trim();
+  $(p + '-lost-err').textContent = ''; $(p + '-lost-note').textContent = '';
+  if(!emailValid(email)){ $(p + '-lost-err').textContent = "That email doesn't look right."; return; }
+  state.busy = true; setBusy(p + '-lost-btn', true, 'Sending...');
+  var res = await post('/club/tournament-resend', { slug:SLUG, tid:state.tid, email:email });
+  state.busy = false; setBusy(p + '-lost-btn', false, 'Send me a new link');
+  if(res.net){ $(p + '-lost-err').textContent = 'We could not reach the server. Check your connection and try again.'; return; }
+  if(res.r && res.r.status === 429){ $(p + '-lost-err').textContent = genericErr(res.r, res.j); return; }
+  $(p + '-lost-note').textContent = 'If that email is on a team, a new link is on its way.';
+}
+
+// ---- Boot ----
+function invalid(msg){ if(msg) $('invalid-msg').textContent = msg; show('v-invalid'); }
+async function boot(){
+  var q = new URLSearchParams(location.search);
+  state.tid = String(q.get('t') || '').trim();
+  state.a = String(q.get('a') || '').trim();
+  state.m = String(q.get('m') || '').trim();
+  if(!ID_RE.test(state.tid)){ invalid(); return; }
+  // An old individual-registration withdraw link (a and w): those links are retired.
+  if(q.get('w') && !state.m){ show('v-link-invalid'); return; }
+  try {
+    var tAll = await cpTournament(state.tid);
+    state.meta = (tAll && tAll.meta != null) ? tAll.meta : null;
+    state.divisions = (tAll && tAll.divisions && typeof tAll.divisions === 'object') ? tAll.divisions : {};
+  } catch(e){
+    invalid('We could not load this tournament. Check your connection and refresh the page.');
+    return;
+  }
+  var m = state.meta;
+  // A well formed link to a tournament that is not there (deleted, or being deleted). This reads
+  // the same public meta as above, before any link is checked, so it says nothing about a link.
+  if(m == null || (typeof m === 'object' && m.status === 'deleting')){ show('v-gone'); return; }
+  if(typeof m !== 'object' || !m.name){ invalid(); return; }
+  $('t-name').textContent = m.name;
+  $('t-when').textContent = dateLabel(m.date) + (m.location ? ' · ' + m.location : '');
+  var ci = timeLabel(m.checkInTime), st = timeLabel(m.startTime);
+  $('t-sched').textContent = ci && st ? 'Check in ' + ci + ', play starts ' + st : st ? 'Play starts ' + st : ci ? 'Check in ' + ci : '';
+  $('t-reg').textContent = (m.regCloseDate && m.regCloseTime && !pastDeadline())
+    ? 'Registration closes ' + dayLabel(m.regCloseDate) + ' at ' + timeLabel(m.regCloseTime) : '';
+  document.title = m.name + ' | ' + CLUB.name;
+  if(state.a || state.m){
+    if(!state.a || !state.m){ show('v-link-invalid'); return; }
+    await loadManage('');
+    return;
+  }
+  // ?looking=1 from older emails lands on the normal register view.
+  // Past the deadline the page is closed even if the status has not been flipped yet.
+  if(m.status !== 'registration' || pastDeadline() || !divIds().length){ showClosed(); return; }
+  startRegister();
+}
+cpStart('tournament.html', boot);
+</script>
+</body>
+</html>

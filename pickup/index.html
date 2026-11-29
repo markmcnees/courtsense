@@ -4921,6 +4921,26 @@ function viewerClubOrg(){
   return { orgId: orgId, orgName: (m[orgId] && m[orgId].orgName) || orgId };
 }
 
+// A club badge's color. FSU Grass keeps its garnet. Any other club uses its config's accent
+// (club.accent, else colors.primary), read once per club; CourtSense blue until that read lands,
+// when it fails, or when the config has none. A landed accent re-renders the lists.
+const CLUB_BADGE_BLUE = '#0081AB';
+const clubAccents = { fsu_grass: '#782F40' };
+function clubAccentOf(cfg){
+  const a = (cfg && cfg.club && cfg.club.accent) || (cfg && cfg.colors && cfg.colors.primary) || '';
+  return /^#[0-9a-fA-F]{6}$/.test(a) ? a : CLUB_BADGE_BLUE;
+}
+function clubBadgeColor(orgId){
+  if(Object.prototype.hasOwnProperty.call(clubAccents, orgId)) return clubAccents[orgId];
+  if(!db || !/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(orgId)) return CLUB_BADGE_BLUE;
+  clubAccents[orgId] = CLUB_BADGE_BLUE;
+  db.ref('courtsense_school_configs/' + orgId).once('value').then(function(s){
+    const c = clubAccentOf(s.val());
+    if(c !== CLUB_BADGE_BLUE){ clubAccents[orgId] = c; if(typeof refreshAll === 'function') refreshAll(); }
+  }).catch(function(){});
+  return CLUB_BADGE_BLUE;
+}
+
 // Club badge for a player row in the partner finder. Reads the memberships
 // object from the public account profiles cache, matched by accountId first,
 // then by display-name key. Returns '' when no cache entry or no club.
@@ -4939,12 +4959,22 @@ function clubBadge(accountId, name){
   const orgId = Object.keys(m)[0];
   if(!orgId) return '';
   const label = ((m[orgId] && m[orgId].orgName) || orgId).replace(/\s*club\s*$/i, '').toUpperCase();
-  return ' <span style="background:#782F40;color:#fff;font-family:\'Bebas Neue\';font-size:9px;letter-spacing:1px;padding:2px 6px;border-radius:4px;vertical-align:middle;">' + escapeHTML(label) + '</span>';
+  return ' <span style="background:' + clubBadgeColor(orgId) + ';color:#fff;font-family:\'Bebas Neue\';font-size:9px;letter-spacing:1px;padding:2px 6px;border-radius:4px;vertical-align:middle;">' + escapeHTML(label) + '</span>';
 }
 
-function partnerVisLabel(e){
-  if(e && e.baseMode === 'club') return e.orgId === 'fsu_grass' ? 'FSU Grass Club' : (e.orgId || 'Club');
+function partnerVisLabel(e, hostId){
+  if(e && e.baseMode === 'club') return e.orgId === 'fsu_grass' ? 'FSU Grass Club' : (clubOrgName(e.orgId, hostId) || e.orgId || 'Club');
   return 'Everyone';
+}
+// A new club's name for a club-only post: from a membership that names the club (the viewer's
+// own, then the poster's public profile). orgName is the club config's tenantName, set when the
+// member joined. '' when neither carries it.
+function clubOrgName(orgId, hostId){
+  const v = viewerClubOrg();
+  if(v && v.orgId === orgId && v.orgName && v.orgName !== orgId) return v.orgName;
+  const c = hostId && (window._profilesCache || {})[hostId];
+  const m = c && c.memberships && c.memberships[orgId];
+  return (m && typeof m.orgName === 'string' && m.orgName.trim()) || '';
 }
 
 // Render-safe event URL: only http(s) links come back, anything else is ''.
@@ -8049,7 +8079,7 @@ function renderPartnerDetail(i){
   } else if(!isHost && !partnerHasViewableNeed(i)){
     actionHTML = '<div style="background:var(--gray-lighter);color:var(--gray);border-radius:10px;padding:12px;text-align:center;font-weight:700;">None of this post\u0027s days are open to you.</div>';
   } else if(!isHost && !(myKey && isChatEligible(i, myKey))){
-    actionHTML = '<div style="background:var(--gray-lighter);color:var(--gray);border-radius:10px;padding:12px;text-align:center;font-weight:700;">This post is limited to ' + escapeHTML(partnerVisLabel(i.eligibility)) + ' members.</div>';
+    actionHTML = '<div style="background:var(--gray-lighter);color:var(--gray);border-radius:10px;padding:12px;text-align:center;font-weight:700;">This post is limited to ' + escapeHTML(partnerVisLabel(i.eligibility, i.hostId)) + ' members.</div>';
   } else {
     actionHTML = '<div style="font-weight:700;margin-bottom:2px;">Divisions</div>'
       + '<div style="font-size:12px;color:var(--gray);margin-bottom:6px;">Each one is settled on its own. Filling one leaves the rest looking.</div>'
