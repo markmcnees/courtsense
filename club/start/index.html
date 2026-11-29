@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Start your club on CourtSense</title>
+<meta name="description" content="Bring your college or adult volleyball club onto CourtSense.">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/signup-source.js?v=a1f469b3"></script>
+<style>
+  :root{ --navy:#082A4F; --blue:#0081AB; --gold:#F2B22E; --teal:#217F7F; --ink:#1d2430; --gray:#5f6b7a; --line:#dde3ea; --bg:#f4f6f9; --red:#b3261e; --green:#1f7a4d; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:'Barlow',system-ui,sans-serif; font-size:16px; line-height:1.45; }
+  .wrap{ max-width:560px; margin:0 auto; padding:16px 16px 48px; }
+  .hero{ background:var(--navy); color:#fff; border-radius:14px; padding:20px 18px; margin:8px 0 16px; }
+  .eyebrow{ font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--gold); margin:0 0 6px; }
+  h1{ font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:34px; letter-spacing:1px; line-height:1.02; margin:0 0 8px; }
+  .hero p{ margin:0; font-size:15px; color:#dce6f2; }
+  .card{ background:#fff; border:1px solid var(--line); border-top:4px solid var(--blue); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .section-title{ font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:1px; color:var(--navy); margin:0 0 10px; }
+  label.f{ display:block; font-size:13px; font-weight:600; margin:10px 0 4px; }
+  .req{ color:var(--red); }
+  input[type=text],input[type=email],select{ width:100%; padding:12px; border:2px solid var(--line); border-radius:8px; font-family:inherit; font-size:16px; background:#fff; }
+  input:focus,select:focus{ outline:none; border-color:var(--blue); }
+  .row{ display:flex; gap:10px; } .row > div{ flex:1; min-width:0; }
+  .choice{ display:flex; gap:8px; flex-wrap:wrap; } .choice label{ flex:1; min-width:30%; display:flex; align-items:center; justify-content:center; gap:6px; padding:12px 8px; border:2px solid var(--line); border-radius:8px; font-weight:600; cursor:pointer; }
+  .choice input{ accent-color:var(--blue); }
+  .note{ font-size:12px; color:var(--gray); margin-top:4px; }
+  .ferr{ font-size:12px; color:var(--red); margin-top:4px; }
+  .squad{ display:flex; gap:8px; margin-bottom:8px; } .squad input{ flex:1; }
+  .squad button{ flex:none; width:46px; border:2px solid var(--line); background:#fff; border-radius:8px; font-size:20px; color:var(--gray); cursor:pointer; }
+  .linkbtn{ background:none; border:none; color:var(--blue); font-weight:700; font-size:14px; padding:6px 0; cursor:pointer; font-family:inherit; }
+  .color{ display:flex; align-items:center; gap:10px; } .color input[type=color]{ width:52px; height:46px; border:2px solid var(--line); border-radius:8px; padding:2px; background:#fff; }
+  .btn{ display:block; width:100%; padding:14px; border:none; border-radius:10px; background:var(--blue); color:#fff; font-family:'Bebas Neue',sans-serif; font-size:21px; letter-spacing:1px; cursor:pointer; }
+  .btn[disabled]{ opacity:.6; cursor:default; }
+  .msg{ font-size:14px; padding:10px 12px; border-radius:8px; margin:10px 0; display:none; background:#fdecea; color:var(--red); }
+  .msg.on{ display:block; }
+  .hidden{ display:none !important; }
+  .done{ text-align:center; }
+  .logo{ display:flex; align-items:center; gap:12px; } .logo img{ width:56px; height:56px; object-fit:contain; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .logo input[type=file]{ font-family:inherit; font-size:14px; max-width:100%; }
+  .foot{ text-align:center; font-size:12px; color:var(--gray); margin-top:18px; } .foot a{ color:var(--gray); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <p class="eyebrow">CourtSense for clubs</p>
+    <h1>Start your club on CourtSense</h1>
+    <p>Free for 2027. Players never pay.</p>
+  </div>
+
+  <!-- ══ THE FORM ══ -->
+  <form id="cs-form" novalidate onsubmit="return false;">
+    <div class="card">
+      <div class="section-title">01 &middot; Your club</div>
+      <label class="f" for="clubName">Club name <span class="req">*</span></label>
+      <input type="text" id="clubName" maxlength="120" autocomplete="organization" placeholder="Sandpiper Beach Volleyball Club">
+      <div class="ferr" id="err-clubName"></div>
+      <label class="f">Sport <span class="req">*</span></label>
+      <div class="choice">
+        <label><input type="radio" name="sport" value="beach"> Beach</label>
+        <label><input type="radio" name="sport" value="grass"> Grass</label>
+        <label><input type="radio" name="sport" value="indoor"> Indoor</label>
+      </div>
+      <div class="ferr" id="err-sport"></div>
+      <label class="f">Level <span class="req">*</span></label>
+      <div class="choice">
+        <label><input type="radio" name="level" value="college"> College club</label>
+        <label><input type="radio" name="level" value="adult"> Adult club</label>
+      </div>
+      <div class="ferr" id="err-level"></div>
+      <div class="row">
+        <div><label class="f" for="city">City</label><input type="text" id="city" maxlength="100" autocomplete="address-level2"></div>
+        <div><label class="f" for="state">State</label><input type="text" id="state" maxlength="60" autocomplete="address-level1" placeholder="FL"></div>
+      </div>
+      <div class="note">Your city shows as the club's home location. A university club can use its campus city.</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">02 &middot; Squads</div>
+      <div class="note" style="margin:0 0 8px;">Name 1 to 4 squads. Members ask to join one, and your execs place them. One squad is fine.</div>
+      <div id="squads"></div>
+      <button type="button" class="linkbtn" id="squad-add" onclick="csAddSquad()">+ Add a squad</button>
+      <div class="ferr" id="err-squads"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">03 &middot; You, the owner</div>
+      <div class="row">
+        <div><label class="f" for="ownerFirstName">First name <span class="req">*</span></label><input type="text" id="ownerFirstName" maxlength="60" autocomplete="given-name"></div>
+        <div><label class="f" for="ownerLastName">Last name <span class="req">*</span></label><input type="text" id="ownerLastName" maxlength="60" autocomplete="family-name"></div>
+      </div>
+      <div class="ferr" id="err-ownerName"></div>
+      <label class="f" for="ownerEmail">Email <span class="req">*</span></label>
+      <input type="email" id="ownerEmail" maxlength="200" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+      <div class="note">Your club login and its welcome email go here.</div>
+      <div class="ferr" id="err-ownerEmail"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">04 &middot; Time and color</div>
+      <label class="f" for="timeZone">Time zone</label>
+      <select id="timeZone"><option value="America/New_York">Eastern</option><option value="America/Chicago">Central</option></select>
+      <label class="f" for="color1">Club color</label>
+      <div class="color"><input type="color" id="color1" value="#0081AB"><span class="note" style="margin:0;">Used for your app's accent. You can change it later.</span></div>
+      <label class="f" for="logo">Club logo (optional)</label>
+      <div class="logo"><img id="logo-preview" class="hidden" alt="Logo preview"><input type="file" id="logo" accept="image/png" onchange="csPickLogo(this)"></div>
+      <div class="note">PNG only, under about 500 KB. You can add or change it later.</div>
+      <div class="ferr" id="err-logo"></div>
+      <button type="button" class="linkbtn hidden" id="logo-clear" onclick="csClearLogo()">Remove logo</button>
+      <div class="msg" id="cs-err"></div>
+      <button type="button" class="btn" id="cs-go" style="margin-top:14px;" onclick="csSubmit()">Start my club</button>
+    </div>
+  </form>
+
+  <!-- ══ DONE ══ -->
+  <div class="card done hidden" id="cs-done">
+    <div class="section-title">Request received</div>
+    <p id="done-text">We got your CourtSense club request. You'll get an email as soon as it's approved, usually within a day.</p>
+  </div>
+
+  <div class="foot">CourtSense &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/coach/">High school team? Start here</a></div>
+</div>
+
+<script>
+/* SP:BEGIN pure helpers (no DOM, no network), read by the worker's club-start-page-check */
+var SP = {
+  URL: 'https://courtsense-email-worker.markmcnees-479.workers.dev/onboard/submit',
+  SPORTS: ['beach', 'grass', 'indoor'],
+  LEVELS: ['college', 'adult'],
+  ZONES: ['America/New_York', 'America/Chicago'],
+  SQUADS_MAX: 4,
+  SQUAD_MAX_LEN: 30,
+  // The worker keeps a logo only as a PNG data URL under 700000 characters (validLogoDataUrl).
+  LOGO_MAX: 699999,
+  LOGO_PREFIX: 'data:image/png;base64,',
+  // '' when the picked file can be sent as the club logo, or what to tell the owner.
+  logoError: function(type, dataUrl){
+    if(type !== 'image/png' || String(dataUrl || '').indexOf(SP.LOGO_PREFIX) !== 0) return 'The logo has to be a PNG file.';
+    if(String(dataUrl).length > SP.LOGO_MAX) return 'That logo is too large. Use a PNG under about 500 KB.';
+    return '';
+  },
+  emailOk: function(v){ var p = String(v || '').trim().split('@'); var d = p[1] || ''; return p.length === 2 && !!p[0] && d.indexOf('.') > 0 && d.charAt(d.length - 1) !== '.'; },
+  // The squad names as the worker cleans them: trimmed, no repeats, 30 characters at most.
+  squads: function(list){
+    var out = [], seen = {};
+    (list || []).forEach(function(x){ var s = String(x || '').replace(/\s+/g, ' ').trim().slice(0, SP.SQUAD_MAX_LEN).trim(); if(s && !seen[s.toLowerCase()]){ seen[s.toLowerCase()] = 1; out.push(s); } });
+    return out;
+  },
+  // Field errors by key; an empty object means ready.
+  validate: function(f){
+    var e = {};
+    if(!String(f.clubName || '').trim()) e.clubName = 'Enter your club name.';
+    if(SP.SPORTS.indexOf(f.sport) < 0) e.sport = 'Pick beach, grass or indoor.';
+    if(SP.LEVELS.indexOf(f.level) < 0) e.level = 'Pick college club or adult club.';
+    var sq = SP.squads(f.squads);
+    if(sq.length < 1 || sq.length > SP.SQUADS_MAX) e.squads = 'Name 1 to 4 squads.';
+    if(!String(f.ownerFirstName || '').trim() || !String(f.ownerLastName || '').trim()) e.ownerName = 'Enter your first and last name.';
+    if(!SP.emailOk(f.ownerEmail)) e.ownerEmail = 'Enter a valid email.';
+    return e;
+  },
+  // Exactly the fields the worker's club branch takes (onboard.ts handleClubSubmit).
+  payload: function(f, src){
+    var p = {
+      orgType: 'club',
+      clubName: String(f.clubName || '').trim(),
+      sport: f.sport, level: f.level,
+      squads: SP.squads(f.squads),
+      ownerFirstName: String(f.ownerFirstName || '').trim(),
+      ownerLastName: String(f.ownerLastName || '').trim(),
+      ownerEmail: String(f.ownerEmail || '').trim().toLowerCase(),
+      timeZone: SP.ZONES.indexOf(f.timeZone) >= 0 ? f.timeZone : 'America/New_York',
+      city: String(f.city || '').trim(),
+      state: String(f.state || '').trim(),
+      color1: /^#[0-9a-fA-F]{6}$/.test(String(f.color1 || '')) ? f.color1 : '',
+      logoIncluded: !!f.logoDataUrl,
+      submittedAt: new Date().toISOString(),
+    };
+    if(f.logoDataUrl){ p.logoDataUrl = f.logoDataUrl; p.logoFilename = String(f.logoFilename || 'logo.png').slice(0, 200); }
+    return Object.assign(p, src || {});
+  },
+  message: function(code, status){
+    var M = {
+      bad_request: 'Check your club name, your name and your email, then try again.',
+      bad_sport: 'Pick beach, grass or indoor.',
+      bad_level: 'Pick college club or adult club.',
+      bad_squads: 'Name 1 to 4 squads.',
+      bad_time_zone: 'Pick Eastern or Central.',
+      rate_limited: 'It looks like this club was just sent. If you did not get a confirmation email, wait a few minutes and try once more.',
+      server_error: 'Something went wrong on our end. Try again in a minute.',
+      offline: 'We could not reach CourtSense. Check your connection and try again.',
+    };
+    if(M[code]) return M[code];
+    if(status === 429) return M.rate_limited;
+    return 'We could not send your club just now. Try again in a minute.';
+  },
+};
+/* SP:END */
+
+// ── The page ── (posts to the worker only; no Firebase at all)
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]; }); }
+function radio(name){ var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
+function squadInputs(){ return Array.prototype.slice.call(document.querySelectorAll('#squads input')); }
+function csPaintSquads(names){
+  $('squads').innerHTML = names.map(function(n, i){
+    return '<div class="squad"><input type="text" maxlength="30" value="' + esc(n) + '" placeholder="Squad name" aria-label="Squad ' + (i + 1) + '">'
+      + (names.length > 1 ? '<button type="button" aria-label="Remove squad" onclick="csDropSquad(' + i + ')">&times;</button>' : '') + '</div>';
+  }).join('');
+  $('squad-add').classList.toggle('hidden', names.length >= SP.SQUADS_MAX);
+}
+function csNames(){ return squadInputs().map(function(x){ return x.value; }); }
+function csAddSquad(){ var n = csNames(); if(n.length < SP.SQUADS_MAX){ n.push(''); csPaintSquads(n); } }
+function csDropSquad(i){ var n = csNames(); n.splice(i, 1); csPaintSquads(n.length ? n : ['Club']); }
+function form(){
+  return { clubName: $('clubName').value, sport: radio('sport'), level: radio('level'), city: $('city').value, state: $('state').value,
+    squads: csNames(), ownerFirstName: $('ownerFirstName').value, ownerLastName: $('ownerLastName').value, ownerEmail: $('ownerEmail').value,
+    timeZone: $('timeZone').value, color1: $('color1').value, logoDataUrl: LOGO.data, logoFilename: LOGO.name };
+}
+function say(t){ var e = $('cs-err'); e.textContent = t || ''; e.classList.toggle('on', !!t); }
+async function csSubmit(){
+  say('');
+  var f = form(), errs = SP.validate(f);
+  ['clubName', 'sport', 'level', 'squads', 'ownerName', 'ownerEmail'].forEach(function(k){ var el = $('err-' + k); if(el) el.textContent = errs[k] || ''; });
+  if(Object.keys(errs).length){ say('Check the fields marked in red.'); return; }
+  var src = (window.csSignupSource && window.csSignupSource.get()) || {};
+  var btn = $('cs-go'); btn.disabled = true; btn.textContent = 'Sending...';
+  try {
+    var r, j = null;
+    try { r = await fetch(SP.URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(SP.payload(f, src)) }); }
+    catch(e){ say(SP.message('offline')); return; }
+    try { j = await r.json(); } catch(e){ j = null; }
+    if(j && j.ok === true){ $('cs-form').classList.add('hidden'); $('cs-done').classList.remove('hidden'); window.scrollTo(0, 0); return; }
+    say(SP.message(j && j.code, r.status));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Start my club';
+  }
+}
+// The picked logo: held only once it passes SP.logoError, so a bad pick never rides along.
+var LOGO = { data: '', name: '' };
+function csShowLogo(){
+  var img = $('logo-preview');
+  if(LOGO.data){ img.src = LOGO.data; img.classList.remove('hidden'); } else { img.removeAttribute('src'); img.classList.add('hidden'); }
+  $('logo-clear').classList.toggle('hidden', !LOGO.data);
+}
+function csClearLogo(){ LOGO = { data: '', name: '' }; $('logo').value = ''; $('err-logo').textContent = ''; csShowLogo(); }
+function csPickLogo(input){
+  var file = input.files && input.files[0];
+  LOGO = { data: '', name: '' }; $('err-logo').textContent = ''; csShowLogo();
+  if(!file) return;
+  if(file.type !== 'image/png'){ $('err-logo').textContent = SP.logoError(file.type, ''); input.value = ''; return; }
+  if(file.size > SP.LOGO_MAX){ $('err-logo').textContent = SP.logoError('image/png', SP.LOGO_PREFIX + new Array(SP.LOGO_MAX + 1).join('A')); input.value = ''; return; }
+  var rd = new FileReader();
+  rd.onload = function(){
+    var e = SP.logoError(file.type, rd.result);
+    if(e){ $('err-logo').textContent = e; input.value = ''; return; }
+    LOGO = { data: rd.result, name: file.name }; csShowLogo();
+  };
+  rd.onerror = function(){ $('err-logo').textContent = 'We could not read that file. Try another PNG.'; };
+  rd.readAsDataURL(file);
+}
+csPaintSquads(['Club']);
+</script>
+</body>
+</html>

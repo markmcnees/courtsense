@@ -576,7 +576,112 @@ window.csColorKit=(function(){
     '</div>';
   }
 
+  // ── Club submissions (orgType 'club', from /club/start/) ──
+  // Their own card: a CLUB badge, the club's details, an emoji pick, and one-click Approve with
+  // the suggested slug (Edit slug opens the same finish panel a school uses). Approve goes
+  // through generateConfig, the same /onboard/provision call; a refusal opens the panel with
+  // the slug field ready to change.
+  var CLUB_EMOJIS=['\uD83C\uDFD0','\uD83C\uDF0A','\u2600\uFE0F','\uD83C\uDF34','\uD83C\uDFC6','\u2B50'];
+  var SPORT_LABELS={beach:'Beach',grass:'Grass',indoor:'Indoor'};
+  var LEVEL_LABELS={college:'College club',adult:'Adult club'};
+  var TZ_LABELS={'America/New_York':'Eastern','America/Chicago':'Central'};
+  // A club's suggested slug is its FULL name: lowercase letters and digits, words joined by
+  // hyphens, 40 characters at most, no hyphen at either end. (School cards keep shortSlug.)
+  function clubSlugGuess(s){
+    var nm=String(s.clubName||s.schoolName||'');
+    return nm.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+/,'').slice(0,40).replace(/-+$/,'')||'club';
+  }
+  // The submitted time in Eastern time, for example "Nov 29, 6:00 AM"; the raw value if unreadable.
+  function clubWhen(iso){
+    var d=new Date(iso||'');
+    if(!iso||isNaN(d.getTime())) return String(iso||'');
+    try{ return d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+    catch(e){ return String(iso); }
+  }
+  function clubCardHtml(s){
+    var name=s.clubName||s.schoolName||'(no name)';
+    var owner=((s.ownerFirstName||s.coachFirstName||'')+' '+(s.ownerLastName||s.coachLastName||'')).trim();
+    var email=s.ownerEmail||s.coachEmail||'';
+    var squads=Array.isArray(s.squads)?s.squads:[];
+    var where=[s.city,s.state].filter(Boolean).join(', ');
+    var colorSw=s.color1?'<div class="swatches"><span class="sw" style="background:'+esc(s.color1)+'"></span></div>':'';
+    var slugGuess=clubSlugGuess(s);
+    var pending=(s.status||'pending')==='pending';
+    var body='<div class="grid">'+
+      fieldRow('App', s.status==='approved'?appLink(s.provisionedSlug):null)+
+      fieldRow('Owner', esc(owner))+
+      fieldRow('Email', mailto(email))+
+      fieldRow('Sport', esc(SPORT_LABELS[s.sport]||s.sport||''))+
+      fieldRow('Level', esc(LEVEL_LABELS[s.level]||s.level||''))+
+      fieldRow('Squads', esc(squads.join(', ')), true)+
+      fieldRow('Location', esc(where))+
+      fieldRow('Time zone', esc(TZ_LABELS[s.timeZone]||s.timeZone||''))+
+      fieldRow('Source', esc(s.signupSource||''))+
+      fieldRow('Colors', colorSw)+
+      fieldRow('Submitted', esc(clubWhen(s.submittedAt)), true)+
+    '</div>';
+    var picker=pending?('<div class="club-emoji-pick" style="margin:10px 0 4px;"><div class="k" style="font-size:12px;color:var(--slate);margin-bottom:4px;">Club emoji</div>'+
+      CLUB_EMOJIS.map(function(e,i){ return '<button type="button" class="emoji-pick'+(i===0?' on':'')+'" data-e="'+esc(e)+'" style="font-size:22px;padding:4px 8px;margin:0 4px 4px 0;border:2px solid '+(i===0?'var(--teal)':'#dfe5ec')+';border-radius:8px;background:#fff;cursor:pointer;">'+e+'</button>'; }).join('')+
+      '</div>'):'';
+    var finishPanel='<div class="finish">'+
+      '<h4>Finish setup for this club</h4>'+
+      '<p class="fnote">Confirm the slug, then create the club. The owner gets a welcome email with their sign-in link and the club join link. The slug is permanent once the club saves data.</p>'+
+      '<div class="frow">'+
+        '<div class="ff" data-f="slug"><label>URL slug</label><input class="f-slug" value="'+esc(slugGuess)+'"><div class="ferr">Enter a slug (lowercase, dashes ok).</div></div>'+
+        '<div class="ff" data-f="emoji"><label>Club emoji</label><input class="f-emoji" maxlength="4" value="\uD83C\uDFD0"></div>'+
+      '</div>'+
+      '<button class="genbtn">Create the club</button>'+
+      '<div class="gen-out"></div>'+
+    '</div>';
+    var actions;
+    if(pending){
+      actions='<button class="expand">Details</button><div class="spacer"></div>'+
+        '<label class="email-coach"><input type="checkbox" class="f-email-coach"> Email the owner</label>'+
+        '<button class="btn reject">Reject</button>'+
+        '<button type="button" class="club-edit-slug" style="background:none;border:none;color:var(--teal);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Edit slug</button>'+
+        '<button class="btn club-approve" style="background:var(--teal);color:var(--white);">Approve as '+esc(slugGuess)+'</button>';
+    }else{
+      actions='<button class="expand">Details</button><div class="spacer"></div>'+
+        '<span class="reviewed-note">'+esc(s.status)+(s.reviewedAt?' &middot; '+esc(s.reviewedAt.slice(0,10)):'')+'</span>';
+    }
+    return '<div class="card club-card" data-id="'+esc(s.id)+'">'+
+      '<div class="card-top">'+
+        '<div class="card-emoji">\uD83C\uDFD0</div>'+
+        '<div class="card-head">'+
+          '<div class="card-school">'+esc(name)+'</div>'+
+          '<div class="card-coach">'+esc(owner)+'</div>'+
+          '<div class="card-sub">'+esc([SPORT_LABELS[s.sport]||s.sport, LEVEL_LABELS[s.level]||s.level].filter(Boolean).join(' \u00b7 '))+'</div>'+
+        '</div>'+
+        '<span class="badge club-badge" style="background:var(--navy);color:var(--white);margin-right:6px;">CLUB</span>'+
+        '<span class="badge '+esc(s.status||'pending')+'">'+esc(s.status||'pending')+'</span>'+
+      '</div>'+
+      '<div class="card-body">'+body+picker+finishPanel+'</div>'+
+      '<div class="card-actions" style="flex-wrap:wrap;row-gap:8px;">'+actions+'</div>'+
+    '</div>';
+  }
+  // One-click Approve and Edit slug for a club card.
+  function wireClubCard(card, sub, id){
+    var slugIn=card.querySelector('.f-slug');
+    var openPanel=function(){ card.classList.add('open'); card.classList.add('finishing'); if(slugIn){ slugIn.focus(); if(slugIn.select) slugIn.select(); } };
+    card.querySelectorAll('.emoji-pick').forEach(function(b){
+      b.addEventListener('click',function(){
+        card.querySelectorAll('.emoji-pick').forEach(function(x){ x.classList.remove('on'); x.style.borderColor='#dfe5ec'; });
+        b.classList.add('on'); b.style.borderColor='var(--teal)';
+        var em=card.querySelector('.f-emoji'); if(em) em.value=b.getAttribute('data-e');
+      });
+    });
+    var edit=card.querySelector('.club-edit-slug');
+    if(edit) edit.addEventListener('click',openPanel);
+    var ca=card.querySelector('.btn.club-approve');
+    if(ca) ca.addEventListener('click',function(){
+      // The panel shows the progress and the result, as a school's does.
+      card.classList.add('open'); card.classList.add('finishing');
+      generateConfig(card, sub, id, openPanel);
+    });
+  }
+
   function cardHtml(s){
+    if(s.orgType==='club') return clubCardHtml(s);
     var govLine=[s.govBody,s.state].filter(Boolean).join(', ');
     // Full mailing address on one line: street, city, state zip. Older submissions
     // (from before city/state/zip existed) only have s.address; filter drops the gaps.
@@ -671,6 +776,7 @@ window.csColorKit=(function(){
       for(var i=0;i<SUBS.length;i++){ if(SUBS[i].id===id){ sub=SUBS[i]; break; } }
       var exp=card.querySelector('.expand');
       if(exp) exp.addEventListener('click',function(){ card.classList.toggle('open'); });
+      if(sub&&sub.orgType==='club') wireClubCard(card, sub, id);
       var ap=card.querySelector('.btn.approve');
       var rj=card.querySelector('.btn.reject');
       // Approve opens the finish panel (does not mark approved until config is generated)
@@ -1099,7 +1205,7 @@ window.csColorKit=(function(){
     });
   }
 
-  function generateConfig(card, sub, id){
+  function generateConfig(card, sub, id, onFail){
     if(!sub) return;
     var slugFF=card.querySelector('.ff[data-f="slug"]');
     var slug=(card.querySelector('.f-slug').value||'').trim();
@@ -1109,7 +1215,7 @@ window.csColorKit=(function(){
 
     // validate. No PIN here: the coach sets their own through the one-time link.
     slugFF.classList.remove('bad');
-    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)){ slugFF.classList.add('bad'); return; }
+    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)){ slugFF.classList.add('bad'); if(onFail) onFail(); return; }
 
     var key=ensureAdminKey();
     if(!key){ if(out) out.innerHTML='<div class="fnote" style="color:var(--err);">Admin key needed.</div>'; return; }
@@ -1136,6 +1242,7 @@ window.csColorKit=(function(){
       if(!o.res || !o.res.ok){
         if(btn){ btn.disabled=false; btn.textContent=origLabel; }
         if(out) out.innerHTML='<div class="fnote" style="color:var(--err);">'+esc((o.res&&o.res.error)||('Provisioning failed (HTTP '+o.status+').'))+'</div>';
+        if(onFail) onFail();
         return;
       }
       // Success. Provisioning already marked the submission approved server-side; mirror it
@@ -1168,6 +1275,7 @@ window.csColorKit=(function(){
     }).catch(function(){
       if(btn){ btn.disabled=false; btn.textContent=origLabel; }
       if(out) out.innerHTML='<div class="fnote" style="color:var(--err);">Could not reach the worker. Try again.</div>';
+      if(onFail) onFail();
     });
   }
 
