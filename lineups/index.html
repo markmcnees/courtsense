@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Dual Lineups | CourtSense</title>
+<meta name="description" content="High school beach volleyball dual lineups on CourtSense, shown once both coaches have posted or the dual has started.">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#082A4F;--blue:#0081AB;--gold:#F2B22E;--teal:#217F7F;--red:#B3261E;
+  --paper:#FBF7F0;--ink:#13243A;--slate:#5C6B7A;--line:#E6DDCC;--white:#ffffff;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Barlow',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;}
+.hdr{background:var(--navy);padding:12px 16px;}
+.hdr a{display:inline-flex;align-items:center;gap:10px;text-decoration:none;}
+.hdr img{height:32px;width:32px;display:block;}
+.hdr span{color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2.5px;line-height:1;}
+main{max-width:720px;margin:0 auto;padding:22px 16px 48px;}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+h1{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1.2px;line-height:1.1;color:var(--navy);margin-bottom:6px;overflow-wrap:anywhere;}
+h2{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.1px;line-height:1.15;color:var(--navy);margin-bottom:4px;overflow-wrap:anywhere;}
+.kicker{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px;color:var(--teal);}
+.sub{color:var(--slate);font-size:15px;}
+label{display:block;font-size:13px;font-weight:600;color:var(--slate);margin:10px 0 4px;}
+input[type=text],input[type=date]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #CFC6B4;border-radius:10px;background:#fff;color:var(--ink);min-height:44px;}
+input:focus{outline:2px solid var(--blue);outline-offset:1px;}
+.row{display:flex;gap:10px;}
+.row>div{flex:1;min-width:0;}
+.btn{display:block;width:100%;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px;padding:12px;border:none;border-radius:12px;background:var(--navy);color:#fff;cursor:pointer;margin-top:14px;min-height:48px;text-align:center;text-decoration:none;}
+.clear{display:inline-block;margin-top:10px;font-size:15px;}
+a{color:var(--blue);font-weight:600;}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;margin-top:10px;}
+th{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:15px;letter-spacing:1px;color:var(--slate);text-align:left;padding:4px 6px;overflow-wrap:anywhere;}
+td{padding:8px 6px;border-top:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top;}
+td.n,th.n{width:52px;}
+td.n{font-family:'Bebas Neue',sans-serif;font-size:17px;color:var(--blue);}
+td.none{color:var(--slate);font-style:italic;}
+.pair span{display:block;}
+.posted{font-size:14px;color:var(--slate);margin-top:8px;}
+.posted b{color:var(--ink);font-weight:600;}
+.more{display:inline-block;margin-top:10px;font-size:15px;}
+.vs{color:var(--slate);font-family:'Barlow',sans-serif;font-size:16px;letter-spacing:0;margin:0 6px;}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#EEF6F9;color:var(--blue);margin-left:6px;vertical-align:middle;}
+.msg{font-size:15px;color:var(--slate);}
+.hidden{display:none;}
+.cta{text-align:center;font-size:16px;padding:18px 16px 6px;}
+.cta a{text-decoration:none;}
+footer{text-align:center;font-size:14px;color:var(--slate);padding:16px 16px 32px;border-top:1px solid var(--line);margin-top:12px;}
+footer a{margin:0 6px;text-decoration:none;}
+@media (max-width:480px){.row{flex-direction:column;gap:0;}h1{font-size:30px;}}
+</style>
+</head>
+<body>
+
+<div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a></div>
+
+<main>
+  <section class="card">
+    <div class="kicker">High school beach dual lineups</div>
+    <h1 id="title">Dual Lineups</h1>
+    <p class="sub">Lineups show here once both coaches have posted, or once the dual starts. Players are listed by first name and last initial.</p>
+  </section>
+
+  <section class="card">
+    <form id="search" method="get" action="/lineups/" role="search">
+      <label for="q-school">School</label>
+      <input type="text" id="q-school" name="school" list="school-list" autocomplete="off" maxlength="80" placeholder="Start typing a school">
+      <datalist id="school-list"></datalist>
+      <label for="q-opponent">Opponent</label>
+      <input type="text" id="q-opponent" name="opponent" list="school-list" autocomplete="off" maxlength="80" placeholder="Any opponent">
+      <div class="row">
+        <div><label for="q-from">From</label><input type="date" id="q-from" name="from"></div>
+        <div><label for="q-to">To</label><input type="date" id="q-to" name="to"></div>
+      </div>
+      <button type="submit" class="btn">Search Lineups</button>
+    </form>
+    <a class="clear hidden" id="clear" href="/lineups/">Clear search</a>
+  </section>
+
+  <div id="loading" class="card"><p class="msg">Loading lineups...</p></div>
+  <div id="error" class="card hidden"><h2 id="error-title">We couldn't load lineups</h2><p class="msg" id="error-text">Please try again in a few minutes.</p></div>
+  <div id="empty" class="card hidden"><p class="msg" id="empty-text">No revealed lineups match that search yet.</p></div>
+  <div id="results"></div>
+  <p class="msg hidden" id="truncated">Showing the first results. Narrow the search to see more.</p>
+</main>
+
+<p class="cta"><a id="cta" href="https://courtsense.app/teams/?src=lineups">Run your whole season on CourtSense, free for 2027</a></p>
+
+<footer>
+  <p id="contact-line">Coaches: to ask about a lineup on this page, email <a href="mailto:mark@courtsense.app">mark@courtsense.app</a>.</p>
+  CourtSense, LLC
+  <br><a href="/">Home</a><a href="/privacy/">Privacy</a>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
+  var RECENT=25;
+  var DATE_RE=/^\d{4}-\d{2}-\d{2}$/, ID_RE=/^g?\d{8}_[a-z0-9_]{1,150}$/;
+  var $=function(id){ return document.getElementById(id); };
+  function show(id){ $(id).classList.remove('hidden'); }
+  function hide(id){ $(id).classList.add('hidden'); }
+  // Every value from the worker goes in as text, never as markup.
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=String(text); return e; }
+  function clip(v){ return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,80); }
+
+  // The search from the address bar: school, opponent, from, to, dual. Anything malformed is dropped.
+  function readQuery(search){
+    var p=new URLSearchParams(search||'');
+    var q={ school:clip(p.get('school')), opponent:clip(p.get('opponent')), from:clip(p.get('from')), to:clip(p.get('to')), dual:clip(p.get('dual')) };
+    if(!DATE_RE.test(q.from))q.from='';
+    if(!DATE_RE.test(q.to))q.to='';
+    if(!ID_RE.test(q.dual))q.dual='';
+    return q;
+  }
+  function queryString(q){
+    var p=new URLSearchParams();
+    ['school','opponent','from','to','dual'].forEach(function(k){ if(q[k])p.set(k,q[k]); });
+    var s=p.toString();
+    return s?'?'+s:'';
+  }
+  function viewOf(q){ return q.dual?'dual':(q.school&&!q.opponent&&!q.from&&!q.to)?'season':(q.school||q.opponent||q.from||q.to)?'search':'recent'; }
+  // "2 days", "3 hours 20 minutes", "45 minutes" before the start.
+  function minutesLabel(m){
+    if(typeof m!=='number'||!isFinite(m))return '';
+    if(m<0)return 'after the start';
+    var d=Math.floor(m/1440), h=Math.floor((m%1440)/60), mi=m%60, parts=[];
+    if(d)parts.push(d+(d===1?' day':' days'));
+    if(h&&d<2)parts.push(h+(h===1?' hour':' hours'));
+    if(!d&&mi)parts.push(mi+(mi===1?' minute':' minutes'));
+    if(!parts.length)return 'at the start';
+    return parts.join(' ')+' before the start';
+  }
+  function link(text, q){ var a=el('a',null,text); a.href='/lineups/'+queryString(q); return a; }
+
+  function courtTable(d){
+    var t=el('table'), head=el('tr');
+    head.appendChild(el('th','n','Court'));
+    d.sides.forEach(function(s){ head.appendChild(el('th',null,s.name)); });
+    t.appendChild(head);
+    var nums={};
+    d.sides.forEach(function(s){ (s.courts||[]).forEach(function(c){ nums[c.court]=1; }); });
+    Object.keys(nums).map(Number).sort(function(a,b){ return a-b; }).forEach(function(n){
+      var tr=el('tr');
+      tr.appendChild(el('td','n',String(n)));
+      d.sides.forEach(function(s){
+        var c=null; (s.courts||[]).forEach(function(x){ if(x.court===n)c=x; });
+        if(!s.posted){ tr.appendChild(el('td','none','Not posted')); return; }
+        var td=el('td','pair');
+        if(c){ [c.p1,c.p2].filter(Boolean).forEach(function(nm){ td.appendChild(el('span',null,nm)); }); }
+        if(!td.childNodes.length){ td.className='none'; td.textContent='Open'; }
+        tr.appendChild(td);
+      });
+      t.appendChild(tr);
+    });
+    if(!Object.keys(nums).length){ var tr=el('tr'), td=el('td','none','No courts posted.'); td.setAttribute('colspan','3'); tr.appendChild(td); t.appendChild(tr); }
+    return t;
+  }
+  function dualCard(d, detail){
+    var card=el('section','card dual');
+    card.appendChild(el('div','kicker',d.dayLabel+(d.time?', '+d.time:'')));
+    var h=el(detail?'h1':'h2');
+    d.sides.forEach(function(s,i){
+      if(i)h.appendChild(el('span','vs','vs'));
+      h.appendChild(detail?link(s.name,{school:s.name}):document.createTextNode(s.name));
+      if(!s.onCourtSense)h.appendChild(el('span','tag','Guest'));
+    });
+    card.appendChild(h);
+    card.appendChild(courtTable(d));
+    if(detail){
+      d.sides.forEach(function(s){
+        var p=el('p','posted');
+        p.appendChild(el('b',null,s.name+': '));
+        p.appendChild(document.createTextNode(!s.posted?'not posted':(s.minutesBeforeStart===null?'posted':'posted '+minutesLabel(s.minutesBeforeStart))));
+        card.appendChild(p);
+      });
+    }else{
+      var more=link('Details',{dual:d.id}); more.className='more'; card.appendChild(more);
+    }
+    return card;
+  }
+
+  function render(q, j){
+    var box=$('results'); box.textContent='';
+    var dl=$('school-list'); dl.textContent='';
+    (j.schools||[]).forEach(function(n){ var o=el('option'); o.value=n; dl.appendChild(o); });
+    var duals=Array.isArray(j.duals)?j.duals:[], view=viewOf(q);
+    if(view==='recent')duals=duals.slice(-RECENT).reverse();
+    if(view==='dual')$('title').textContent=duals.length?duals[0].sides.map(function(s){ return s.name; }).join(' vs '):'Dual Lineups';
+    else if(view==='season')$('title').textContent=q.school+' Lineups';
+    else if(view==='search')$('title').textContent='Lineup Search';
+    else $('title').textContent='Recent Lineups';
+    if(!duals.length){ $('empty-text').textContent=view==='dual'?"That dual's lineups aren't revealed yet.":'No revealed lineups match that search yet.'; show('empty'); }
+    duals.forEach(function(d){ box.appendChild(dualCard(d, view==='dual')); });
+    if(j.truncated)show('truncated');
+  }
+  function load(q){
+    ['error','empty','truncated'].forEach(hide); show('loading');
+    $('q-school').value=q.school; $('q-opponent').value=q.opponent; $('q-from').value=q.from; $('q-to').value=q.to;
+    if(viewOf(q)!=='recent')show('clear');
+    var api=queryString({ school:q.school, opponent:q.opponent, from:q.from, to:q.to, dual:q.dual });
+    return fetch(WORKER+'/lineups/public'+api,{ method:'GET' }).then(function(r){
+      return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, j:j }; });
+    }).then(function(res){
+      hide('loading');
+      if(res.status===200&&res.j&&res.j.ok===true){ render(q,res.j); return; }
+      $('error-title').textContent=res.status===429?"We're busy right now":"We couldn't load lineups";
+      $('error-text').textContent=res.status===400?'Check the dates and try again.':'Please try again in a few minutes.';
+      show('error');
+    },function(){ hide('loading'); show('error'); });
+  }
+  window.__lineupsPage={ readQuery:readQuery, queryString:queryString, minutesLabel:minutesLabel, viewOf:viewOf };
+  window.__lineupsReady=load(readQuery(location.search));
+})();
+</script>
+</body>
+</html>
