@@ -250,7 +250,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.245';
+const APP_VERSION='1.1.246';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2870,12 +2870,15 @@ const LINEUP_ERR={
   no_start_time:'Add a start time to this game first.',
   opponent_claimed:'Their coach is on the lineup exchange. We email them when you post.',
   no_suggestion:"There's no coach email on file for that school. Enter one.",
-  on_courtsense:"That opponent is on CourtSense, so their coach posts in the app."
+  on_courtsense:"That opponent is on CourtSense, so their coach posts in the app.",
+  too_long:'Keep the reason to 280 characters.',
+  reason_locked:'The time to add a reason has passed.',
+  not_flagged:'Nothing in this lineup is marked For review.'
 };
 // The dual the panel is on, for every lineup route.
 function lineupDual(extra){ return Object.assign({opponent:_lineup.opp,date:_lineup.date,guest:true},extra||{}); }
 // True while the coach is typing the invite email, so a poll does not wipe what they typed.
-function lineupTyping(){ const a=document.activeElement; return !!(a&&a.id==='lineup-invite-email'); }
+function lineupTyping(){ const a=document.activeElement; return !!(a&&(a.id==='lineup-invite-email'||a.id==='lineup-reason-text')); }
 function lineupEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function lineupErrMsg(code){ return Object.prototype.hasOwnProperty.call(LINEUP_ERR,code)?LINEUP_ERR[code]:"Couldn't save right now. Try again."; }
 function lineupMaps(opp){ return !!(opp&&Object.prototype.hasOwnProperty.call(SCHOOL_KEY_MAP,opp)); }
@@ -3009,6 +3012,7 @@ function lineupRender(){
     h+=`<div style="font-size:13px;color:var(--gray);">${_lineup.err?"Couldn't load lineups right now.":'Checking lineups...'}</div>`;
   }else if(st.revealed){
     h+=`<div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:8px;">Revealed. Lineups are locked.</div>`+lineupTable(st);
+    if(st.movement)h+=lineupReviewHtml(st.movement);
   }else{
     if(mine&&mine.released){
       h+=`<div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:8px;">Posted. Waiting for ${O}.</div>`;
@@ -3031,6 +3035,40 @@ function lineupRender(){
   el.innerHTML=h;
   renderDualSheet();
   if(st)lineupFormsSync(st);
+}
+// For review (worker src/movement.ts): this side's players who moved two or more lines from
+// their last posted line. Never a ruling. The coach may add one reason (no health or medical
+// detail) for the public lineup record until the lock. Everything shown is escaped.
+function lineupReviewHtml(m){
+  const chip='<span style="display:inline-block;background:#F2B22E;color:#13243A;font-weight:700;font-size:12px;border-radius:999px;padding:1px 8px;margin-right:6px;">For review</span>';
+  let h=`<div id="lineup-review" style="margin-top:12px;padding:10px;background:#FFF8E6;border:1px solid #F2D58A;border-radius:8px;">`;
+  (m.flags||[]).forEach(f=>{ h+=`<div style="font-size:13px;margin:4px 0;word-break:break-word;">${chip}${lineupEsc('Pair '+f.toCourt+': '+(f.name||'A player')+', last posted on Pair '+f.fromCourt)}</div>`; });
+  h+=`<div style="font-size:12px;color:var(--gray);margin:6px 0;">${lineupEsc(m.note||'')}</div>`;
+  if(m.locked){
+    if(m.reason)h+=`<div style="font-size:13px;margin-top:6px;word-break:break-word;"><b>Your reason:</b> ${lineupEsc(m.reason)}</div>`;
+    h+=`<div style="font-size:12px;color:var(--gray);margin-top:6px;">The time to add a reason has passed.</div>`;
+    return h+'</div>';
+  }
+  const draft=_lineup.reasonDraft==null?(m.reason||''):_lineup.reasonDraft;
+  h+=`<label for="lineup-reason-text" style="display:block;font-size:13px;font-weight:600;margin-top:8px;">Your reason for the public lineup record (optional)</label>`;
+  h+=`<div id="lineup-reason-health" style="font-size:12px;color:var(--charcoal);margin:2px 0 6px;">Please do not include health or medical details.</div>`;
+  h+=`<textarea id="lineup-reason-text" class="form-input" maxlength="280" oninput="_lineup.reasonDraft=this.value" style="width:100%;min-height:72px;font-size:16px;padding:8px;">${lineupEsc(draft)}</textarea>`;
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">${lineupBtn('lineupReasonSave()','Save Reason','var(--blue)')}</div>`;
+  h+=`<div style="font-size:12px;color:var(--gray);margin-top:6px;">${lineupEsc('You can add or change the reason until '+m.lockLabel+'.')}</div>`;
+  return h+'</div>';
+}
+async function lineupReasonSave(){
+  if(_lineup.busy||!_lineup.aid)return;
+  const inp=document.getElementById('lineup-reason-text');
+  const text=String(inp?inp.value:(_lineup.reasonDraft||'')).slice(0,280);
+  _lineup.busy=true; _lineup.msg=''; lineupRender();
+  const aid=_lineup.aid;
+  const j=await lineupCall('/lineup/reason',lineupDual({text}));
+  _lineup.busy=false;
+  if(_lineup.aid!==aid)return;
+  if(j.ok){ if(_lineup.state)_lineup.state.movement=j.movement||null; _lineup.reasonDraft=null; toast('Reason saved ✓'); lineupRender(); return; }
+  _lineup.msg=lineupErrMsg(j.code);
+  lineupRender();
 }
 // The poster's own on-time line, from the worker's postedMinutesBeforeStart and late. Never
 // anything about the other side.
