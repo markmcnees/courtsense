@@ -47,6 +47,13 @@ td.none{color:var(--slate);font-style:italic;}
 .posted{font-size:14px;color:var(--slate);margin-top:8px;}
 .posted b{color:var(--ink);font-weight:600;}
 .more{display:inline-block;margin-top:10px;font-size:15px;}
+.review{margin-top:12px;padding:10px 12px;background:#FFF8E6;border:1px solid #F2D58A;border-radius:10px;font-size:15px;}
+.review .side{font-weight:600;margin:6px 0 2px;}
+.review .side:first-child{margin-top:0;}
+.review .flag{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:4px 0;}
+.chip{display:inline-block;background:#F2B22E;color:var(--ink);font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;white-space:nowrap;}
+.review .reason{margin:4px 0 0;}
+.review .note{font-size:13px;color:var(--slate);margin-top:8px;}
 .vs{color:var(--slate);font-family:'Barlow',sans-serif;font-size:16px;letter-spacing:0;margin:0 6px;}
 .msg{font-size:15px;color:var(--slate);}
 .hidden{display:none;}
@@ -107,6 +114,8 @@ footer a{margin:0 6px;text-decoration:none;}
   var DATE_RE=/^\d{4}-\d{2}-\d{2}$/, ID_RE=/^g?\d{8}_[a-z0-9_]{1,150}$/;
   // A side posted through an emailed link by a school with no approved coach: never its pairs.
   var UNVERIFIED='Posted. School not yet verified.';
+  // Movement flags (worker src/movement.ts): For review only, never a ruling.
+  var REVIEW_NOTE="Flagged automatically for a move of two or more lines from the player's last posted line. Courts and districts make any ruling.";
   var $=function(id){ return document.getElementById(id); };
   function show(id){ $(id).classList.remove('hidden'); }
   function hide(id){ $(id).classList.add('hidden'); }
@@ -172,6 +181,24 @@ footer a{margin:0 6px;text-decoration:none;}
     }
     return t;
   }
+  // One line per flag: "Pair 4: Avery D., moved from Pair 1", or "moved 2 or more lines" when
+  // the dual it was compared with is not public.
+  function flagText(f){
+    return 'Pair '+f.toCourt+': '+(f.player||'A player')+', '+(typeof f.fromCourt==='number'?'moved from Pair '+f.fromCourt:'moved 2 or more lines');
+  }
+  // The flagged sides of a dual, each with its reason, and the note once. Null when none.
+  function reviewBlock(d){
+    var sides=d.sides.filter(function(s){ return s.verified!==false&&Array.isArray(s.flags)&&s.flags.length; });
+    if(!sides.length)return null;
+    var box=el('div','review');
+    sides.forEach(function(s){
+      box.appendChild(el('div','side',s.name));
+      s.flags.forEach(function(f){ var row=el('div','flag'); row.appendChild(el('span','chip','For review')); row.appendChild(el('span',null,flagText(f))); box.appendChild(row); });
+      if(s.reason){ var r=el('p','reason'); r.appendChild(el('b',null,"Coach's reason: ")); r.appendChild(document.createTextNode(s.reason)); box.appendChild(r); }
+    });
+    box.appendChild(el('p','note',REVIEW_NOTE));
+    return box;
+  }
   function dualCard(d, detail){
     var card=el('section','card dual');
     card.appendChild(el('div','kicker',d.dayLabel+(d.time?', '+d.time:'')));
@@ -182,6 +209,7 @@ footer a{margin:0 6px;text-decoration:none;}
     });
     card.appendChild(h);
     card.appendChild(courtTable(d));
+    var rv=reviewBlock(d); if(rv)card.appendChild(rv);
     if(detail){
       d.sides.forEach(function(s){
         var p=el('p','posted');

@@ -36,6 +36,10 @@ p+p{margin-top:10px;}
 label{display:block;font-size:13px;font-weight:600;color:var(--slate);margin:10px 0 4px;}
 input[type=text],input[type=email],input[type=date],input[type=time],select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #CFC6B4;border-radius:10px;background:#fff;color:var(--ink);min-height:44px;}
 input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px;}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #CFC6B4;border-radius:10px;background:#fff;color:var(--ink);min-height:88px;resize:vertical;}
+textarea:focus{outline:2px solid var(--blue);outline-offset:1px;}
+.chip{display:inline-block;background:#F2B22E;color:var(--ink);font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;margin-right:8px;white-space:nowrap;}
+.flag{margin:6px 0;}
 .pair{border-top:1px solid var(--line);padding:12px 0 4px;}
 .pair:first-of-type{border-top:none;padding-top:4px;}
 .pair-n{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.2px;color:var(--blue);margin-bottom:6px;}
@@ -147,6 +151,18 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     <h2>Both lineups are unlocked</h2>
     <table id="both-table"></table>
     <div id="forms-both"></div>
+  </section>
+
+  <section id="review-card" class="card hidden">
+    <h2>For review</h2>
+    <div id="review-flags"></div>
+    <p class="note" id="review-note"></p>
+    <label for="review-text">Your reason for the public lineup record (optional, up to 280 characters)</label>
+    <p class="notice" id="review-health">Please do not include health or medical details.</p>
+    <textarea id="review-text" maxlength="280"></textarea>
+    <button type="button" class="btn post" id="review-save">Save reason</button>
+    <p class="msg" id="review-msg"></p>
+    <p class="note" id="review-lock"></p>
   </section>
 
   <section id="pairs-card" class="card hidden">
@@ -271,9 +287,13 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
         opponent_claimed:'Their coach is on the lineup exchange, so we email them when you post.', on_courtsense:'They are on CourtSense, so their coaches post in their app.',
         post_first:'Post your lineup first, then send the link.', no_start_time:'Add a start time first.', dual_over:'That dual is over.', email_failed:"Couldn't send the email. Try again.",
         bad_type:'Attach a photo or a PDF.', too_large:'That file is too large. Keep it under 600 KB.', bad_form:"That file couldn't be read. Try another photo.",
-        rate_limited:"We're busy right now. Try again in a few minutes."
+        rate_limited:"We're busy right now. Try again in a few minutes.",
+        too_long:'Keep the reason to 280 characters.', reason_locked:'The time to add a reason has passed.', not_flagged:'Nothing in this lineup is marked For review.'
       })[code]||"Couldn't save right now. Try again.";
-    }
+    },
+    // Movement flags (worker src/movement.ts): one line per player, never a ruling.
+    flagLine:function(f){ return 'Pair '+f.toCourt+': '+(f.name||'A player')+', last posted on Pair '+f.fromCourt; },
+    reviewLock:function(m){ return !m?'':m.locked?'The time to add a reason has passed.':'You can add or change the reason until '+m.lockLabel+'.'; }
   };
   window.__lineupStartK=K;
 
@@ -340,7 +360,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   }
 
   // ── Screens ─────────────────────────────────────────────────────────────────
-  var CARDS=['loading','signin','claim','home','new-card','dual-card','revealed-card','pairs-card','invite-card','back-btn'];
+  var CARDS=['loading','signin','claim','home','new-card','dual-card','revealed-card','review-card','pairs-card','invite-card','back-btn'];
   function only(ids){ CARDS.forEach(function(c){ $(c).classList.toggle('hidden',ids.indexOf(c)===-1); }); if(ids.indexOf('pairs-card')===-1&&ids.indexOf('invite-card')===-1) needCheck(false); }
   function signedOut(){ token=''; only(['signin']); }
   function start(){
@@ -411,7 +431,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   function render(j,redraw){
     state=j; key=j.key||key;
     var d=j.dual||{};
-    only(j.revealed?['dual-card','revealed-card','back-btn']:['dual-card','pairs-card','invite-card','back-btn']);
+    only(j.revealed?(j.movement?['dual-card','revealed-card','review-card','back-btn']:['dual-card','revealed-card','back-btn']):['dual-card','pairs-card','invite-card','back-btn']);
     needCheck(false);
     $('d-title').textContent=(d.school||'')+' vs '+(d.opponent||'');
     $('d-when').textContent=K.when(d);
@@ -421,11 +441,33 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       var tb=$('both-table'); tb.textContent='';
       var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,'You')); hr.appendChild(el('th',null,d.opponent||'Them')); tb.appendChild(hr);
       K.pairs(j.mine&&j.mine.courts,j.opponent&&j.opponent.courts).forEach(function(p){ var tr=el('tr'); tr.appendChild(el('td',{'class':'n'},'P'+p[0])); tr.appendChild(el('td',null,p[1])); tr.appendChild(el('td',null,p[2])); tb.appendChild(tr); });
+      if(j.movement) drawReview(j.movement,true);
       return;
     }
     if(redraw) drawPairs((j.mine&&j.mine.courts)||[]);
     drawLineupCard();
     drawInvite();
+  }
+  // For review: this side's flagged players, the note, and the one reason (until the lock).
+  function drawReview(m,fill){
+    var box=$('review-flags'); box.textContent='';
+    (m.flags||[]).forEach(function(f){ var row=el('div',{'class':'flag'}); row.appendChild(el('span',{'class':'chip'},'For review')); row.appendChild(el('span',null,K.flagLine(f))); box.appendChild(row); });
+    $('review-note').textContent=m.note||'';
+    if(fill) $('review-text').value=m.reason||'';
+    $('review-text').disabled=!!m.locked; $('review-save').disabled=!!m.locked;
+    $('review-lock').textContent=K.reviewLock(m);
+  }
+  function saveReason(){
+    if(busy||!key) return;
+    busy=true; $('review-save').disabled=true; say('review-msg','','Saving...');
+    post('/lineups/exchange/reason',{ sessionToken:token, key:key, text:$('review-text').value.slice(0,280) }).then(function(res){
+      busy=false; $('review-save').disabled=false;
+      if(res.status===401){ signedOut(); return; }
+      if(res.status!==200||res.j.ok!==true){ say('review-msg','err',K.errText(res.j.code)); return; }
+      if(state) state.movement=res.j.movement;
+      if(res.j.movement) drawReview(res.j.movement,true);
+      say('review-msg','ok','Saved.');
+    });
   }
   function drawPairs(courts){
     var box=$('pairs'); box.textContent='';
@@ -594,6 +636,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   $('new-btn').addEventListener('click',newScreen);
   $('my-school').addEventListener('change',function(){ mySchool=this.value; start(); });
   $('back-btn').addEventListener('click',function(){ setKey(''); start(); });
+  $('review-save').addEventListener('click',saveReason);
   $('post-btn').addEventListener('click',function(){ save(true); });
   $('draft-btn').addEventListener('click',function(){ save(false); });
   $('form-btn').addEventListener('click',function(){ $('form-file').click(); });
