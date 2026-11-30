@@ -241,11 +241,11 @@
 <div class="wrap lx-wrap" id="lx-admin">
   <div class="card lx-card" id="lx-claims-card">
     <div class="card-top"><div class="card-head">
-      <div class="card-school">Pending school claims</div>
-      <div class="card-sub">Open lineup exchange. Coaches asking to claim a directory school whose email did not match the verified coach email on file.</div>
+      <div class="card-school">School claims</div>
+      <div class="card-sub">Open lineup exchange. Pending: coaches asking to claim a directory school whose email did not match the verified coach email on file. Approved: Revoke takes the school away from that coach; the lineups they posted stay stored but show as not verified on the public record.</div>
     </div></div>
     <div class="lx-body">
-      <div class="lx-row"><button type="button" class="btn lx-btn" id="lx-claims-load">Load claims</button></div>
+      <div class="lx-row"><button type="button" class="btn lx-btn" id="lx-claims-load">Load claims</button> <button type="button" class="btn lx-btn" id="lx-approved-load">Load approved</button></div>
       <div class="lx-msg" id="lx-claims-msg"></div>
       <div id="lx-claims-list"></div>
     </div>
@@ -1377,6 +1377,36 @@ window.csColorKit=(function(){
       r.j.claims.forEach(function(c){ list.appendChild(claimRow(c)); });
     }).catch(function(){ msg('lx-claims-msg','Could not reach the worker.'); });
   }
+  // ---- approved claims: Revoke ----
+  function loadApproved(){
+    var k=key(); if(!k){ msg('lx-claims-msg','Admin key needed.'); return; }
+    msg('lx-claims-msg','Loading...');
+    post('/admin/lineups/claims',{adminKey:k,status:'approved'}).then(function(r){
+      if(r.status===403){ localStorage.removeItem('courtsenseAdminKey'); msg('lx-claims-msg','That admin key was refused.'); return; }
+      if(!r.j||!r.j.ok){ msg('lx-claims-msg',(r.j&&r.j.error)||'Could not load claims.'); return; }
+      var list=$('lx-claims-list'); list.textContent='';
+      msg('lx-claims-msg',r.j.claims.length?(r.j.claims.length+' approved'):'No approved claims.');
+      r.j.claims.forEach(function(c){ list.appendChild(approvedRow(c)); });
+    }).catch(function(){ msg('lx-claims-msg','Could not reach the worker.'); });
+  }
+  function approvedRow(c){
+    var box=el('div','lx-claim');
+    box.appendChild(el('div','lx-claim-school',c.schoolName+(c.city?' ('+c.city+')':'')+' · '+c.schoolId));
+    box.appendChild(el('div','lx-claim-line','Account: '+(c.emailHint||c.accountId)+' · Approved '+when(c.decidedAt||c.at)));
+    var row=el('div','lx-row');
+    var rv=el('button','btn reject','Revoke'); rv.type='button'; rv.className='btn reject lx-revoke';
+    rv.addEventListener('click',function(){
+      rv.disabled=true;
+      post('/admin/lineups/claim-status',{adminKey:key(),schoolId:c.schoolId,accountId:c.accountId,status:'revoked'})
+        .then(function(r){
+          if(!r.j||!r.j.ok){ rv.disabled=false; msg('lx-claims-msg',(r.j&&r.j.error)||'That did not save.'); return; }
+          box.textContent=''; box.appendChild(el('div','reviewed-note',c.schoolName+': revoked'));
+        }).catch(function(){ rv.disabled=false; msg('lx-claims-msg','Could not reach the worker.'); });
+    });
+    row.appendChild(rv);
+    box.appendChild(row);
+    return box;
+  }
   function claimRow(c){
     var box=el('div','lx-claim');
     box.appendChild(el('div','lx-claim-school',c.schoolName+(c.city?' ('+c.city+')':'')+' · '+c.schoolId));
@@ -1406,6 +1436,7 @@ window.csColorKit=(function(){
     return box;
   }
   $('lx-claims-load').addEventListener('click',loadClaims);
+  $('lx-approved-load').addEventListener('click',loadApproved);
 
   // ---- directory import: dry run first, then Write for that exact text ----
   var dryText=null;

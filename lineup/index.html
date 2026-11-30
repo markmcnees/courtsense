@@ -117,6 +117,7 @@ footer a{margin:0 6px;text-decoration:none;}
       <p class="msg" id="form-msg" role="status" aria-live="polite"></p>
     </section>
 
+    <p class="sub" id="claim-line">Coach there? <a href="/lineup/start/">Claim your school</a> to run lineup exchanges from your own CourtSense account.</p>
     <p class="sub">CourtSense is free for coaches, and you don't need an account to use this link. Questions? Email <a href="mailto:hello@courtsense.app">hello@courtsense.app</a>. Read our <a href="/privacy/">Privacy Policy</a>.</p>
   </div>
 </main>
@@ -144,7 +145,8 @@ footer a{margin:0 6px;text-decoration:none;}
     isBusy:function(status,j){ return status===429||(j&&j.code==='rate_limited')||status>=500; },
     title:function(d){ return (d.school||'Your opponent')+' vs '+(d.opponent||'your team'); },
     when:function(d){ return (d.dayLabel||'')+(d.time?' at '+d.time:''); },
-    where:function(d){ return d.location==='home'?'At '+(d.school||'their school'):d.location==='away'?'At your school':d.location==='neutral'?'Neutral site':''; },
+    // A CourtSense schedule's home, away or neutral, or the place the other coach typed.
+    where:function(d){ return d.location==='home'?'At '+(d.school||'their school'):d.location==='away'?'At your school':d.location==='neutral'?'Neutral site':String(d.location||'').slice(0,80); },
     // Courts to send: typed names, court 1 to 8, courts with no names left out.
     courtsBody:function(rows){
       var out=[];

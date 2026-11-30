@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lineup Exchange | CourtSense</title>
+<meta name="description" content="Swap beach volleyball dual lineups with another Florida high school on CourtSense. Both lineups unlock together.">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="/auth.js?v=72a7b39c"></script>
+<style>
+:root{
+  --navy:#082A4F;--blue:#0081AB;--gold:#F2B22E;--teal:#217F7F;--red:#B3261E;
+  --paper:#FBF7F0;--ink:#13243A;--slate:#5C6B7A;--line:#E6DDCC;--white:#ffffff;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Barlow',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;}
+.hdr{background:var(--navy);padding:12px 16px;}
+.hdr a{display:inline-flex;align-items:center;gap:10px;text-decoration:none;}
+.hdr img{height:32px;width:32px;display:block;}
+.hdr span{color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2.5px;line-height:1;}
+main{max-width:560px;margin:0 auto;padding:22px 16px 48px;}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+h1{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1.2px;line-height:1.1;color:var(--navy);margin-bottom:6px;overflow-wrap:anywhere;}
+h2{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:1.2px;color:var(--navy);margin-bottom:8px;}
+.kicker{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px;color:var(--teal);}
+.sub{color:var(--slate);font-size:15px;}
+p+p{margin-top:10px;}
+label{display:block;font-size:13px;font-weight:600;color:var(--slate);margin:10px 0 4px;}
+input[type=text],input[type=email],input[type=date],input[type=time],select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #CFC6B4;border-radius:10px;background:#fff;color:var(--ink);min-height:44px;}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px;}
+.pair{border-top:1px solid var(--line);padding:12px 0 4px;}
+.pair:first-of-type{border-top:none;padding-top:4px;}
+.pair-n{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.2px;color:var(--blue);margin-bottom:6px;}
+.row{display:flex;gap:10px;}
+.row>div{flex:1;min-width:0;}
+.btn{display:block;width:100%;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px;padding:12px;border:none;border-radius:12px;background:var(--navy);color:#fff;cursor:pointer;margin-top:12px;min-height:48px;}
+.btn.post{background:var(--teal);}
+.btn.alt{background:#fff;color:var(--navy);border:2px solid var(--navy);padding:10px;}
+.btn:disabled{opacity:.55;cursor:default;}
+.link-btn{background:none;border:none;color:var(--blue);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:44px;text-align:left;}
+.msg{font-size:15px;margin-top:10px;min-height:1.2em;}
+.msg.err{color:var(--red);font-weight:600;}
+.msg.ok{color:var(--teal);font-weight:600;}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:#EEF6F9;color:var(--blue);}
+.pill.done{background:#E7F3F3;color:var(--teal);}
+.picks{list-style:none;border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden;}
+.picks li button{display:block;width:100%;text-align:left;background:#fff;border:none;border-top:1px solid var(--line);padding:10px 12px;font:inherit;cursor:pointer;min-height:44px;color:var(--ink);}
+.picks li:first-child button{border-top:none;}
+.picks li button:hover,.picks li button:focus{background:#EEF6F9;}
+.picks .city{color:var(--slate);font-size:14px;}
+.picks li button.not-listed{color:var(--slate);font-size:14px;}
+.xrow{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font:inherit;cursor:pointer;color:var(--ink);min-height:44px;}
+.xrow b{display:block;overflow-wrap:anywhere;}
+.xrow span{color:var(--slate);font-size:14px;}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;}
+th{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:15px;letter-spacing:1px;color:var(--slate);text-align:left;padding:4px 6px;overflow-wrap:anywhere;}
+td{padding:8px 6px;border-top:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top;}
+td.n,th.n{width:44px;}
+td.n{font-family:'Bebas Neue',sans-serif;font-size:17px;color:var(--blue);}
+.note{font-size:14px;color:var(--slate);margin-top:8px;}
+.notice{font-size:14px;color:var(--ink);background:#FFF8E6;border:1px solid #F2DFA8;border-radius:10px;padding:10px 12px;margin-top:12px;}
+a{color:var(--blue);font-weight:600;}
+.hidden{display:none;}
+#ts-box{margin-top:12px;min-height:0;}
+footer{text-align:center;font-size:14px;color:var(--slate);padding:20px 16px 32px;border-top:1px solid var(--line);}
+footer a{margin:0 6px;text-decoration:none;}
+footer .season{display:block;font-size:16px;margin:0 0 10px;}
+@media (max-width:420px){.row{flex-direction:column;gap:0;}}
+</style>
+</head>
+<body>
+
+<div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a></div>
+
+<main>
+  <div id="loading" class="card"><p>Loading...</p></div>
+
+  <section id="signin" class="card hidden">
+    <div class="kicker">Lineup exchange</div>
+    <h1>Swap dual lineups</h1>
+    <p>Post your dual lineup and swap it with the other coach. Neither team sees the other's lineup until you have both posted, or the dual starts. Then both unlock together.</p>
+    <p>Sign in with your CourtSense account to start. It's free.</p>
+    <button type="button" class="btn" id="signin-btn">Sign in</button>
+    <p class="note">Coach at a school already on CourtSense? Post lineups in the Duals tab of your school's app.</p>
+  </section>
+
+  <section id="claim" class="card hidden">
+    <div class="kicker">Lineup exchange</div>
+    <h1>Claim your school</h1>
+    <p>Find your school, then claim it. We check every claim, and we email you when it's approved.</p>
+    <label for="claim-q">Your school</label>
+    <input type="text" id="claim-q" autocomplete="off" maxlength="60" placeholder="Start typing a school name">
+    <ul class="picks hidden" id="claim-list"></ul>
+    <p class="sub hidden" id="claim-picked"></p>
+    <button type="button" class="btn" id="claim-btn" disabled>Claim this school</button>
+    <p class="msg" id="claim-msg" role="status" aria-live="polite"></p>
+    <a class="btn alt hidden" id="claim-app" href="https://courtsense.app/">Open your school's app</a>
+    <div id="claims-mine"></div>
+  </section>
+
+  <section id="home" class="card hidden">
+    <div class="kicker">Lineup exchange</div>
+    <h1 id="home-title">Your exchanges</h1>
+    <div id="school-pick" class="hidden">
+      <label for="my-school">School</label>
+      <select id="my-school"></select>
+    </div>
+    <button type="button" class="btn post" id="new-btn">Start a new exchange</button>
+    <div id="x-list"></div>
+    <p class="note" id="x-empty">No exchanges yet.</p>
+  </section>
+
+  <section id="new-card" class="card hidden">
+    <h2>New exchange</h2>
+    <label for="opp-q">Other school</label>
+    <input type="text" id="opp-q" autocomplete="off" maxlength="60" placeholder="Start typing a school name">
+    <ul class="picks hidden" id="opp-list"></ul>
+    <p class="sub hidden" id="opp-picked"></p>
+    <label for="x-ha">Home or away?</label>
+    <select id="x-ha"><option value="">Choose one</option><option value="home">Home</option><option value="away">Away</option></select>
+    <div class="row">
+      <div><label for="x-date">Date</label><input type="date" id="x-date"></div>
+      <div><label for="x-time">Start time</label><input type="time" id="x-time"></div>
+    </div>
+    <p class="note" id="tz-note"></p>
+    <label for="x-location">Location</label>
+    <input type="text" id="x-location" maxlength="80" autocomplete="off" placeholder="Where the dual is played">
+  </section>
+
+  <section id="dual-card" class="card hidden">
+    <div class="kicker">Lineup exchange</div>
+    <h1 id="d-title"></h1>
+    <p class="sub" id="d-when"></p>
+    <p class="sub hidden" id="d-where"></p>
+    <p style="margin-top:10px;"><span class="pill" id="d-status"></span></p>
+  </section>
+
+  <section id="revealed-card" class="card hidden">
+    <h2>Both lineups are unlocked</h2>
+    <table id="both-table"></table>
+    <div id="forms-both"></div>
+  </section>
+
+  <section id="pairs-card" class="card hidden">
+    <h2>Your lineup</h2>
+    <p class="note" id="how">Pick each pair from your player list. Pairs 1 to 5 score; Pair 6 is optional and does not score. Or attach a photo or PDF of your lineup sheet.</p>
+    <div id="pairs"></div>
+    <button type="button" class="link-btn" id="add-player-toggle">Add a player</button>
+    <div id="add-player" class="hidden">
+      <div class="row">
+        <div><label for="ap-first">First name</label><input type="text" id="ap-first" maxlength="30" autocomplete="off"></div>
+        <div><label for="ap-last">Last name</label><input type="text" id="ap-last" maxlength="30" autocomplete="off"></div>
+      </div>
+      <label for="ap-grad">Grad year (optional)</label>
+      <input type="text" id="ap-grad" maxlength="4" inputmode="numeric" autocomplete="off">
+      <button type="button" class="btn alt" id="ap-btn">Add to my list</button>
+      <p class="msg" id="ap-msg" role="status" aria-live="polite"></p>
+    </div>
+    <label for="form-file">Lineup sheet (optional)</label>
+    <input type="file" id="form-file" accept="image/*,application/pdf" class="hidden">
+    <button type="button" class="btn alt" id="form-btn">Attach a photo or PDF</button>
+    <p class="note" id="form-state"></p>
+    <p class="notice" id="public-note">After the reveal, both lineups join the public CourtSense lineup record (players shown as first name and last initial).</p>
+    <button type="button" class="btn post" id="post-btn">Post Lineup</button>
+    <button type="button" class="btn alt" id="draft-btn">Save Draft</button>
+    <p class="msg" id="lineup-msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="invite-card" class="card hidden">
+    <h2>The other coach</h2>
+    <p id="inv-text"></p>
+    <div id="inv-form" class="hidden">
+      <button type="button" class="btn" id="inv-suggest"></button>
+      <label for="inv-email" id="inv-email-label">Their coach's email</label>
+      <input type="email" id="inv-email" maxlength="200" autocomplete="off">
+      <button type="button" class="btn alt" id="inv-send">Send Private Link</button>
+    </div>
+    <p class="msg" id="inv-msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <div id="ts-wrap" class="hidden"><p class="note">Quick check before we send this:</p><div id="ts-box"></div></div>
+  <button type="button" class="link-btn hidden" id="back-btn">Back to your exchanges</button>
+</main>
+
+<footer>
+  <a class="season" href="https://courtsense.app/teams/?src=lineup-start">Run your whole season on CourtSense, free for 2027</a>
+  CourtSense, LLC
+  <br><a href="/">Home</a><a href="/lineups/">Lineup record</a><a href="/privacy/">Privacy</a>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
+  var SITE_KEY='0x4AAAAAAFkHEY06nnevuhhM';
+  var TURNSTILE_SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  var FB_CONFIG={apiKey:'AIzaSyC8Ue06XPvGXo1XTloewPvDRBWtK5tDAj8',authDomain:'leon-beach-volleyball.firebaseapp.com',databaseURL:'https://leon-beach-volleyball-default-rtdb.firebaseio.com',projectId:'leon-beach-volleyball',storageBucket:'leon-beach-volleyball.firebasestorage.app',messagingSenderId:'937804799976',appId:'1:937804799976:web:02121e68655b4febeb8e5d'};
+  var ROSTER_PATH='tally_kotb_pickup/players';
+  var KEY_RE=/^\d{8}_[a-z0-9]+(?:_[a-z0-9]+)+$/;
+  var MAX_PAIR=6, FORM_MAX=600*1024;
+
+  // Pure helpers, kept apart from the page so the pages check can run them.
+  var K={
+    MAX_PAIR:MAX_PAIR, FORM_MAX:FORM_MAX,
+    dualKey:function(search){ var m=/[?&]dual=([^&#]*)/.exec(search||''); var k=m?decodeURIComponent(m[1]).trim():''; return KEY_RE.test(k)?k:''; },
+    // Pairs to send: pair 1 to 6, pids only (the worker adds names), empty pairs left out.
+    courtsBody:function(rows){
+      var out=[];
+      for(var i=0;i<rows.length&&i<MAX_PAIR;i++){
+        var a=String(rows[i].pid1||''), b=String(rows[i].pid2||'');
+        if(a||b) out.push({ court:i+1, pid1:a, pid2:b });
+      }
+      return out;
+    },
+    // The same player twice is caught here before the worker refuses it.
+    dupPlayer:function(rows){ var seen={}; for(var i=0;i<rows.length;i++){ var ps=[rows[i].pid1,rows[i].pid2]; for(var j=0;j<2;j++){ if(!ps[j]) continue; if(seen[ps[j]]) return true; seen[ps[j]]=1; } } return false; },
+    newErr:function(f){
+      if(!f.opponentId&&!f.opponentName) return 'Pick the other school from the list, or tap Not listed.';
+      if(f.homeAway!=='home'&&f.homeAway!=='away') return 'Say whether you are home or away.';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||'')) return 'Pick the date.';
+      if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time||'')) return 'Add the start time.';
+      return '';
+    },
+    tzLabel:function(tz){ return tz==='America/Chicago'?'Central time':tz==='America/New_York'?'Eastern time':''; },
+    // The dual's time zone is the home school's: this school when home, the other school when
+    // away (this school's when the other school's zone is not known).
+    hostZone:function(ha,mine,opp){
+      if(ha==='away'&&opp&&opp.zone) return { zone:opp.zone, name:opp.name };
+      if(ha==='home'||ha==='away') return { zone:(mine&&mine.zone)||'', name:(mine&&mine.name)||'' };
+      return { zone:'', name:'' };
+    },
+    tzNote:function(ha,mine,opp){
+      var h=this.hostZone(ha,mine,opp);
+      return h.zone?'Start time is in '+h.zone+', the home school\'s time zone.':'';
+    },
+    when:function(d){ return (d.dayLabel||'')+(d.time?' at '+d.time:''); },
+    statusText:function(j){
+      if(j.revealed) return 'Unlocked';
+      return ((j.dual&&j.dual.opponent)||'They')+': '+(j.opponentStatus==='posted'?'posted':'not posted yet');
+    },
+    // The other coach's card: who hears about this exchange.
+    inviteState:function(j){
+      if(j.revealed) return 'none';
+      if(j.opponentOnCourtSense) return 'courtsense';
+      if(j.opponentClaimed) return 'claimed';
+      if(!j.mine||!j.mine.released) return 'post_first';
+      if(j.invite) return 'sent';
+      return 'ask';
+    },
+    pairs:function(mine,opp){
+      var m={}, o={}, ks={};
+      (mine||[]).forEach(function(c){ m[c.court]=[c.name1,c.name2].filter(Boolean).join(' & '); ks[c.court]=1; });
+      (opp||[]).forEach(function(c){ o[c.court]=[c.name1,c.name2].filter(Boolean).join(' & '); ks[c.court]=1; });
+      return Object.keys(ks).map(Number).sort(function(a,b){ return a-b; }).map(function(n){ return [n, m[n]||'Not set', o[n]||'Not set']; });
+    },
+    errText:function(code){
+      return ({
+        signed_out:'Your sign-in ended. Sign in again and try once more.', not_claimed:'Only an approved coach for your school can do that.',
+        turnstile:'Complete the check first.', locked:'Both lineups are unlocked, so they are locked now.', bad_courts:'Add at least one pair, or attach a photo of your lineup sheet.',
+        not_on_list:'A player in this lineup is not on your list.', bad_opponent:'Pick the other school from the list.', bad_home_away:'Say whether you are home or away.', self_opponent:'Pick a different school.',
+        bad_date:'Pick the date.', bad_time:'Add the start time.', past_start:'That start time has passed.', exchange_limit:'That is the most new exchanges for one day. Try again tomorrow.',
+        invite_limit:'That is the most invites for one dual.', bad_email:"That email doesn't look right.", no_suggestion:'There is no coach email on file. Enter one.',
+        opponent_claimed:'Their coach is on the lineup exchange, so we email them when you post.', on_courtsense:'They are on CourtSense, so their coaches post in their app.',
+        post_first:'Post your lineup first, then send the link.', no_start_time:'Add a start time first.', dual_over:'That dual is over.', email_failed:"Couldn't send the email. Try again.",
+        bad_type:'Attach a photo or a PDF.', too_large:'That file is too large. Keep it under 600 KB.', bad_form:"That file couldn't be read. Try another photo.",
+        rate_limited:"We're busy right now. Try again in a few minutes."
+      })[code]||"Couldn't save right now. Try again.";
+    }
+  };
+  window.__lineupStartK=K;
+
+  function $(id){ return document.getElementById(id); }
+  function show(id){ $(id).classList.remove('hidden'); }
+  function hide(id){ $(id).classList.add('hidden'); }
+  // Every value from the worker goes in as text, never as markup.
+  function el(tag,attrs,text){ var e=document.createElement(tag); if(attrs) for(var k in attrs) e.setAttribute(k,attrs[k]); if(text!=null) e.textContent=String(text); return e; }
+  function say(id,cls,text){ var m=$(id); m.className='msg'+(cls?' '+cls:''); m.textContent=text||''; }
+  function post(path,body){
+    return fetch(WORKER+path,{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) })
+      .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, j:j||{} }; }); })
+      .catch(function(){ return { status:0, j:{ code:'network' } }; });
+  }
+  function get(path){
+    return fetch(WORKER+path).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, j:j||{} }; }); })
+      .catch(function(){ return { status:0, j:{} }; });
+  }
+
+  var token='', schools=[], mySchool='', players=[], state=null, key=K.dualKey(location.search), busy=false;
+  var pendingFile=null, oppPick=null, claimPick=null;
+
+  // ── Turnstile: one widget, a fresh token for each send ─────────────────────
+  var tsToken='', tsWidget=null;
+  function needCheck(on){
+    $('ts-wrap').classList.toggle('hidden',!on);
+    if(!on) return;
+    function draw(){ if(!window.turnstile||tsWidget!==null) return; tsWidget=window.turnstile.render('#ts-box',{ sitekey:SITE_KEY, theme:'light', callback:function(t){ tsToken=t; }, 'expired-callback':function(){ tsToken=''; }, 'error-callback':function(){ tsToken=''; } }); }
+    if(window.turnstile){ draw(); return; }
+    if($('ts-script')) return;
+    var sc=document.createElement('script'); sc.id='ts-script'; sc.src=TURNSTILE_SCRIPT; sc.async=true; sc.defer=true; sc.onload=draw; document.head.appendChild(sc);
+  }
+  function useCheck(){ var t=tsToken; tsToken=''; if(window.turnstile&&tsWidget!==null){ try{ window.turnstile.reset(tsWidget); }catch(e){} } return t; }
+
+  // ── Type-ahead over the school directory ───────────────────────────────────
+  // notListed: when given, a last "Not listed" row lets the typed name through (free typing
+  // only after the directory matches are shown).
+  function typeahead(inputId,listId,onPick,notListed){
+    var timer=null, inp=$(inputId), list=$(listId);
+    inp.addEventListener('input',function(){
+      onPick(null);
+      clearTimeout(timer);
+      var q=inp.value.trim();
+      if(q.length<2){ list.textContent=''; list.classList.add('hidden'); return; }
+      timer=setTimeout(function(){
+        get('/lineups/schools?q='+encodeURIComponent(q)).then(function(res){
+          list.textContent='';
+          var rows=(res.j&&Array.isArray(res.j.schools))?res.j.schools:[];
+          rows.forEach(function(s){
+            var li=el('li'), b=el('button',{type:'button'});
+            b.appendChild(el('span',null,s.name)); if(s.city){ b.appendChild(document.createTextNode(' ')); b.appendChild(el('span',{'class':'city'},s.city)); }
+            b.addEventListener('click',function(){ inp.value=s.name; list.textContent=''; list.classList.add('hidden'); onPick(s); });
+            li.appendChild(b); list.appendChild(li);
+          });
+          if(notListed){
+            var nl=el('li'), nb=el('button',{type:'button','class':'not-listed'},'Not listed? Use "'+q+'"');
+            nb.addEventListener('click',function(){ list.textContent=''; list.classList.add('hidden'); notListed(q); });
+            nl.appendChild(nb); list.appendChild(nl);
+          }
+          list.classList.toggle('hidden',!rows.length&&!notListed);
+        });
+      },250);
+    });
+  }
+
+  // ── Screens ─────────────────────────────────────────────────────────────────
+  var CARDS=['loading','signin','claim','home','new-card','dual-card','revealed-card','pairs-card','invite-card','back-btn'];
+  function only(ids){ CARDS.forEach(function(c){ $(c).classList.toggle('hidden',ids.indexOf(c)===-1); }); if(ids.indexOf('pairs-card')===-1&&ids.indexOf('invite-card')===-1) needCheck(false); }
+  function signedOut(){ token=''; only(['signin']); }
+  function start(){
+    if(!token){ signedOut(); return; }
+    post('/lineups/exchange/mine',{ sessionToken:token }).then(function(res){
+      if(res.status===401){ signedOut(); return; }
+      if(res.status!==200||res.j.ok!==true){ only(['claim']); say('claim-msg','err',K.errText(res.j.code)); return; }
+      schools=Array.isArray(res.j.schools)?res.j.schools:[];
+      if(!schools.length){ claimScreen(); return; }
+      if(!mySchool||!schools.some(function(s){ return s.id===mySchool; })) mySchool=schools[0].id;
+      if(key){ openDual(key); return; }
+      homeScreen(res.j.exchanges||[]);
+    });
+  }
+  function claimScreen(){
+    only(['claim']);
+    post('/lineups/claims/mine',{ sessionToken:token }).then(function(res){
+      var box=$('claims-mine'); box.textContent='';
+      ((res.j&&res.j.claims)||[]).forEach(function(c){ box.appendChild(el('p',{'class':'note'},c.name+': '+(c.status==='pending'?'waiting for review':c.status==='declined'?'not approved':c.status))); });
+    });
+    needCheck(true); show('ts-wrap');
+  }
+  function homeScreen(list){
+    only(['home']);
+    var sel=$('my-school'); sel.textContent='';
+    schools.forEach(function(s){ var o=el('option',{value:s.id},s.name); if(s.id===mySchool) o.selected=true; sel.appendChild(o); });
+    $('school-pick').classList.toggle('hidden',schools.length<2);
+    $('home-title').textContent=(schools.find(function(s){ return s.id===mySchool; })||{}).name||'Your exchanges';
+    var box=$('x-list'); box.textContent='';
+    var mine=list.filter(function(x){ return x.schoolId===mySchool; });
+    mine.forEach(function(x){
+      var b=el('button',{type:'button','class':'xrow'});
+      b.appendChild(el('b',null,'vs '+x.opponent));
+      b.appendChild(el('span',null,x.dayLabel+(x.time?' at '+x.time:'')+'. '+(x.revealed?'Unlocked':'You: '+(x.mine==='posted'?'posted':x.mine==='draft'?'draft':'not posted')+'. Them: '+(x.opponentStatus==='posted'?'posted':'not posted'))));
+      b.addEventListener('click',function(){ setKey(x.key); openDual(x.key); });
+      box.appendChild(b);
+    });
+    $('x-empty').classList.toggle('hidden',mine.length>0);
+  }
+  function setKey(k){ key=k; try{ history.replaceState(null,'',k?'?dual='+encodeURIComponent(k):location.pathname); }catch(e){} }
+  function loadPlayers(){
+    return post('/lineups/players/list',{ sessionToken:token, schoolId:mySchool }).then(function(res){ players=(res.j&&Array.isArray(res.j.players))?res.j.players:[]; });
+  }
+  function newScreen(){
+    state=null; setKey(''); pendingFile=null; oppPick=null;
+    only(['new-card','pairs-card','back-btn']);
+    $('opp-q').value=''; $('opp-picked').textContent=''; hide('opp-picked'); $('x-ha').value='';
+    drawTz();
+    loadPlayers().then(function(){ drawPairs([]); drawLineupCard(); });
+    needCheck(true);
+  }
+  function drawTz(){
+    var me=schools.find(function(x){ return x.id===mySchool; })||{};
+    $('tz-note').textContent=K.tzNote($('x-ha').value,me,oppPick);
+  }
+  function openDual(k){
+    only(['loading']);
+    Promise.all([post('/lineups/exchange/get',{ sessionToken:token, key:k }), loadPlayers()]).then(function(rs){
+      var res=rs[0];
+      if(res.status===401){ signedOut(); return; }
+      if(res.status!==200||res.j.ok!==true){ setKey(''); start(); return; }
+      if(res.j.dual&&res.j.dual.schoolId&&res.j.dual.schoolId!==mySchool){ mySchool=res.j.dual.schoolId; loadPlayers().then(function(){ render(res.j,true); }); return; }
+      render(res.j,true);
+    });
+  }
+
+  // ── The dual ────────────────────────────────────────────────────────────────
+  function render(j,redraw){
+    state=j; key=j.key||key;
+    var d=j.dual||{};
+    only(j.revealed?['dual-card','revealed-card','back-btn']:['dual-card','pairs-card','invite-card','back-btn']);
+    needCheck(false);
+    $('d-title').textContent=(d.school||'')+' vs '+(d.opponent||'');
+    $('d-when').textContent=K.when(d);
+    $('d-where').textContent=d.location||''; $('d-where').classList.toggle('hidden',!d.location);
+    var pill=$('d-status'); pill.textContent=K.statusText(j); pill.className='pill'+(j.revealed||j.opponentStatus==='posted'?' done':'');
+    if(j.revealed){
+      var tb=$('both-table'); tb.textContent='';
+      var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,'You')); hr.appendChild(el('th',null,d.opponent||'Them')); tb.appendChild(hr);
+      K.pairs(j.mine&&j.mine.courts,j.opponent&&j.opponent.courts).forEach(function(p){ var tr=el('tr'); tr.appendChild(el('td',{'class':'n'},'P'+p[0])); tr.appendChild(el('td',null,p[1])); tr.appendChild(el('td',null,p[2])); tb.appendChild(tr); });
+      return;
+    }
+    if(redraw) drawPairs((j.mine&&j.mine.courts)||[]);
+    drawLineupCard();
+    drawInvite();
+  }
+  function drawPairs(courts){
+    var box=$('pairs'); box.textContent='';
+    var byCourt={}; (courts||[]).forEach(function(c){ byCourt[c.court]=c; });
+    for(var i=1;i<=MAX_PAIR;i++){
+      var c=byCourt[i]||{}, wrap=el('div',{'class':'pair'});
+      wrap.appendChild(el('div',{'class':'pair-n'},i===MAX_PAIR?'Pair 6 (optional, does not score)':'Pair '+i));
+      var row=el('div',{'class':'row'});
+      [['a','pid1','Player 1'],['b','pid2','Player 2']].forEach(function(f){
+        var d=el('div'), id='p'+i+f[0];
+        d.appendChild(el('label',{'for':id},f[2]));
+        var sel=el('select',{id:id}); sel.appendChild(el('option',{value:''},'None'));
+        players.forEach(function(p){ var o=el('option',{value:p.pid},p.first+' '+p.last); if(c[f[1]]===p.pid) o.selected=true; sel.appendChild(o); });
+        d.appendChild(sel); row.appendChild(d);
+      });
+      wrap.appendChild(row); box.appendChild(wrap);
+    }
+  }
+  function rows(){ var out=[]; for(var i=1;i<=MAX_PAIR;i++){ out.push({ pid1:($('p'+i+'a')||{}).value||'', pid2:($('p'+i+'b')||{}).value||'' }); } return out; }
+  function drawLineupCard(){
+    var posted=!!(state&&state.mine&&state.mine.released);
+    $('post-btn').textContent=posted?'Update Posted Lineup':'Post Lineup';
+    $('draft-btn').classList.toggle('hidden',posted);
+    var f=state&&state.forms&&state.forms.mine;
+    $('form-state').textContent=pendingFile?'Ready to attach: '+pendingFile.name:f?'Lineup sheet attached.':'';
+    $('form-btn').textContent=f||pendingFile?'Replace the photo or PDF':'Attach a photo or PDF';
+  }
+  function drawInvite(){
+    var j=state||{}, s=K.inviteState(j), opp=(j.dual&&j.dual.opponent)||'The other school';
+    hide('inv-form'); say('inv-msg','','');
+    var t=$('inv-text');
+    if(s==='none'){ hide('invite-card'); return; }
+    show('invite-card');
+    if(s==='courtsense') t.textContent=opp+' is on CourtSense. We email their coaches when you post, and they post in their school app.';
+    else if(s==='claimed') t.textContent=opp+"'s coach is on the lineup exchange. We email them when you post.";
+    else if(s==='post_first') t.textContent='Post your lineup first. Then send '+opp+"'s coach a private link to post theirs.";
+    else {
+      t.textContent=s==='sent'?'Private link sent to '+j.invite.email+'. You can send it again or to another address.':opp+" isn't on the lineup exchange yet. Send their coach a private link to post their lineup. The email also invites them to claim their school.";
+      show('inv-form');
+      $('inv-suggest').classList.toggle('hidden',!j.suggestion);
+      if(j.suggestion) $('inv-suggest').textContent='Send to the coach email on file ('+j.suggestion+')';
+      $('inv-email-label').textContent=j.suggestion?'Or enter another email':"Their coach's email";
+      needCheck(true);
+    }
+  }
+  function lineupMsg(cls,text){ say('lineup-msg',cls,text); }
+  function save(release){
+    if(busy) return;
+    var r=rows();
+    if(K.dupPlayer(r)){ lineupMsg('err','A player can play in one pair only.'); return; }
+    var courts=K.courtsBody(r);
+    var isNew=!key;
+    var body={ sessionToken:token, courts:courts, release:release };
+    if(isNew){
+      var f={ opponentId:oppPick&&oppPick.id, opponentName:oppPick&&oppPick.unlisted?oppPick.name:'', homeAway:$('x-ha').value, date:$('x-date').value, time:$('x-time').value };
+      var e=K.newErr(f); if(e){ lineupMsg('err',e); return; }
+      if(!tsToken){ lineupMsg('err',K.errText('turnstile')); return; }
+      body.schoolId=mySchool; if(f.opponentId) body.opponentId=f.opponentId; else body.opponentName=f.opponentName.slice(0,80); body.homeAway=f.homeAway; body.date=f.date; body.time=f.time; body.location=$('x-location').value.trim().slice(0,80); body.turnstile=useCheck();
+      // A sheet with no pairs: start as a draft, attach the sheet, then post.
+      if(!courts.length) body.release=false;
+    }else body.key=key;
+    if(release&&!courts.length&&!pendingFile&&!(state&&state.forms&&state.forms.mine)){ lineupMsg('err',K.errText('bad_courts')); return; }
+    busy=true; $('post-btn').disabled=true; $('draft-btn').disabled=true; lineupMsg('','Saving...');
+    var chain=post('/lineups/exchange/submit',body).then(function(res){
+      if(res.status!==200||res.j.ok!==true) throw res;
+      setKey(res.j.key); state=res.j;
+      if(!pendingFile) return res;
+      return attachNow().then(function(){ return res; });
+    }).then(function(res){
+      if(release&&!(state.mine&&state.mine.released)) return post('/lineups/exchange/submit',{ sessionToken:token, key:key, courts:courts, release:true }).then(function(r2){ if(r2.status!==200||r2.j.ok!==true) throw r2; return r2; });
+      return res;
+    }).then(function(res){
+      render(res.j,false);
+      lineupMsg('ok',res.j.revealed?'Posted. Both lineups are unlocked.':release?'Posted. Waiting for '+((res.j.dual&&res.j.dual.opponent)||'the other team')+'.':'Draft saved.');
+    }).catch(function(res){
+      if(res&&res.status===401){ signedOut(); return; }
+      lineupMsg('err',K.errText(res&&res.j&&res.j.code));
+      if(res&&res.j&&res.j.code==='locked'&&key) openDual(key);
+    });
+    chain.then(function(){ busy=false; $('post-btn').disabled=false; $('draft-btn').disabled=false; });
+  }
+  // A photo is redrawn at most 1600 px on its long side as a JPEG; a PDF goes as it is.
+  function shrink(file){
+    return new Promise(function(resolve,reject){
+      var url=URL.createObjectURL(file), img=new Image();
+      img.onload=function(){
+        URL.revokeObjectURL(url);
+        var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height; if(!w||!h){ reject({ j:{ code:'bad_form' } }); return; }
+        var s=Math.min(1,1600/Math.max(w,h)), cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(w*s)); cv.height=Math.max(1,Math.round(h*s));
+        var cx=cv.getContext('2d'); cx.fillStyle='#ffffff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img,0,0,cv.width,cv.height);
+        var q=0.7, d=cv.toDataURL('image/jpeg',q);
+        while(d.length*0.75>FORM_MAX&&q>0.35){ q-=0.15; d=cv.toDataURL('image/jpeg',q); }
+        resolve(d.slice(d.indexOf(',')+1));
+      };
+      img.onerror=function(){ URL.revokeObjectURL(url); reject({ j:{ code:'bad_form' } }); };
+      img.src=url;
+    });
+  }
+  function readB64(file){ return new Promise(function(resolve,reject){ var r=new FileReader(); r.onload=function(){ var s=String(r.result||''); resolve(s.slice(s.indexOf(',')+1)); }; r.onerror=function(){ reject({ j:{ code:'bad_form' } }); }; r.readAsDataURL(file); }); }
+  function attachNow(){
+    var file=pendingFile, isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
+    return (isPdf?readB64(file):shrink(file)).then(function(data){
+      if(data.length*0.75>FORM_MAX) throw { j:{ code:'too_large' } };
+      return post('/lineups/exchange/form/upload',{ sessionToken:token, key:key, contentType:isPdf?'application/pdf':'image/jpeg', data:data });
+    }).then(function(res){
+      if(res.status!==200||res.j.ok!==true) throw res;
+      pendingFile=null; state.forms=Object.assign({},state.forms||{},{ mine:res.j.form });
+    });
+  }
+  function pickFile(file){
+    var isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
+    if(!isPdf&&!/^image\//.test(file.type||'')){ lineupMsg('err',K.errText('bad_type')); return; }
+    if(isPdf&&file.size>FORM_MAX){ lineupMsg('err','That PDF is over 600 KB. Try a photo of the sheet instead.'); return; }
+    pendingFile=file; lineupMsg('','');
+    if(!key){ drawLineupCard(); return; }
+    attachNow().then(function(){ lineupMsg('ok','Lineup sheet attached.'); drawLineupCard(); }).catch(function(res){ pendingFile=null; lineupMsg('err',K.errText(res&&res.j&&res.j.code)); drawLineupCard(); });
+  }
+  function invite(body){
+    if(busy) return;
+    if(!tsToken){ say('inv-msg','err',K.errText('turnstile')); return; }
+    busy=true; say('inv-msg','','Sending...');
+    post('/lineups/exchange/invite',Object.assign({ sessionToken:token, key:key, turnstile:useCheck() },body)).then(function(res){
+      busy=false;
+      if(res.status===401){ signedOut(); return; }
+      if(res.status!==200||res.j.ok!==true){ say('inv-msg','err',K.errText(res.j.code)); return; }
+      render(res.j,false); say('inv-msg','ok','Sent.');
+    });
+  }
+  function addPlayer(){
+    var first=$('ap-first').value.trim(), last=$('ap-last').value.trim(), grad=$('ap-grad').value.trim();
+    if(!first||!last){ say('ap-msg','err','Enter a first and last name.'); return; }
+    var keep=rows();
+    post('/lineups/players/add',{ sessionToken:token, schoolId:mySchool, first:first, last:last, gradYear:grad||undefined }).then(function(res){
+      if(res.status!==200||res.j.ok!==true){ say('ap-msg','err',(res.j&&res.j.error)||K.errText(res.j&&res.j.code)); return; }
+      $('ap-first').value=''; $('ap-last').value=''; $('ap-grad').value='';
+      say('ap-msg','ok','Added.');
+      loadPlayers().then(function(){ drawPairs(keep.map(function(r,i){ return { court:i+1, pid1:r.pid1, pid2:r.pid2 }; })); });
+    });
+  }
+  function claim(){
+    if(!claimPick) return;
+    if(!tsToken){ say('claim-msg','err',K.errText('turnstile')); return; }
+    $('claim-btn').disabled=true; say('claim-msg','','Sending...');
+    post('/lineups/claim',{ sessionToken:token, schoolId:claimPick.id, turnstile:useCheck() }).then(function(res){
+      $('claim-btn').disabled=false;
+      var j=res.j||{};
+      if(j.code==='on_courtsense'){ say('claim-msg','',j.error||''); var a=$('claim-app'); if(/^https:\/\/courtsense\.app\//.test(j.appUrl||'')) a.href=j.appUrl; show('claim-app'); return; }
+      if(res.status!==200||j.ok!==true){ say('claim-msg','err',j.error||K.errText(j.code)); return; }
+      say('claim-msg','ok',j.message||'Thanks.');
+      if(j.status==='approved') start(); else claimScreen();
+    });
+  }
+
+  function pickOpp(s){
+    oppPick=s&&s.id!==mySchool?s:null;
+    var t=!oppPick?'':oppPick.unlisted?oppPick.name+' is not in our school list. You can still swap lineups; send their coach a private link after you post.':oppPick.onCourtSense?oppPick.name+' is on CourtSense. Their coaches post in their app.':'';
+    $('opp-picked').textContent=t; $('opp-picked').classList.toggle('hidden',!t);
+    drawTz();
+  }
+  typeahead('opp-q','opp-list',pickOpp,function(name){ pickOpp({ id:'', name:name, unlisted:true }); });
+  $('x-ha').addEventListener('change',drawTz);
+  typeahead('claim-q','claim-list',function(s){ claimPick=s; $('claim-btn').disabled=!s; $('claim-picked').classList.toggle('hidden',!s); $('claim-picked').textContent=s?s.name+(s.city?', '+s.city:''):''; hide('claim-app'); });
+  $('signin-btn').addEventListener('click',function(){ if(window.CourtSenseAuth) CourtSenseAuth.showLogin('Sign in to run lineup exchanges for your school.'); });
+  $('claim-btn').addEventListener('click',claim);
+  $('new-btn').addEventListener('click',newScreen);
+  $('my-school').addEventListener('change',function(){ mySchool=this.value; start(); });
+  $('back-btn').addEventListener('click',function(){ setKey(''); start(); });
+  $('post-btn').addEventListener('click',function(){ save(true); });
+  $('draft-btn').addEventListener('click',function(){ save(false); });
+  $('form-btn').addEventListener('click',function(){ $('form-file').click(); });
+  $('form-file').addEventListener('change',function(){ var f=this.files&&this.files[0]; this.value=''; if(f) pickFile(f); });
+  $('add-player-toggle').addEventListener('click',function(){ $('add-player').classList.toggle('hidden'); });
+  $('ap-btn').addEventListener('click',addPlayer);
+  $('inv-suggest').addEventListener('click',function(){ invite({ useSuggested:true }); });
+  $('inv-send').addEventListener('click',function(){ var e=$('inv-email').value.trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ say('inv-msg','err',K.errText('bad_email')); return; } invite({ email:e }); });
+
+  function onLogin(){ token=(window.CourtSenseAuth&&CourtSenseAuth.getSessionToken())||''; start(); }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    CourtSenseAuth.init({ firebaseDb:firebase.database(), rosterPath:ROSTER_PATH, autoShowLogin:false, onLogin:onLogin, onLogout:signedOut }).then(function(p){ if(!p) signedOut(); }).catch(signedOut);
+  }catch(e){ signedOut(); }
+})();
+</script>
+</body>
+</html>

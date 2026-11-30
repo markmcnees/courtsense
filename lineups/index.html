@@ -48,7 +48,6 @@ td.none{color:var(--slate);font-style:italic;}
 .posted b{color:var(--ink);font-weight:600;}
 .more{display:inline-block;margin-top:10px;font-size:15px;}
 .vs{color:var(--slate);font-family:'Barlow',sans-serif;font-size:16px;letter-spacing:0;margin:0 6px;}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#EEF6F9;color:var(--blue);margin-left:6px;vertical-align:middle;}
 .msg{font-size:15px;color:var(--slate);}
 .hidden{display:none;}
 .cta{text-align:center;font-size:16px;padding:18px 16px 6px;}
@@ -106,6 +105,8 @@ footer a{margin:0 6px;text-decoration:none;}
   var WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
   var RECENT=25;
   var DATE_RE=/^\d{4}-\d{2}-\d{2}$/, ID_RE=/^g?\d{8}_[a-z0-9_]{1,150}$/;
+  // A side posted through an emailed link by a school with no approved coach: never its pairs.
+  var UNVERIFIED='Posted. School not yet verified.';
   var $=function(id){ return document.getElementById(id); };
   function show(id){ $(id).classList.remove('hidden'); }
   function hide(id){ $(id).classList.add('hidden'); }
@@ -155,6 +156,7 @@ footer a{margin:0 6px;text-decoration:none;}
       d.sides.forEach(function(s){
         var c=null; (s.courts||[]).forEach(function(x){ if(x.court===n)c=x; });
         if(!s.posted){ tr.appendChild(el('td','none','Not posted')); return; }
+        if(s.verified===false){ tr.appendChild(el('td','none',UNVERIFIED)); return; }
         var td=el('td','pair');
         if(c){ [c.p1,c.p2].filter(Boolean).forEach(function(nm){ td.appendChild(el('span',null,nm)); }); }
         if(!td.childNodes.length){ td.className='none'; td.textContent='Open'; }
@@ -162,7 +164,12 @@ footer a{margin:0 6px;text-decoration:none;}
       });
       t.appendChild(tr);
     });
-    if(!Object.keys(nums).length){ var tr=el('tr'), td=el('td','none','No courts posted.'); td.setAttribute('colspan','3'); tr.appendChild(td); t.appendChild(tr); }
+    if(!Object.keys(nums).length){
+      // No pairs to show on either side: say why for each side.
+      var tr=el('tr'); tr.appendChild(el('td','n',''));
+      d.sides.forEach(function(s){ tr.appendChild(el('td','none',!s.posted?'Not posted':s.verified===false?UNVERIFIED:'No courts posted.')); });
+      t.appendChild(tr);
+    }
     return t;
   }
   function dualCard(d, detail){
@@ -172,7 +179,6 @@ footer a{margin:0 6px;text-decoration:none;}
     d.sides.forEach(function(s,i){
       if(i)h.appendChild(el('span','vs','vs'));
       h.appendChild(detail?link(s.name,{school:s.name}):document.createTextNode(s.name));
-      if(!s.onCourtSense)h.appendChild(el('span','tag','Guest'));
     });
     card.appendChild(h);
     card.appendChild(courtTable(d));
@@ -180,7 +186,7 @@ footer a{margin:0 6px;text-decoration:none;}
       d.sides.forEach(function(s){
         var p=el('p','posted');
         p.appendChild(el('b',null,s.name+': '));
-        p.appendChild(document.createTextNode(!s.posted?'not posted':(s.minutesBeforeStart===null?'posted':'posted '+minutesLabel(s.minutesBeforeStart))));
+        p.appendChild(document.createTextNode(!s.posted?'not posted':s.verified===false?UNVERIFIED:(s.minutesBeforeStart===null?'posted':'posted '+minutesLabel(s.minutesBeforeStart))));
         card.appendChild(p);
       });
     }else{
