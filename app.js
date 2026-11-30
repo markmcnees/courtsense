@@ -250,7 +250,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.243';
+const APP_VERSION='1.1.244';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2848,6 +2848,8 @@ let _lineupPrompt=null, _lineupPromptBusy=false;
 let _scannedOppLineup={};
 let _lineupForms={};
 const LINEUP_POLL_MS=45000;
+// The same notice on the guest link page and in the guest invite and reminder emails.
+const LINEUP_PUBLIC_NOTE='After the reveal, both lineups join the public CourtSense lineup record (players shown as first name and last initial).';
 const LINEUP_FORM_MAX=600*1024;
 const LINEUP_ERR={
   locked:'Lineups are revealed and locked.',
@@ -2980,6 +2982,15 @@ function lineupNames(courts){
 function lineupBtn(fn,label,bg){
   return `<button class="btn btn-small" style="min-height:44px;padding:10px 14px;background:${bg};color:#fff;border:none;max-width:100%;white-space:normal;" onclick="${fn}"${_lineup.busy?' disabled':''}>${label}</button>`;
 }
+// True when the dual has a start time, so it also unlocks at the start: the worker says so
+// (hasStartTime), or with an older worker, this team's schedule entry for the dual has a time.
+function lineupHasStart(st){
+  if(st&&typeof st.hasStartTime==='boolean')return st.hasStartTime;
+  const norm=v=>String(v||'').toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim().replace(/\s+(high school|high|hs|h s)$/,'').trim();
+  const want=norm(_lineup.opp);
+  const g=((typeof D!=='undefined'&&D&&Array.isArray(D.schedule))?D.schedule:[]).find(x=>x&&x.date===_lineup.date&&x.type!=='scrimmage'&&norm(x.opponent)===want);
+  return !!(g&&(/^([01]\d|2[0-3]):[0-5]\d$/.test(String(g.startTime||''))||/\d/.test(String(g.time||''))));
+}
 function lineupRender(){
   const el=document.getElementById('shared-lineup-panel');
   if(!el)return;
@@ -2999,8 +3010,9 @@ function lineupRender(){
       if(mine)h+=`<div style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px;">Draft saved.</div>`;
       h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;">${lineupBtn('lineupPost(false)','Save Draft','var(--charcoal)')}${lineupBtn('lineupPost(true)','Post Lineup to '+O,'var(--green)')}</div>`;
     }
+    h+=`<div id="lineup-public-note" style="font-size:12px;color:var(--gray);margin-top:6px;">${LINEUP_PUBLIC_NOTE}</div>`;
     h+=`<div style="font-size:13px;color:var(--charcoal);margin-top:10px;word-break:break-word;">${O}: ${st.opponentStatus==='posted'?'posted':'not posted'}</div>`;
-    h+=`<div style="font-size:12px;color:var(--gray);margin-top:4px;">${st.kind==='guest'?'Hidden until both lineups are posted or the dual starts.':'Hidden until both lineups are posted.'}</div>`;
+    h+=`<div style="font-size:12px;color:var(--gray);margin-top:4px;">${(st.kind==='guest'||lineupHasStart(st))?'Hidden until both lineups are posted or the dual starts.':'Hidden until both lineups are posted.'}</div>`;
     if(st.kind==='guest')h+=lineupInviteHtml(st);
   }
   if(st){
