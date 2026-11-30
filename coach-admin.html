@@ -198,6 +198,20 @@
   .copy-btn.done{background:var(--teal);}
   .finish pre{margin:0;background:var(--ink);color:#E8EEF4;border-radius:8px;padding:11px 13px;overflow-x:auto;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;white-space:pre;}
 
+  .lx-body{padding:12px 18px 16px;}
+  .btn.lx-btn{background:var(--white);color:var(--navy);border:1px solid var(--line);}
+  .btn.lx-btn:hover{background:#f1f4f8;}
+  .lx-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0;}
+  .lx-msg{font-size:13px;color:var(--slate);margin:6px 0;}
+  .lx-claim{border-top:1px solid var(--line);padding:10px 0;}
+  .lx-claim-school{font-weight:700;color:var(--navy);}
+  .lx-claim-line{font-size:13px;color:var(--ink);overflow-wrap:anywhere;}
+  #lx-csv{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:8px;}
+  .lx-counts{font-size:13px;font-weight:600;color:var(--navy);margin:6px 0;}
+  .lx-details{font-size:13px;margin:4px 0;}
+  .lx-details ul{margin:4px 0 4px 18px;padding:0;max-height:240px;overflow:auto;overflow-wrap:anywhere;}
+  .lx-snap{margin-top:10px;white-space:normal;}
+
   footer{text-align:center;color:var(--slate);font-size:12px;padding:20px;}
 </style>
 </head>
@@ -222,6 +236,34 @@
 <div class="wrap">
   <div class="status-msg" id="statusMsg"></div>
   <div id="list"></div>
+</div>
+
+<div class="wrap lx-wrap" id="lx-admin">
+  <div class="card lx-card" id="lx-claims-card">
+    <div class="card-top"><div class="card-head">
+      <div class="card-school">Pending school claims</div>
+      <div class="card-sub">Open lineup exchange. Coaches asking to claim a directory school whose email did not match the verified coach email on file.</div>
+    </div></div>
+    <div class="lx-body">
+      <div class="lx-row"><button type="button" class="btn lx-btn" id="lx-claims-load">Load claims</button></div>
+      <div class="lx-msg" id="lx-claims-msg"></div>
+      <div id="lx-claims-list"></div>
+    </div>
+  </div>
+  <div class="card lx-card" id="lx-import-card">
+    <div class="card-top"><div class="card-head">
+      <div class="card-school">Import directory</div>
+      <div class="card-sub">Paste the school directory CSV. The dry run shows every path first; nothing is written until you press Write.</div>
+    </div></div>
+    <div class="lx-body">
+      <textarea id="lx-csv" rows="8" spellcheck="false" placeholder="id,name,city,classDistrict,region,timeZone,coachName,verifiedCoachEmail,emailSource"></textarea>
+      <div class="lx-row"><button type="button" class="btn lx-btn" id="lx-dry">Dry run</button></div>
+      <div class="lx-msg" id="lx-import-msg"></div>
+      <div id="lx-import-out"></div>
+      <label class="email-coach lx-snap"><input type="checkbox" id="lx-snap"> I saved a full ROOT export today (full-db-YYYY-MM-DD.json)</label>
+      <div class="lx-row"><button type="button" class="btn approve" id="lx-write" disabled>Write</button></div>
+    </div>
+  </div>
 </div>
 
 <footer>Admin only. Submissions carry coach contact info; keep this screen private.</footer>
@@ -1300,6 +1342,112 @@ window.csColorKit=(function(){
   });
 
   load();
+})();
+</script>
+<script>
+// Open lineup exchange admin (worker src/lineup-directory.ts): pending school claims and the
+// directory import. Same admin key as the rest of this page (the page's own key handling
+// saves it; these cards only read it, or ask once without saving). Worker text is always
+// shown through textContent, never as markup.
+(function(){
+  var W='https://courtsense-email-worker.markmcnees-479.workers.dev';
+  var $=function(id){ return document.getElementById(id); };
+  function key(){
+    var k=(localStorage.getItem('courtsenseAdminKey')||'').trim();
+    if(!k) k=((window.prompt('Worker admin key:')||'').trim());
+    return k;
+  }
+  function el(tag,cls,text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=String(text); return e; }
+  function msg(id,text){ $(id).textContent=text||''; }
+  function post(path,body){
+    return fetch(W+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(j){ return {status:r.status,j:j}; }); });
+  }
+  function when(n){ try{ return new Date(n).toLocaleString(); }catch(e){ return ''; } }
+
+  // ---- pending school claims ----
+  function loadClaims(){
+    var k=key(); if(!k){ msg('lx-claims-msg','Admin key needed.'); return; }
+    msg('lx-claims-msg','Loading...');
+    post('/admin/lineups/claims',{adminKey:k,status:'pending'}).then(function(r){
+      if(r.status===403){ localStorage.removeItem('courtsenseAdminKey'); msg('lx-claims-msg','That admin key was refused.'); return; }
+      if(!r.j||!r.j.ok){ msg('lx-claims-msg',(r.j&&r.j.error)||'Could not load claims.'); return; }
+      var list=$('lx-claims-list'); list.textContent='';
+      msg('lx-claims-msg',r.j.claims.length?(r.j.claims.length+' pending'):'No pending claims.');
+      r.j.claims.forEach(function(c){ list.appendChild(claimRow(c)); });
+    }).catch(function(){ msg('lx-claims-msg','Could not reach the worker.'); });
+  }
+  function claimRow(c){
+    var box=el('div','lx-claim');
+    box.appendChild(el('div','lx-claim-school',c.schoolName+(c.city?' ('+c.city+')':'')+' · '+c.schoolId));
+    var lines=[
+      'Account: '+(c.accountName||'')+' <'+(c.accountEmail||c.emailHint||'')+'>',
+      'Domain: '+(c.domainHint||''),
+      'On file: '+(c.coachOnFile||'no coach')+(c.verifiedEmailOnFile?' <'+c.verifiedEmailOnFile+'>':''),
+      'District: '+(c.classDistrict||'')+' · Asked '+when(c.at)
+    ];
+    lines.forEach(function(t){ box.appendChild(el('div','lx-claim-line',t)); });
+    var row=el('div','lx-row');
+    var ok=el('button','btn approve','Approve'); ok.type='button';
+    var no=el('button','btn reject','Decline'); no.type='button';
+    var lab=el('label','email-coach'); var cb=document.createElement('input'); cb.type='checkbox'; lab.appendChild(cb); lab.appendChild(document.createTextNode(' Email the coach'));
+    function decide(status){
+      ok.disabled=no.disabled=true;
+      post('/admin/lineups/claim-status',{adminKey:key(),schoolId:c.schoolId,accountId:c.accountId,status:status,emailCoach:status==='declined'&&cb.checked})
+        .then(function(r){
+          if(!r.j||!r.j.ok){ ok.disabled=no.disabled=false; msg('lx-claims-msg',(r.j&&r.j.error)||'That did not save.'); return; }
+          box.textContent=''; box.appendChild(el('div','reviewed-note',c.schoolName+': '+status+(r.j.coachEmailed?', coach emailed':'')));
+        }).catch(function(){ ok.disabled=no.disabled=false; msg('lx-claims-msg','Could not reach the worker.'); });
+    }
+    ok.addEventListener('click',function(){ decide('approved'); });
+    no.addEventListener('click',function(){ decide('declined'); });
+    row.appendChild(ok); row.appendChild(no); row.appendChild(lab);
+    box.appendChild(row);
+    return box;
+  }
+  $('lx-claims-load').addEventListener('click',loadClaims);
+
+  // ---- directory import: dry run first, then Write for that exact text ----
+  var dryText=null;
+  function canWrite(){ $('lx-write').disabled=!(dryText!==null&&dryText===$('lx-csv').value&&$('lx-snap').checked); }
+  function list(title,items){
+    var d=el('details','lx-details'); d.appendChild(el('summary',null,title+' ('+items.length+')'));
+    var ul=el('ul'); items.forEach(function(t){ ul.appendChild(el('li',null,t)); }); d.appendChild(ul);
+    return d;
+  }
+  function showPlan(j){
+    var out=$('lx-import-out'); out.textContent='';
+    var c=j.counts||{};
+    out.appendChild(el('div','lx-counts',(j.dryRun?'Dry run: ':'Written: '+j.written+'. ')+c.rows+' rows, '+c.valid+' valid, '+c.rejected+' rejected, '+c.create+' to create, '+c.alreadyPresent+' already present, '+c.aliasMatches+' alias matches, '+c.ambiguous+' ambiguous.'));
+    var al=list('Alias matches to confirm',(j.aliases||[]).map(function(a){ return a.id+' ('+a.name+') -> '+a.aliasDbRoot+' at /'+a.slug+'/, '+a.match; })); al.open=true; out.appendChild(al);
+    if((j.ambiguous||[]).length) out.appendChild(list('Ambiguous, no alias set',j.ambiguous.map(function(a){ return a.id+' ('+a.name+'): '+a.candidates.join(', '); })));
+    var rj=list('Rejected rows',(j.rejected||[]).map(function(r){ return 'line '+r.line+': '+r.id+' ('+r.reason+')'; })); rj.open=!!(j.rejected||[]).length; out.appendChild(rj);
+    out.appendChild(list('Paths to create',j.paths||[]));
+    out.appendChild(list('Already present (left as is)',j.alreadyPresent||[]));
+  }
+  $('lx-dry').addEventListener('click',function(){
+    var k=key(); if(!k){ msg('lx-import-msg','Admin key needed.'); return; }
+    var text=$('lx-csv').value; dryText=null; canWrite();
+    if(!text.trim()){ msg('lx-import-msg','Paste the CSV first.'); return; }
+    msg('lx-import-msg','Running the dry run...');
+    post('/admin/lineups/directory/import',{adminKey:k,csv:text,dryRun:true}).then(function(r){
+      if(!r.j||!r.j.ok){ msg('lx-import-msg',(r.j&&r.j.error)||'The dry run failed.'); return; }
+      msg('lx-import-msg','Dry run done. Nothing was written.');
+      showPlan(r.j); dryText=text; canWrite();
+    }).catch(function(){ msg('lx-import-msg','Could not reach the worker.'); });
+  });
+  $('lx-csv').addEventListener('input',canWrite);
+  $('lx-snap').addEventListener('change',canWrite);
+  $('lx-write').addEventListener('click',function(){
+    if($('lx-write').disabled) return;
+    var text=dryText; $('lx-write').disabled=true;
+    msg('lx-import-msg','Writing...');
+    post('/admin/lineups/directory/import',{adminKey:key(),csv:text,dryRun:false}).then(function(r){
+      if(!r.j||!r.j.ok){ msg('lx-import-msg',(r.j&&r.j.error)||'The write failed.'); return; }
+      msg('lx-import-msg','Done. '+r.j.written+' records created.');
+      showPlan(r.j); dryText=null;
+    }).catch(function(){ msg('lx-import-msg','Could not reach the worker.'); });
+  });
 })();
 </script>
 </body>
