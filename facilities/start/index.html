@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#082A4F">
+<title>Facility setup | CourtSense</title>
+<meta name="description" content="Tell us how your beach volleyball facility runs, and we will set up CourtSense around it.">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#082A4F;--blue:#0081AB;--gold:#F2B22E;--teal:#217F7F;
+  --paper:#FBF7F0;--ink:#13243A;--slate:#5C6B7A;--line:#E6DDCC;--white:#ffffff;--err:#B42318;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Barlow',-apple-system,sans-serif;font-size:16px;line-height:1.6;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;}
+.hdr{background:var(--navy);padding:10px 16px;}
+.hdr-inner{max-width:760px;margin:0 auto;display:flex;align-items:center;}
+.brand{display:flex;align-items:center;gap:10px;color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2.5px;text-decoration:none;min-height:44px;}
+.brand img{height:30px;width:auto;}
+.progress{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:8px 16px;font-size:14px;color:var(--slate);}
+.progress .bar{max-width:760px;margin:6px auto 0;height:6px;background:var(--line);border-radius:999px;overflow:hidden;}
+.progress .fill{height:100%;width:0;background:var(--teal);transition:width .2s;}
+.progress p{max-width:760px;margin:0 auto;}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px;}
+.kicker{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2.5px;color:var(--blue);}
+h1{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:1.5px;line-height:1.05;color:var(--navy);margin:4px 0 10px;}
+.intro{font-size:18px;margin-bottom:8px;}
+.req-note{font-size:14px;color:var(--slate);margin-bottom:18px;}
+section.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px;margin:16px 0;}
+h2{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;color:var(--navy);line-height:1.1;margin-bottom:6px;}
+h3{font-size:17px;font-weight:700;color:var(--navy);margin:4px 0 6px;}
+label,.q{display:block;font-weight:600;margin:14px 0 4px;}
+.q{margin-bottom:2px;}
+.star{color:var(--err);}
+input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--white);border:1px solid #CFC5B3;border-radius:10px;padding:10px 12px;min-height:44px;}
+textarea{min-height:96px;resize:vertical;}
+textarea.big{min-height:220px;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:1px;}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px;}
+.checks label,label.inline{display:flex;align-items:center;gap:8px;font-weight:400;margin:0;min-height:40px;}
+.checks input,label.inline input{width:20px;height:20px;flex:0 0 auto;}
+.note{background:#EEF6F9;border-left:4px solid var(--blue);border-radius:8px;padding:10px 12px;font-size:15px;margin:10px 0;}
+.note.teal{background:#E9F3F3;border-left-color:var(--teal);}
+.facility{border-top:1px dashed var(--line);padding-top:12px;margin-top:14px;}
+.facility:first-of-type{border-top:none;padding-top:0;margin-top:0;}
+.row{display:flex;gap:10px;}
+.row>div{flex:1;}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:700;border-radius:10px;border:none;cursor:pointer;min-height:48px;padding:10px 18px;}
+.btn.add{background:var(--white);color:var(--navy);border:1px solid var(--navy);margin-top:14px;}
+.btn.remove{background:none;color:var(--slate);border:1px solid var(--line);min-height:40px;padding:6px 12px;font-weight:600;margin-top:10px;}
+.btn.send{background:var(--gold);color:var(--navy);width:100%;font-size:18px;margin-top:12px;}
+.btn[disabled]{opacity:.6;cursor:default;}
+.msg{min-height:24px;margin-top:8px;font-weight:600;}
+.msg.err{color:var(--err);}
+.hidden{display:none !important;}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
+#done h2{color:var(--teal);}
+footer{text-align:center;font-size:14px;color:var(--slate);padding:20px 16px 32px;border-top:1px solid var(--line);}
+footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;display:inline-block;padding:8px 0;}
+footer .season{display:block;font-size:16px;}
+@media (max-width:480px){.checks{grid-template-columns:1fr;}.row{flex-direction:column;gap:0;}h1{font-size:34px;}}
+</style>
+</head>
+<body>
+<div class="hdr"><div class="hdr-inner"><a href="https://courtsense.app/" class="brand"><img src="/logo.png" alt=""><span>CourtSense</span></a></div></div>
+<div class="progress" id="progress"><p id="progress-text">0 of 10 sections started</p><div class="bar"><div class="fill" id="progress-fill"></div></div></div>
+
+<main>
+  <div class="kicker">For facility owners</div>
+  <h1>Facility setup</h1>
+  <p class="intro">Tell us how your facility runs, and we will set up CourtSense around it. About 10 minutes.</p>
+  <p class="req-note">Questions marked <span class="star">*</span> are required. Everything else is optional; skip what does not apply.</p>
+
+  <form id="intake" novalidate>
+    <div class="hp" aria-hidden="true"><label for="fax">Fax</label><input type="text" id="fax" name="fax" tabindex="-1" autocomplete="off"></div>
+
+    <section class="card" id="sec-a" data-sec="a">
+      <h2>A. About you</h2>
+      <label for="a-name">Your name <span class="star">*</span></label><input type="text" id="a-name" maxlength="120" autocomplete="name">
+      <label for="a-role">Your role</label><input type="text" id="a-role" maxlength="120" placeholder="Owner, manager, director">
+      <label for="a-email">Email <span class="star">*</span></label><input type="email" id="a-email" maxlength="200" autocomplete="email">
+      <label for="a-phone">Phone</label><input type="tel" id="a-phone" maxlength="40" autocomplete="tel">
+      <label for="a-business">Business name <span class="star">*</span></label><input type="text" id="a-business" maxlength="120" autocomplete="organization">
+      <label for="a-website">Website</label><input type="url" id="a-website" maxlength="300" placeholder="https://">
+    </section>
+
+    <section class="card" id="sec-b" data-sec="b">
+      <h2>B. Your facilities</h2>
+      <p>One block per location, up to 4.</p>
+      <div id="fac-list"></div>
+      <button type="button" class="btn add" id="fac-add">Add another facility</button>
+      <template id="fac-tpl">
+        <div class="facility">
+          <h3 class="fac-title">Facility</h3>
+          <label for="fX-name">Facility name <span class="star">*</span></label><input type="text" id="fX-name" maxlength="120">
+          <label for="fX-city">City and state <span class="star">*</span></label><input type="text" id="fX-city" maxlength="120" placeholder="Tallahassee, FL">
+          <div class="row">
+            <div><label for="fX-courts">Number of courts <span class="star">*</span></label><input type="number" id="fX-courts" min="1" max="200" inputmode="numeric"></div>
+            <div><label for="fX-setting">Indoor, outdoor or covered</label><select id="fX-setting"><option value="">Choose one</option><option value="outdoor">Outdoor</option><option value="indoor">Indoor</option><option value="covered">Covered</option></select></div>
+          </div>
+          <div class="row">
+            <div><label for="fX-lights">Lights</label><select id="fX-lights"><option value="">Choose one</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div><label for="fX-staffed">Staffed</label><select id="fX-staffed"><option value="">Choose one</option><option value="always">Always</option><option value="sometimes">Sometimes</option><option value="never">Never</option></select></div>
+          </div>
+          <label for="fX-hours">Hours</label><input type="text" id="fX-hours" maxlength="300" placeholder="Weekdays 4 to 10 PM, weekends 8 AM to 10 PM">
+          <p class="q">Programs here</p>
+          <div class="checks">
+            <label><input type="checkbox" id="fX-prog-open_play"> Open play or pickup</label>
+            <label><input type="checkbox" id="fX-prog-adult_leagues"> Adult leagues</label>
+            <label><input type="checkbox" id="fX-prog-kotb"> King or Queen of the Beach</label>
+            <label><input type="checkbox" id="fX-prog-clinics"> Clinics or lessons</label>
+            <label><input type="checkbox" id="fX-prog-juniors"> Juniors</label>
+            <label><input type="checkbox" id="fX-prog-tournaments"> Tournaments</label>
+            <label><input type="checkbox" id="fX-prog-rentals"> Court rentals</label>
+            <label><input type="checkbox" id="fX-prog-private_events"> Private events</label>
+          </div>
+          <button type="button" class="btn remove fac-remove">Remove this facility</button>
+        </div>
+      </template>
+    </section>
+
+    <section class="card" id="sec-c" data-sec="c">
+      <h2>C. Reservations</h2>
+      <p class="q">What do people reserve?</p>
+      <div class="checks">
+        <label><input type="checkbox" id="c-what-court_hour"> Whole court by the hour</label>
+        <label><input type="checkbox" id="c-what-open_play_spot"> A spot in open play</label>
+        <label><input type="checkbox" id="c-what-league_registration"> League registration</label>
+        <label><input type="checkbox" id="c-what-clinic_sessions"> Clinic sessions</label>
+        <label><input type="checkbox" id="c-what-events"> Events</label>
+      </div>
+      <label for="c-who">Who can book?</label>
+      <select id="c-who"><option value="">Choose one</option><option value="members">Members only</option><option value="anyone">Anyone</option><option value="both">Both</option></select>
+      <label for="c-rules">Booking rules</label>
+      <textarea id="c-rules" maxlength="2000" placeholder="How far ahead people can book, how long a booking runs, cancellations, no-shows"></textarea>
+      <label for="c-tool">What do you use for booking today?</label>
+      <input type="text" id="c-tool" maxlength="300" placeholder="An app, a spreadsheet, a group text">
+    </section>
+
+    <section class="card" id="sec-d" data-sec="d">
+      <h2>D. Memberships and passes</h2>
+      <p class="q">Types you offer</p>
+      <div class="checks">
+        <label><input type="checkbox" id="d-type-monthly"> Monthly</label>
+        <label><input type="checkbox" id="d-type-annual"> Annual</label>
+        <label><input type="checkbox" id="d-type-packs"> Class or punch packs</label>
+        <label><input type="checkbox" id="d-type-day_pass"> Day pass</label>
+        <label><input type="checkbox" id="d-type-family"> Family</label>
+      </div>
+      <label for="d-count">About how many members?</label>
+      <input type="text" id="d-count" maxlength="40" inputmode="numeric">
+      <label for="d-juniors">Do juniors (under 18) hold memberships?</label>
+      <select id="d-juniors"><option value="">Choose one</option><option value="yes">Yes</option><option value="no">No</option></select>
+      <p class="note teal" id="juniors-note">We keep only what is needed for juniors: no birthdates, no health information.</p>
+    </section>
+
+    <section class="card" id="sec-e" data-sec="e">
+      <h2>E. Payments</h2>
+      <p class="note" id="payments-note">Payments pass straight through: members pay through your own processor into your own account. CourtSense never touches or holds your money.</p>
+      <label for="e-proc">Which processor do you use?</label>
+      <select id="e-proc"><option value="">Choose one</option><option value="stripe">Stripe</option><option value="square">Square</option><option value="clover">Clover</option><option value="paypal">PayPal</option><option value="other">Other</option><option value="not_sure">Not sure</option></select>
+      <p class="q">What do you charge for?</p>
+      <div class="checks">
+        <label><input type="checkbox" id="e-charge-memberships"> Memberships</label>
+        <label><input type="checkbox" id="e-charge-court_rentals"> Court rentals</label>
+        <label><input type="checkbox" id="e-charge-day_passes"> Day passes</label>
+        <label><input type="checkbox" id="e-charge-leagues"> Leagues</label>
+        <label><input type="checkbox" id="e-charge-clinics"> Clinics</label>
+        <label><input type="checkbox" id="e-charge-events"> Events</label>
+      </div>
+    </section>
+
+    <section class="card" id="sec-f" data-sec="f">
+      <h2>F. Entry and gates</h2>
+      <label for="gate-how">How do people get in today?</label>
+      <select id="gate-how"><option value="">Choose one</option><option value="unlocked">Unlocked during hours</option><option value="key_fob">Key or fob</option><option value="keypad">Keypad code</option><option value="staff">Staff check-in</option><option value="other">Other</option></select>
+      <label for="gate-hardware">Door or gate hardware brand, if any</label>
+      <input type="text" id="gate-hardware" maxlength="120">
+      <div class="row">
+        <div><label for="gate-internet">Internet at the gate?</label><select id="gate-internet"><option value="">Choose one</option><option value="yes">Yes</option><option value="no">No</option><option value="not_sure">Not sure</option></select></div>
+        <div><label for="gate-power">Power at the gate?</label><select id="gate-power"><option value="">Choose one</option><option value="yes">Yes</option><option value="no">No</option><option value="not_sure">Not sure</option></select></div>
+      </div>
+      <p class="q">Who should get in?</p>
+      <div class="checks">
+        <label><input type="checkbox" id="gate-who-members"> Active members</label>
+        <label><input type="checkbox" id="gate-who-reservation"> Players with a reservation now</label>
+        <label><input type="checkbox" id="gate-who-guests"> Guests of members</label>
+        <label><input type="checkbox" id="gate-who-staff"> Staff</label>
+      </div>
+      <label for="gate-time">Any time rules?</label>
+      <textarea id="gate-time" maxlength="2000" placeholder="Members any time, guests only with a member, no entry after 10 PM"></textarea>
+    </section>
+
+    <section class="card" id="sec-g" data-sec="g">
+      <h2>G. Your players</h2>
+      <p class="q">How do players hear about games today?</p>
+      <div class="checks">
+        <label><input type="checkbox" id="g-hear-facebook"> Facebook group</label>
+        <label><input type="checkbox" id="g-hear-groupme"> GroupMe or group text</label>
+        <label><input type="checkbox" id="g-hear-instagram"> Instagram</label>
+        <label><input type="checkbox" id="g-hear-email"> Email list</label>
+        <label><input type="checkbox" id="g-hear-website"> Website</label>
+        <label><input type="checkbox" id="g-hear-word_of_mouth"> Word of mouth</label>
+      </div>
+      <label for="g-count">About how many regular players?</label>
+      <input type="text" id="g-count" maxlength="40" inputmode="numeric">
+    </section>
+
+    <section class="card" id="sec-h" data-sec="h">
+      <h2>H. What matters most</h2>
+      <p class="q">Your top 3 must-haves</p>
+      <input type="text" id="h-must1" maxlength="120" placeholder="1." aria-label="Must-have 1">
+      <input type="text" id="h-must2" maxlength="120" placeholder="2." aria-label="Must-have 2" style="margin-top:8px;">
+      <input type="text" id="h-must3" maxlength="120" placeholder="3." aria-label="Must-have 3" style="margin-top:8px;">
+      <label for="h-nice">Nice-to-haves</label>
+      <textarea id="h-nice" maxlength="2000"></textarea>
+      <label for="h-launch">Target launch date</label>
+      <input type="date" id="h-launch">
+    </section>
+
+    <section class="card" id="sec-i" data-sec="i">
+      <h2>I. Your Claude handoff (optional)</h2>
+      <label for="i-handoff">If you asked your Claude to write a handoff, paste it here.</label>
+      <textarea id="i-handoff" class="big" maxlength="20000"></textarea>
+    </section>
+
+    <section class="card" id="sec-j" data-sec="j">
+      <h2>J. Other facilities</h2>
+      <label for="j-names">Other facility owners with the same need (names and cities)</label>
+      <textarea id="j-names" maxlength="2000"></textarea>
+      <label class="inline" style="margin-top:10px;"><input type="checkbox" id="j-ok"> OK to mention I referred them</label>
+    </section>
+
+    <section class="card" id="send-card">
+      <div id="ts-box"></div>
+      <button type="submit" class="btn send" id="send-btn">Send my facility details</button>
+      <p class="msg" id="send-msg" role="status" aria-live="polite"></p>
+    </section>
+  </form>
+
+  <section class="card hidden" id="done">
+    <h2>Thank you</h2>
+    <p>Thanks, we have your facility details. Mark will follow up within two business days.</p>
+    <p style="margin-top:10px;">A copy of this note is on its way to your email.</p>
+  </section>
+</main>
+
+<footer>
+  <a class="season" href="https://courtsense.app/teams/?src=facility-start">Run your whole season on CourtSense</a>
+  <br><a href="/">Home</a><a href="/privacy/">Privacy</a>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+  var WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
+  var SITE_KEY='0x4AAAAAAFkHEY06nnevuhhM';
+  var TURNSTILE_SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  var MAX_FAC=4;
+  var SECTIONS=['a','b','c','d','e','f','g','h','i','j'];
+  // The choice lists, in the same words the worker allows.
+  var LISTS={
+    prog:['open_play','adult_leagues','kotb','clinics','juniors','tournaments','rentals','private_events'],
+    what:['court_hour','open_play_spot','league_registration','clinic_sessions','events'],
+    type:['monthly','annual','packs','day_pass','family'],
+    charge:['memberships','court_rentals','day_passes','leagues','clinics','events'],
+    gateWho:['members','reservation','guests','staff'],
+    hear:['facebook','groupme','instagram','email','website','word_of_mouth']
+  };
+  var $=function(id){ return document.getElementById(id); };
+
+  // ── Pure helpers (also read by the page check) ────────────────────────────
+  var K={
+    // ?src= from the address: letters, digits, dot, dash and underscore only.
+    srcOf:function(search){ var m=/[?&]src=([^&#]*)/.exec(search||''); var v=m?decodeURIComponent(m[1].replace(/\+/g,' ')):''; return /^[A-Za-z0-9_.-]{1,60}$/.test(v)?v:''; },
+    // The request body from a flat map of answers (id to value or true/false).
+    bodyFrom:function(v,facCount){
+      var s=function(id){ return String(v[id]==null?'':v[id]).trim(); };
+      var picks=function(prefix,list){ return list.filter(function(x){ return v[prefix+x]===true; }); };
+      var facs=[];
+      for(var i=0;i<facCount;i++){
+        var p='f'+i+'-';
+        facs.push({ name:s(p+'name'), cityState:s(p+'city'), courts:s(p+'courts'), setting:s(p+'setting'), lights:s(p+'lights'), hours:s(p+'hours'), staffed:s(p+'staffed'), programs:picks(p+'prog-',LISTS.prog) });
+      }
+      return {
+        about:{ name:s('a-name'), role:s('a-role'), email:s('a-email'), phone:s('a-phone'), business:s('a-business'), website:s('a-website') },
+        facilities:facs,
+        reservations:{ what:picks('c-what-',LISTS.what), who:s('c-who'), rules:s('c-rules'), tool:s('c-tool') },
+        memberships:{ types:picks('d-type-',LISTS.type), count:s('d-count'), juniors:s('d-juniors') },
+        payments:{ processor:s('e-proc'), chargeFor:picks('e-charge-',LISTS.charge) },
+        entry:{ how:s('gate-how'), hardware:s('gate-hardware'), internet:s('gate-internet'), power:s('gate-power'), who:picks('gate-who-',LISTS.gateWho), timeRules:s('gate-time') },
+        players:{ hear:picks('g-hear-',LISTS.hear), count:s('g-count') },
+        priorities:{ must:[s('h-must1'),s('h-must2'),s('h-must3')].filter(Boolean), nice:s('h-nice'), launch:s('h-launch') },
+        handoff:s('i-handoff'),
+        referrals:{ names:s('j-names'), okToMention:v['j-ok']===true }
+      };
+    },
+    // The first missing required answer, as [field id, message], or null.
+    missing:function(b){
+      if(!b.about.name) return ['a-name','Add your name.'];
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.about.email)) return ['a-email','Add an email we can reach you at.'];
+      if(!b.about.business) return ['a-business','Add your business name.'];
+      for(var i=0;i<b.facilities.length;i++){
+        var f=b.facilities[i];
+        if(!f.name) return ['f'+i+'-name','Add the facility name.'];
+        if(!f.cityState) return ['f'+i+'-city','Add the city and state.'];
+        if(!/^\d{1,3}$/.test(f.courts)||+f.courts<1) return ['f'+i+'-courts','Add the number of courts.'];
+      }
+      return null;
+    },
+    // The worker's field path ("facilities.1.courts") as the page's field id.
+    fieldId:function(path){
+      var m=/^facilities\.(\d)\.(\w+)$/.exec(path||'');
+      if(m) return 'f'+m[1]+'-'+(m[2]==='cityState'?'city':m[2]);
+      var map={ 'about.name':'a-name','about.email':'a-email','about.business':'a-business','about.role':'a-role','about.phone':'a-phone','about.website':'a-website','priorities.launch':'h-launch','handoff':'i-handoff' };
+      return map[path]||'';
+    },
+    // How many of the ten sections have any answer.
+    started:function(b){
+      var any=function(o){ return Object.keys(o).some(function(k){ var x=o[k]; return Array.isArray(x)?x.length>0:x===true||(typeof x==='string'&&x!==''); }); };
+      var n=0;
+      if(any(b.about)) n++;
+      if(b.facilities.some(any)) n++;
+      [b.reservations,b.memberships,b.payments,b.entry,b.players,b.priorities].forEach(function(o){ if(any(o)) n++; });
+      if(b.handoff) n++;
+      if(b.referrals.names||b.referrals.okToMention) n++;
+      return n;
+    },
+    errText:function(code,fallback){
+      var m={ turnstile:'Complete the check first.', rate_limited:'Too many tries just now. Try again later.', too_large:'That is more than the form can take. Shorten the longest answer.', unavailable:'The form is not available right now. Try again in a minute.' };
+      return m[code]||fallback||"Couldn't send right now. Try again.";
+    }
+  };
+  window.__facilityK=K;
+
+  // ── Facilities: one block per location, up to 4 ─────────────────────────────
+  function facCount(){ return $('fac-list').children.length; }
+  function renumber(){
+    var list=$('fac-list'), n=list.children.length;
+    for(var i=0;i<n;i++){
+      var box=list.children[i];
+      box.querySelector('.fac-title').textContent='Facility '+(i+1);
+      box.querySelectorAll('[id]').forEach(function(e){ e.id=e.id.replace(/^f(X|\d)-/,'f'+i+'-'); });
+      box.querySelectorAll('label[for]').forEach(function(e){ e.setAttribute('for',e.getAttribute('for').replace(/^f(X|\d)-/,'f'+i+'-')); });
+      box.querySelector('.fac-remove').classList.toggle('hidden',n===1);
+    }
+    $('fac-add').classList.toggle('hidden',n>=MAX_FAC);
+  }
+  function addFacility(){
+    if(facCount()>=MAX_FAC) return;
+    var node=$('fac-tpl').content.firstElementChild.cloneNode(true);
+    node.querySelector('.fac-remove').addEventListener('click',function(){ node.parentNode.removeChild(node); renumber(); progress(); });
+    $('fac-list').appendChild(node);
+    renumber();
+  }
+
+  // ── Reading the form ─────────────────────────────────────────────────────────
+  function readAll(){
+    var v={};
+    document.querySelectorAll('#intake input, #intake select, #intake textarea').forEach(function(e){
+      if(!e.id||e.id==='fax'||/^fX-/.test(e.id)) return;
+      v[e.id]=e.type==='checkbox'?e.checked:e.value;
+    });
+    return K.bodyFrom(v,facCount());
+  }
+  function progress(){
+    var n=K.started(readAll());
+    $('progress-text').textContent=n+' of '+SECTIONS.length+' sections started';
+    $('progress-fill').style.width=Math.round(n*100/SECTIONS.length)+'%';
+  }
+
+  // ── Turnstile ────────────────────────────────────────────────────────────────
+  var tsToken='', tsWidget=null;
+  function loadCheck(){
+    function draw(){ if(!window.turnstile||tsWidget!==null) return; tsWidget=window.turnstile.render('#ts-box',{ sitekey:SITE_KEY, theme:'light', callback:function(t){ tsToken=t; }, 'expired-callback':function(){ tsToken=''; }, 'error-callback':function(){ tsToken=''; } }); }
+    if(window.turnstile){ draw(); return; }
+    var sc=document.createElement('script'); sc.src=TURNSTILE_SCRIPT; sc.async=true; sc.onload=draw; document.head.appendChild(sc);
+  }
+  function useCheck(){ var t=tsToken; tsToken=''; if(window.turnstile&&tsWidget!==null){ try{ window.turnstile.reset(tsWidget); }catch(e){} } return t; }
+
+  // ── Sending ──────────────────────────────────────────────────────────────────
+  var busy=false;
+  function say(text,err){ var m=$('send-msg'); m.textContent=text||''; m.className='msg'+(err?' err':''); }
+  function focusField(id){ var e=id&&$(id); if(e){ try{ e.focus(); if(e.scrollIntoView) e.scrollIntoView({block:'center'}); }catch(x){} } }
+  function send(ev){
+    if(ev&&ev.preventDefault) ev.preventDefault();
+    if(busy) return;
+    var body=readAll();
+    var miss=K.missing(body);
+    if(miss){ say(miss[1],true); focusField(miss[0]); return; }
+    if(!tsToken){ say(K.errText('turnstile'),true); return; }
+    body.turnstile=useCheck();
+    body.src=K.srcOf(location.search);
+    body.fax=$('fax').value;
+    busy=true; $('send-btn').disabled=true; say('Sending...');
+    fetch(WORKER+'/facilities/intake',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) })
+      .then(function(r){ return r.json().then(function(j){ return { status:r.status, j:j||{} }; }, function(){ return { status:r.status, j:{} }; }); })
+      .then(function(res){
+        busy=false; $('send-btn').disabled=false;
+        if(res.status===200&&res.j.ok===true){
+          $('intake').classList.add('hidden'); $('progress').classList.add('hidden'); $('done').classList.remove('hidden');
+          try{ window.scrollTo(0,0); }catch(e){}
+          return;
+        }
+        say(K.errText(res.j.code,res.j.error),true);
+        focusField(K.fieldId(res.j.field));
+      }, function(){ busy=false; $('send-btn').disabled=false; say("Couldn't reach CourtSense. Check your connection and try again.",true); });
+  }
+
+  addFacility();
+  $('fac-add').addEventListener('click',function(){ addFacility(); progress(); });
+  $('intake').addEventListener('submit',send);
+  $('intake').addEventListener('input',progress);
+  $('intake').addEventListener('change',progress);
+  loadCheck();
+})();
+</script>
+</body>
+</html>
