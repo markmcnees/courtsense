@@ -250,6 +250,22 @@
       <div id="lx-claims-list"></div>
     </div>
   </div>
+  <div class="card lx-card" id="lx-test-card">
+    <div class="card-top"><div class="card-head">
+      <div class="card-school">Test schools</div>
+      <div class="card-sub">ZZ Test A and ZZ Test B, for phone-testing the lineup exchange. Hidden everywhere except the test preview at /lineups/?preview=1. Claim them at /lineup/start/?test=1 with the account whose email is on file for each. The schools stay; clean-up removes only their exchanges, claims and player lists.</div>
+    </div></div>
+    <div class="lx-body">
+      <div class="lx-row">
+        <button type="button" class="btn lx-btn" id="lx-test-create-dry">Create test schools (dry run)</button>
+        <button type="button" class="btn lx-btn" id="lx-test-create">Create test schools (write)</button>
+        <button type="button" class="btn lx-btn" id="lx-test-clean-dry">Clean up test data (dry run)</button>
+        <button type="button" class="btn lx-btn" id="lx-test-clean">Clean up test data (write)</button>
+      </div>
+      <div class="lx-msg" id="lx-test-msg"></div>
+      <div id="lx-test-list"></div>
+    </div>
+  </div>
   <div class="card lx-card" id="lx-import-card">
     <div class="card-top"><div class="card-head">
       <div class="card-school">Import directory</div>
@@ -1437,6 +1453,42 @@ window.csColorKit=(function(){
   }
   $('lx-claims-load').addEventListener('click',loadClaims);
   $('lx-approved-load').addEventListener('click',loadApproved);
+
+  // ---- test schools: create and clean up (worker src/test-schools.ts) ----
+  // Each write runs the dry run first and asks to confirm what it will touch.
+  function testLines(j){
+    var out=[];
+    if(j.code==='exists'){ out.push('Already there, nothing created:'); (j.existing||[]).forEach(function(p){ out.push('  '+p); }); return out; }
+    if(j.records){ out.push(j.dryRun?'Would create:':'Created:'); Object.keys(j.records).forEach(function(p){ var r=j.records[p]||{}; out.push('  '+p+' ('+(r.name||'')+', '+(r.verifiedCoachEmail||'')+')'); }); return out; }
+    if(j.paths){
+      out.push((j.dryRun?'Would delete ':'Deleted ')+(j.dryRun?j.count:j.deleted)+' paths, for '+(j.keys||[]).length+' test exchanges:');
+      (j.paths||[]).concat(j.tokenPaths||[]).forEach(function(p){ out.push('  '+p); });
+    }
+    return out;
+  }
+  function testShow(r){
+    var list=$('lx-test-list'); list.textContent='';
+    if(r.status===403){ localStorage.removeItem('courtsenseAdminKey'); msg('lx-test-msg','That admin key was refused.'); return; }
+    if(!r.j){ msg('lx-test-msg','Could not read the answer.'); return; }
+    msg('lx-test-msg',r.j.ok?(r.j.dryRun?'Dry run: nothing was written.':'Done.'):(r.j.error||'That did not work.'));
+    testLines(r.j).forEach(function(t){ list.appendChild(el('div','lx-claim-line',t)); });
+  }
+  function testRun(path,write){
+    var k=key(); if(!k){ msg('lx-test-msg','Admin key needed.'); return; }
+    msg('lx-test-msg','Working...');
+    post(path,{adminKey:k}).then(function(r){
+      testShow(r);
+      if(!write||!r.j||!r.j.ok) return;
+      var ask=path==='/admin/lineups/test-schools'?'Create these two paths?\n'+(r.j.paths||[]).join('\n'):'Delete '+r.j.count+' paths of test data? The test schools themselves stay.';
+      if(!window.confirm(ask)){ msg('lx-test-msg','Cancelled. Nothing was written.'); return; }
+      msg('lx-test-msg','Writing...');
+      return post(path,{adminKey:k,write:true}).then(testShow);
+    }).catch(function(){ msg('lx-test-msg','Could not reach the worker.'); });
+  }
+  $('lx-test-create-dry').addEventListener('click',function(){ testRun('/admin/lineups/test-schools',false); });
+  $('lx-test-create').addEventListener('click',function(){ testRun('/admin/lineups/test-schools',true); });
+  $('lx-test-clean-dry').addEventListener('click',function(){ testRun('/admin/lineups/test-cleanup',false); });
+  $('lx-test-clean').addEventListener('click',function(){ testRun('/admin/lineups/test-cleanup',true); });
 
   // ---- directory import: dry run first, then Write for that exact text ----
   var dryText=null;

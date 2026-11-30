@@ -56,6 +56,7 @@ td.none{color:var(--slate);font-style:italic;}
 .review .note{font-size:13px;color:var(--slate);margin-top:8px;}
 .vs{color:var(--slate);font-family:'Barlow',sans-serif;font-size:16px;letter-spacing:0;margin:0 6px;}
 .msg{font-size:15px;color:var(--slate);}
+.preview-banner{background:#13243A;color:#F2B22E;font-weight:700;text-align:center;padding:10px 12px;border-radius:10px;margin-bottom:12px;letter-spacing:.5px;}
 .hidden{display:none;}
 .cta{text-align:center;font-size:16px;padding:18px 16px 6px;}
 .cta a{text-decoration:none;}
@@ -69,6 +70,7 @@ footer a{margin:0 6px;text-decoration:none;}
 <div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a></div>
 
 <main>
+  <p class="preview-banner hidden" id="preview-banner">Test preview: not public</p>
   <section class="card">
     <div class="kicker">High school beach dual lineups</div>
     <h1 id="title">Dual Lineups</h1>
@@ -150,7 +152,16 @@ footer a{margin:0 6px;text-decoration:none;}
     if(!parts.length)return 'at the start';
     return parts.join(' ')+' before the start';
   }
-  function link(text, q){ var a=el('a',null,text); a.href='/lineups/'+queryString(q); return a; }
+  // ?preview=1: the test duals only, from the admin preview route (never cached, never the
+  // public route), shown with the same page code under a "Test preview: not public" banner.
+  var PREVIEW=/[?&]preview=1(&|$)/.test(location.search);
+  function link(text, q){ var a=el('a',null,text); var qs=queryString(q); a.href='/lineups/'+qs+(PREVIEW?(qs?'&':'?')+'preview=1':''); return a; }
+  // The admin key the way coach-admin keeps it: saved in this browser, else asked once (not saved).
+  function adminKey(){
+    var k=''; try{ k=(localStorage.getItem('courtsenseAdminKey')||'').trim(); }catch(e){ k=''; }
+    if(!k){ try{ k=(window.prompt('Admin key for the test preview:')||'').trim(); }catch(e){ k=''; } }
+    return k;
+  }
 
   function courtTable(d){
     var t=el('table'), head=el('tr');
@@ -252,8 +263,23 @@ footer a{margin:0 6px;text-decoration:none;}
       show('error');
     },function(){ hide('loading'); show('error'); });
   }
+  function loadPreview(q){
+    ['error','empty','truncated'].forEach(hide); show('preview-banner'); show('loading');
+    var k=adminKey();
+    if(!k){ hide('loading'); $('error-title').textContent='Admin key needed'; $('error-text').textContent='Save the admin key on coach-admin in this browser, then reload.'; show('error'); return Promise.resolve(); }
+    var body={ adminKey:k }; if(q.dual)body.dual=q.dual;
+    return fetch(WORKER+'/admin/lineups/public-preview',{ method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), cache:'no-store' }).then(function(r){
+      return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, j:j }; });
+    }).then(function(res){
+      hide('loading');
+      if(res.status===200&&res.j&&res.j.ok===true&&res.j.preview===true){ render(q,res.j); return; }
+      $('error-title').textContent=res.status===403?'That admin key was refused':"We couldn't load the test preview";
+      $('error-text').textContent='Nothing here is public.';
+      show('error');
+    },function(){ hide('loading'); show('error'); });
+  }
   window.__lineupsPage={ readQuery:readQuery, queryString:queryString, minutesLabel:minutesLabel, viewOf:viewOf };
-  window.__lineupsReady=load(readQuery(location.search));
+  window.__lineupsReady=PREVIEW?loadPreview(readQuery(location.search)):load(readQuery(location.search));
 })();
 </script>
 </body>

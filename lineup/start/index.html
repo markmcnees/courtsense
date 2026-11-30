@@ -293,7 +293,14 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     },
     // Movement flags (worker src/movement.ts): one line per player, never a ruling.
     flagLine:function(f){ return 'Pair '+f.toCourt+': '+(f.name||'A player')+', last posted on Pair '+f.fromCourt; },
-    reviewLock:function(m){ return !m?'':m.locked?'The time to add a reason has passed.':'You can add or change the reason until '+m.lockLabel+'.'; }
+    reviewLock:function(m){ return !m?'':m.locked?'The time to add a reason has passed.':'You can add or change the reason until '+m.lockLabel+'.'; },
+    // Hidden test schools (ids start zz_test_). ?test=1 shows them in the claim search; a test
+    // school's opponent search shows test schools only. Visibility only: the worker decides who
+    // may claim, and refuses any exchange that mixes a test school with a real one.
+    isTest:function(id){ return typeof id==='string'&&id.indexOf('zz_test_')===0; },
+    testView:function(search){ return /[?&]test=1(&|$)/.test(search||''); },
+    searchPath:function(q,mode,testView,mySchool){ return '/lineups/schools?q='+encodeURIComponent(q)+((mode==='claim'&&testView)||(mode==='opp'&&this.isTest(mySchool))?'&test=1':''); },
+    keepRows:function(rows,mode,mySchool){ var t=this; return mode==='opp'&&t.isTest(mySchool)?rows.filter(function(r){ return t.isTest(r.id); }):rows; }
   };
   window.__lineupStartK=K;
 
@@ -331,7 +338,8 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   // ── Type-ahead over the school directory ───────────────────────────────────
   // notListed: when given, a last "Not listed" row lets the typed name through (free typing
   // only after the directory matches are shown).
-  function typeahead(inputId,listId,onPick,notListed){
+  // mode: 'claim' or 'opp' (see K.searchPath and K.keepRows for the test schools).
+  function typeahead(inputId,listId,onPick,notListed,mode){
     var timer=null, inp=$(inputId), list=$(listId);
     inp.addEventListener('input',function(){
       onPick(null);
@@ -339,21 +347,22 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       var q=inp.value.trim();
       if(q.length<2){ list.textContent=''; list.classList.add('hidden'); return; }
       timer=setTimeout(function(){
-        get('/lineups/schools?q='+encodeURIComponent(q)).then(function(res){
+        get(K.searchPath(q,mode,K.testView(location.search),mySchool)).then(function(res){
           list.textContent='';
-          var rows=(res.j&&Array.isArray(res.j.schools))?res.j.schools:[];
+          var rows=K.keepRows((res.j&&Array.isArray(res.j.schools))?res.j.schools:[],mode,mySchool);
+          var free=notListed&&!(mode==='opp'&&K.isTest(mySchool));
           rows.forEach(function(s){
             var li=el('li'), b=el('button',{type:'button'});
             b.appendChild(el('span',null,s.name)); if(s.city){ b.appendChild(document.createTextNode(' ')); b.appendChild(el('span',{'class':'city'},s.city)); }
             b.addEventListener('click',function(){ inp.value=s.name; list.textContent=''; list.classList.add('hidden'); onPick(s); });
             li.appendChild(b); list.appendChild(li);
           });
-          if(notListed){
+          if(free){
             var nl=el('li'), nb=el('button',{type:'button','class':'not-listed'},'Not listed? Use "'+q+'"');
             nb.addEventListener('click',function(){ list.textContent=''; list.classList.add('hidden'); notListed(q); });
             nl.appendChild(nb); list.appendChild(nl);
           }
-          list.classList.toggle('hidden',!rows.length&&!notListed);
+          list.classList.toggle('hidden',!rows.length&&!free);
         });
       },250);
     });
@@ -628,9 +637,9 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     $('opp-picked').textContent=t; $('opp-picked').classList.toggle('hidden',!t);
     drawTz();
   }
-  typeahead('opp-q','opp-list',pickOpp,function(name){ pickOpp({ id:'', name:name, unlisted:true }); });
+  typeahead('opp-q','opp-list',pickOpp,function(name){ pickOpp({ id:'', name:name, unlisted:true }); },'opp');
   $('x-ha').addEventListener('change',drawTz);
-  typeahead('claim-q','claim-list',function(s){ claimPick=s; $('claim-btn').disabled=!s; $('claim-picked').classList.toggle('hidden',!s); $('claim-picked').textContent=s?s.name+(s.city?', '+s.city:''):''; hide('claim-app'); });
+  typeahead('claim-q','claim-list',function(s){ claimPick=s; $('claim-btn').disabled=!s; $('claim-picked').classList.toggle('hidden',!s); $('claim-picked').textContent=s?s.name+(s.city?', '+s.city:''):''; hide('claim-app'); },null,'claim');
   $('signin-btn').addEventListener('click',function(){ if(window.CourtSenseAuth) CourtSenseAuth.showLogin('Sign in to run lineup exchanges for your school.'); });
   $('claim-btn').addEventListener('click',claim);
   $('new-btn').addEventListener('click',newScreen);
