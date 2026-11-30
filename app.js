@@ -250,7 +250,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.244';
+const APP_VERSION='1.1.245';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1762,12 +1762,14 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     </div>
 <div class="card"><div class="card-title"><span class="bar"></span> Season Schedule</div>
       <div id="dash-schedule"></div>
+      <div id="lineup-x-incoming" style="display:none;"></div>
       <div id="dash-schedule-add" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-lighter);">
         <div style="font-family:'Bebas Neue';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:8px;">Add Game</div>
         <div class="form-row" style="margin-bottom:8px;">
           <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Date</label><input type="date" class="form-input" id="sched-date" style="padding:8px;font-size:13px;"></div>
-          <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Opponent</label><input type="text" class="form-input" id="sched-opp" placeholder="e.g. Chiles" style="padding:8px;font-size:13px;"></div>
+          <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Opponent</label><input type="text" class="form-input" id="sched-opp" placeholder="e.g. Chiles" autocomplete="off" oninput="schedOppInput()" style="padding:8px;font-size:13px;"></div>
         </div>
+        <div id="sched-opp-picks" style="margin:-2px 0 8px;"></div>
         <div class="form-row" style="margin-bottom:8px;">
           <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Location</label>
             <select class="form-select" id="sched-loc" style="padding:8px;font-size:13px;"><option value="home">Home</option><option value="away">Away</option><option value="neutral">Neutral</option></select></div>
@@ -2865,7 +2867,10 @@ const LINEUP_ERR={
   email_failed:"Couldn't send the email. Try again.",
   dual_over:'That dual is over.',
   post_first:'Post your lineup first, then send the link.',
-  no_start_time:'Add a start time to this game first.'
+  no_start_time:'Add a start time to this game first.',
+  opponent_claimed:'Their coach is on the lineup exchange. We email them when you post.',
+  no_suggestion:"There's no coach email on file for that school. Enter one.",
+  on_courtsense:"That opponent is on CourtSense, so their coach posts in the app."
 };
 // The dual the panel is on, for every lineup route.
 function lineupDual(extra){ return Object.assign({opponent:_lineup.opp,date:_lineup.date,guest:true},extra||{}); }
@@ -2998,6 +3003,8 @@ function lineupRender(){
   el.style.display='block';
   const O=lineupEsc(_lineup.opp), st=_lineup.state, mine=st&&st.mine;
   let h=`<div style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;color:var(--blue);margin-bottom:10px;word-break:break-word;">SHARED LINEUP vs ${O}</div>`;
+  // Exchanges carry the dual's time in the home school's zone ("4:00 PM CT").
+  if(st&&st.time)h+=`<div id="lineup-start-line" style="font-size:12px;color:var(--gray);margin:-6px 0 8px;">Starts ${lineupEsc(st.time)}</div>`;
   if(!st){
     h+=`<div style="font-size:13px;color:var(--gray);">${_lineup.err?"Couldn't load lineups right now.":'Checking lineups...'}</div>`;
   }else if(st.revealed){
@@ -3035,11 +3042,17 @@ function lineupOnTimeText(st){
   const amt=hrs>=1?(hrs+' hour'+(hrs===1?'':'s')):(m+' minute'+(m===1?'':'s'));
   return 'Posted '+amt+' before start'+(st.late?', under 24 hours':'');
 }
-// Guest duals: the invite card. No address on file yet shows the email box; after a send it
-// shows the masked address the worker returns, with Send again.
+// Guest duals: the invite card. No address on file yet shows the email box (and, when the
+// school directory has a coach email, a button to send there, shown masked); after a send it
+// shows the masked address the worker returns, with Send again. An opponent with an approved
+// coach on the lineup exchange is emailed by the worker when this side posts: no invite.
 function lineupInviteHtml(st){
   const inv=st.invite;
   let h=`<div style="margin-top:12px;padding:10px;background:var(--off-white);border-radius:8px;">`;
+  if(st.opponentClaimed){
+    h+=`<div style="font-size:13px;color:var(--charcoal);">Their coach is on the CourtSense lineup exchange. We email them when you post.</div>`;
+    return h+`</div>`;
+  }
   // The worker sends the link only after this side has posted, and only for a game with a start time.
   if(!st.mine||!st.mine.released){
     h+=`<div style="font-size:13px;color:var(--charcoal);">Opponent isn't on CourtSense yet. Post your lineup first, then send the link.</div>`;
@@ -3051,6 +3064,7 @@ function lineupInviteHtml(st){
     h+=`<button class="btn btn-small" style="min-height:44px;margin-top:8px;background:none;border:1px solid var(--gray-lighter);color:var(--charcoal);" onclick="lineupInviteAgain()"${_lineup.busy?' disabled':''}>Send again</button>`;
   }else{
     h+=`<div style="font-size:13px;color:var(--charcoal);margin-bottom:8px;">Opponent isn't on CourtSense yet. Enter their coach's email and we'll send them a private link to post their lineup. Both lineups unlock together.</div>`;
+    if(st.suggestion)h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">${lineupBtn('lineupInvite(true)','Send to Coach Email on File ('+lineupEsc(st.suggestion)+')','var(--green)')}</div><div style="font-size:12px;color:var(--gray);margin-bottom:6px;">Or enter another email:</div>`;
     h+=`<input type="email" id="lineup-invite-email" class="form-input" autocomplete="off" placeholder="Their coach's email" value="${lineupEsc(_lineup.inviteDraft)}" oninput="_lineup.inviteDraft=this.value" style="padding:10px;font-size:16px;margin-bottom:8px;">`;
     h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;">${lineupBtn('lineupInvite()','Send Private Link','var(--blue)')}</div>`;
   }
@@ -3058,14 +3072,20 @@ function lineupInviteHtml(st){
 }
 function lineupGoSetTime(){ if(typeof schedGoSetTime==='function')schedGoSetTime(_lineup.date,_lineup.opp); }
 function lineupInviteAgain(){ _lineup.inviteOpen=true; lineupRender(); const i=document.getElementById('lineup-invite-email'); if(i)i.focus(); }
-async function lineupInvite(){
+// useSuggested: send to the opponent's coach email on file (the worker only ever shows it masked).
+async function lineupInvite(useSuggested){
   if(_lineup.busy||!_lineup.aid)return;
-  const inp=document.getElementById('lineup-invite-email');
-  const email=String((inp&&inp.value)||_lineup.inviteDraft||'').trim();
-  if(!email||email.length>200||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ _lineup.msg=LINEUP_ERR.bad_email; lineupRender(); return; }
+  let body;
+  if(useSuggested===true){ body={useSuggested:true}; }
+  else{
+    const inp=document.getElementById('lineup-invite-email');
+    const email=String((inp&&inp.value)||_lineup.inviteDraft||'').trim();
+    if(!email||email.length>200||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ _lineup.msg=LINEUP_ERR.bad_email; lineupRender(); return; }
+    body={email};
+  }
   _lineup.busy=true; _lineup.msg=''; lineupRender();
   const aid=_lineup.aid;
-  const j=await lineupCall('/lineup/invite',lineupDual({email}));
+  const j=await lineupCall('/lineup/invite',lineupDual(body));
   _lineup.busy=false;
   if(_lineup.aid!==aid)return;
   if(j.ok){ _lineup.state=j; _lineup.inviteDraft=''; _lineup.inviteOpen=false; toast('Private link sent ✓'); lineupRender(); if(!_lineup.timer&&!j.revealed)_lineup.timer=setInterval(lineupTick,LINEUP_POLL_MS); return; }
@@ -5425,7 +5445,53 @@ function renderDash(){
   if(addEl)addEl.style.display=currentRole==='coach'?'block':'none';
 }
 
+// ── Lineup exchanges from other schools ──────────────────────────────────────
+// Every upcoming exchange another school started against this school (POST /lineup/exchanges),
+// even with no game on this schedule. "Add to my schedule" writes the game with that date,
+// time and opponent through schedAddEntry. Coaches on a live high school only.
+let _lineupX={rows:[],at:0,busy:false};
+const LINEUP_X_MS=5*60*1000;
+async function lineupXLoad(force){
+  if(typeof HS_ACCOUNT_SIGNIN==='undefined'||!HS_ACCOUNT_SIGNIN||currentRole!=='coach'||_lineupX.busy)return;
+  if(!force&&Date.now()-_lineupX.at<LINEUP_X_MS){ lineupXRender(); return; }
+  _lineupX.busy=true; _lineupX.at=Date.now();
+  const j=await lineupCall('/lineup/exchanges',{});
+  _lineupX.busy=false;
+  if(j.ok&&Array.isArray(j.exchanges))_lineupX.rows=j.exchanges;
+  lineupXRender();
+}
+function lineupXRender(){
+  const el=document.getElementById('lineup-x-incoming');
+  if(!el)return;
+  const rows=(_lineupX.rows||[]).filter(x=>x&&x.date>=td());
+  if(typeof HS_ACCOUNT_SIGNIN==='undefined'||!HS_ACCOUNT_SIGNIN||currentRole!=='coach'||!rows.length){ el.style.display='none'; el.innerHTML=''; return; }
+  let h=`<div style="font-family:'Bebas Neue';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin:14px 0 6px;">Lineup exchanges from other schools</div>`;
+  rows.forEach(x=>{
+    const when=(x.dayLabel||x.date)+(x.time?' at '+x.time:'');
+    h+=`<div class="lineup-x-row" style="padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.04);">
+      <div style="font-weight:700;font-size:14px;word-break:break-word;">${x.location==='away'?'@':'vs'} ${schedEsc(x.opponent)}</div>
+      <div style="font-size:12px;color:var(--gray);">${schedEsc(when)}. They ${x.opponentStatus==='posted'?'posted':'have not posted'}.</div>`;
+    if(x.onSchedule)h+=`<div style="font-size:12px;color:var(--green);margin-top:4px;">On your schedule. Post your lineup from the Duals tab.</div>`;
+    else h+=`<button class="btn btn-small" style="min-height:40px;margin-top:6px;background:var(--blue);color:#fff;border:none;" onclick="lineupXAdd('${schedEsc(x.key)}')">Add to my schedule</button>`;
+    h+='</div>';
+  });
+  el.innerHTML=h; el.style.display='block';
+}
+function lineupXAdd(key){
+  if(currentRole!=='coach')return;
+  const x=(_lineupX.rows||[]).find(r=>r&&r.key===key);
+  if(!x||x.onSchedule)return;
+  const startTime=schedStartTime(x.startTime);
+  const entry={id:gi('sch'),date:x.date,opponent:x.opponent,location:x.location==='away'?'away':x.location==='home'?'home':'neutral',time:startTime?schedTimeLabel(startTime):null};
+  if(startTime)entry.startTime=startTime;
+  schedAddEntry(entry);
+  x.onSchedule=true;
+  toast('Game added!');
+  lineupXRender();
+}
+
 function renderSchedule(){
+  lineupXLoad(false);
   const games=[...D.schedule.filter(inSeason)].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   if(!games.length){document.getElementById('dash-schedule').innerHTML='<div style="color:var(--gray);font-size:13px;text-align:center;padding:12px;">No schedule data yet.</div>';return;}
   const today=td();
@@ -5527,10 +5593,59 @@ function schedGoSetTime(date,opp){
 function schedStartTime(v){ v=String(v||'').trim().slice(0,5); return /^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:null; }
 // "16:00" as "4:00 PM".
 function schedTimeLabel(hhmm){ const h=+hhmm.slice(0,2); return ((h%12)||12)+':'+hhmm.slice(3,5)+(h<12?' AM':' PM'); }
+// ── Opponent entry: directory first ──────────────────────────────────────────
+// For a live high school, typing an opponent shows matching schools from the school directory
+// (GET /lineups/schools). Free typing counts only after the coach taps "Not listed", so the
+// lineup exchange can find the school. Everything shown is escaped.
+let _schedOpp={picked:'',free:false,rows:[],timer:null};
+function schedOppInput(){
+  const inp=document.getElementById('sched-opp'), box=document.getElementById('sched-opp-picks');
+  _schedOpp.picked=''; _schedOpp.free=false;
+  if(!box||!inp)return;
+  if(typeof HS_ACCOUNT_SIGNIN==='undefined'||!HS_ACCOUNT_SIGNIN){ box.innerHTML=''; return; }
+  clearTimeout(_schedOpp.timer);
+  const q=inp.value.trim();
+  if(q.length<2){ box.innerHTML=''; return; }
+  _schedOpp.timer=setTimeout(async()=>{
+    let rows=[];
+    try{ const r=await fetch(AUTH_WORKER+'/lineups/schools?q='+encodeURIComponent(q)); const j=await r.json(); rows=(j&&Array.isArray(j.schools))?j.schools.slice(0,8):[]; }catch(e){ rows=[]; }
+    if(inp.value.trim()!==q)return;
+    _schedOpp.rows=rows;
+    let h='';
+    rows.forEach((x,i)=>{ h+=`<button type="button" class="btn btn-small" style="display:block;width:100%;text-align:left;min-height:40px;margin-top:4px;background:var(--off-white);color:var(--charcoal);border:1px solid var(--gray-lighter);" onclick="schedOppPick(${i})">${schedEsc(x.name)}${x.city?' <span style="color:var(--gray);font-size:12px;">'+schedEsc(x.city)+'</span>':''}</button>`; });
+    h+=`<button type="button" id="sched-opp-free" class="btn btn-small" style="display:block;width:100%;text-align:left;min-height:40px;margin-top:4px;background:none;color:var(--gray);border:1px dashed var(--gray-lighter);" onclick="schedOppFree()">Not listed? Use "${schedEsc(q)}"</button>`;
+    box.innerHTML=h;
+  },250);
+}
+function schedOppPick(i){
+  const x=_schedOpp.rows[i]; if(!x)return;
+  const inp=document.getElementById('sched-opp'); if(inp)inp.value=x.name;
+  _schedOpp.picked=x.name; _schedOpp.free=false;
+  const box=document.getElementById('sched-opp-picks'); if(box)box.innerHTML='';
+}
+function schedOppFree(){
+  const inp=document.getElementById('sched-opp');
+  _schedOpp.picked=''; _schedOpp.free=!!(inp&&inp.value.trim());
+  const box=document.getElementById('sched-opp-picks'); if(box)box.innerHTML='';
+}
+// True when the typed opponent may be saved: always off the high school sign-in, else picked
+// from the directory, a CourtSense school by name, or let through with Not listed.
+function schedOppOk(opp){
+  if(typeof HS_ACCOUNT_SIGNIN==='undefined'||!HS_ACCOUNT_SIGNIN)return true;
+  return (!!_schedOpp.picked&&_schedOpp.picked===opp)||_schedOpp.free||lineupMaps(opp);
+}
+// The one schedule write for a new game (Add Game and Add to my schedule): the record, then
+// the fan alert for a result or a new upcoming game.
+function schedAddEntry(entry){
+  fbSetResult('schedule',entry.id,entry);
+  if(entry.scoreUs!=null&&entry.scoreThem!=null) fanNotifyResult(entry.date,entry.opponent,entry.scoreUs,entry.scoreThem,entry.type==='scrimmage');
+  else if(entry.date>=td()) fanNotifySchedule('new',entry);
+}
 function addScheduleGame(){
   const date=document.getElementById('sched-date').value;
   const opp=document.getElementById('sched-opp').value.trim();
   if(!date||!opp){toast('Enter date and opponent');return;}
+  if(!schedOppOk(opp)){toast('Pick the opponent from the list, or tap Not listed');return;}
   const loc=document.getElementById('sched-loc').value;
   // The time picker gives 24-hour HH:MM (startTime, used for the lineup reminder and the
   // on-time record). time keeps a readable label so every older display still shows it.
@@ -5543,10 +5658,9 @@ function addScheduleGame(){
   if(startTime)entry.startTime=startTime;
   if(scrim)entry.type='scrimmage';
   if(us!==''&&them!==''){entry.scoreUs=parseInt(us);entry.scoreThem=parseInt(them);}
-  fbSetResult('schedule',id,entry);
-  if(entry.scoreUs!=null&&entry.scoreThem!=null) fanNotifyResult(date,opp,entry.scoreUs,entry.scoreThem,scrim);
-  else if(date>=td()) fanNotifySchedule('new',entry);
+  schedAddEntry(entry);
   toast('Game added!');
+  _schedOpp.picked=''; _schedOpp.free=false; const _pk=document.getElementById('sched-opp-picks'); if(_pk)_pk.innerHTML='';
   document.getElementById('sched-opp').value='';document.getElementById('sched-us').value='';
   document.getElementById('sched-them').value='';document.getElementById('sched-time').value='';
   const _scrimEl=document.getElementById('sched-scrimmage');if(_scrimEl)_scrimEl.checked=false;
