@@ -307,7 +307,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
       </div>
       <div class="fg" style="margin-top:4px;">
         <label class="lbl">Skip Dates (holidays / breaks)</label>
-        <div style="font-size:12px;color:var(--gray);margin-bottom:6px;">One date per line — YYYY-MM-DD</div>
+        <div style="font-size:12px;color:var(--gray);margin-bottom:6px;">One date per line (YYYY-MM-DD)</div>
         <textarea class="inp" id="cfg-skips" rows="3" placeholder="2026-07-04&#10;2026-11-27" style="font-size:13px;resize:vertical;"></textarea>
       </div>
       <button class="btn btn-a btn-w" onclick="saveSeasonCfg()">💾 Save Season Config</button>
@@ -315,7 +315,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 
     <div class="card">
       <div class="ctitle"><span class="bar"></span><span style="font-size:11px;font-weight:700;color:var(--primary);letter-spacing:1px;margin-right:6px;">STEP 2</span>Import Roster from Excel</div>
-      <p style="font-size:13px;color:var(--gray);margin-bottom:10px;">Download the template, add one player name per row in the <strong>first column</strong>, then choose the file to import. The "Name" header row is fine — the app skips it automatically.</p>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:10px;">Download the template, add one player name per row in the <strong>first column</strong>, then choose the file to import. The "Name" header row is fine; the app skips it automatically.</p>
       <button class="btn btn-p btn-w" type="button" onclick="downloadRosterTemplate()" style="margin-bottom:8px;">&#11015; Download Template</button>
       <label class="btn btn-p btn-w" style="cursor:pointer;justify-content:center;margin-bottom:8px;">
         📂 Choose Roster File
@@ -384,7 +384,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
       <div class="ctitle"><span class="bar"></span><span style="font-size:11px;font-weight:700;color:var(--primary);letter-spacing:1px;margin-right:6px;">STEP 5</span>Weekly Schedule</div>
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
         <select class="inp" id="week-sel" style="flex:1;min-width:160px;" onchange="pickPlannerWeek()">
-          <option value="">— Select Week —</option>
+          <option value="">Select Week</option>
         </select>
         <button class="btn btn-p btn-sm" onclick="openAbsModal()">Absences / Subs</button>
       </div>
@@ -395,7 +395,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 
     <div class="card">
       <div class="ctitle"><span class="bar"></span><span style="font-size:11px;font-weight:700;color:var(--primary);letter-spacing:1px;margin-right:6px;">STEP 6</span>Export</div>
-      <p style="font-size:13px;color:var(--gray);margin-bottom:12px;">Download the full season data as an Excel file — standings, all results, partner history, and weekly schedule.</p>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:12px;">Download the full season data as an Excel file: standings, all results, partner history, and weekly schedule.</p>
       <button class="btn btn-a btn-w" onclick="exportExcel()">📊 Export to Excel</button>
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid #00000014;">
         <p style="font-size:13px;color:var(--gray);margin-bottom:10px;">Or download a clean PDF to print or hand out. Pick what to include:</p>
@@ -433,7 +433,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
     </div>
     <div style="display:flex;gap:8px;margin-bottom:12px;">
       <select class="inp" id="live-sel" style="flex:1;" onchange="loadLive()">
-        <option value="">— Select Week —</option>
+        <option value="">Select Week</option>
       </select>
     </div>
     <div id="score-absence-panel" style="display:none;margin-bottom:12px;"></div>

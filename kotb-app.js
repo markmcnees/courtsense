@@ -955,7 +955,7 @@ function calcStats(pid){
     gp++;const ms=in1?r.s1:r.s2,os=in1?r.s2:r.s1;
     pf+=ms;pa+=os;ms>os?w++:l++;
   });
-  return{gp,w,l,pct:gp>0?Math.round(w/gp*100)+'%':'—',pf,pa,diff:pf-pa};
+  return{gp,w,l,pct:gp>0?Math.round(w/gp*100)+'%':'N/A',pf,pa,diff:pf-pa};
 }
 
 function partnerHistory(pid){
@@ -978,7 +978,7 @@ function partnerHistory(pid){
 function renderStandings(){
   const players=Object.values(D[SIDE].players||{}).filter(p=>p&&p.name);
   if(!players.length){
-    $('sbody').innerHTML=`<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--gray);">No players yet — add some in the Roster tab.</td></tr>`;
+    $('sbody').innerHTML=`<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--gray);">No players yet. Add some in the Roster tab.</td></tr>`;
     return;
   }
   let rows=players.map(p=>({p,s:calcStats(p.id)}));
@@ -998,7 +998,7 @@ function renderStandings(){
       <td class="win">${s.w}</td>
       <td class="loss">${s.l}</td>
       <td style="font-size:12px;">${s.pct}</td>
-      <td class="${pmc(s.diff)}">${s.gp>0?pm(s.diff):'—'}</td>
+      <td class="${pmc(s.diff)}">${s.gp>0?pm(s.diff):'N/A'}</td>
     </tr>`).join('');
 
   document.querySelectorAll('#stbl th[data-sort]').forEach(th=>{
@@ -1440,7 +1440,7 @@ function fillWeekSels(){
   ['week-sel','live-sel'].forEach(selId=>{
     const sel=$(selId);if(!sel)return;
     const cur=sel.value;
-    sel.innerHTML='<option value="">— Select Week —</option>'+weeks.map(w=>{
+    sel.innerHTML='<option value="">Select Week</option>'+weeks.map(w=>{
       const lbl=w.cancelled?' (Cancelled)':w.skipped?' (Skipped)':'';
       return`<option value="${w.id}">Week ${w.weekNum} · ${fD(w.date)}${lbl}</option>`;
     }).join('');
@@ -1556,7 +1556,7 @@ function promptClearSchedule(wid){
   _pinEntry = '';
   updatePinDots();
   $('pin-error').textContent = '';
-  $('pin-modal-title').textContent = 'Admin PIN — Clear Schedule';
+  $('pin-modal-title').textContent = 'Admin PIN: Clear Schedule';
   $('pin-modal').classList.add('on');
 }
 function doClearSchedule(wid){
@@ -1615,7 +1615,7 @@ function promptGenSchedule(fromScore){
   _pinEntry = '';
   updatePinDots();
   $('pin-error').textContent = '';
-  $('pin-modal-title').textContent = 'Admin PIN — Generate Schedule';
+  $('pin-modal-title').textContent = 'Admin PIN: Generate Schedule';
   $('pin-modal').classList.add('on');
 }
 async function doGenScheduleAction(){
@@ -1636,7 +1636,7 @@ function promptEditCourtPlayers(wid, roundNum, courtIdx){
   _pinEntry = '';
   updatePinDots();
   $('pin-error').textContent = '';
-  $('pin-modal-title').textContent = 'Admin PIN — Edit Court';
+  $('pin-modal-title').textContent = 'Admin PIN: Edit Court';
   $('pin-modal').classList.add('on');
 }
 function openEditCourtModal(){
@@ -2403,7 +2403,7 @@ function buildSeasonNight(ids,courtNums,pC,oC,sitCount,TARGET,weekIdx){
 function promptGenFullSeason(){
   _pinAction='genseason';_pinEntry='';updatePinDots();
   $('pin-error').textContent='';
-  $('pin-modal-title').textContent='Admin PIN — Generate Full Season';
+  $('pin-modal-title').textContent='Admin PIN: Generate Full Season';
   $('pin-modal').classList.add('on');
 }
 function doGenSeasonAction(){ genFullSeason(); }
@@ -2518,7 +2518,7 @@ function renderScoreAbsencePanel(){
   const panel=$('score-absence-panel');if(!panel)return;
   // UI removal (2026-06-03): the "Tonight's Roster" / absence panel no longer renders on the Score tab.
   // Players should not mark absences here; substitutions are handled via "Edit Players" on each court.
-  // UI-only hide — getSessionAbsences/setSessionAbsences/toggleScoreAbsence and the schedule generator's
+  // UI-only hide: getSessionAbsences/setSessionAbsences/toggleScoreAbsence and the schedule generator's
   // absence labeling are all left intact. Delete these two lines to restore the panel.
   panel.style.display='none'; return;
   if(!liveWeek){panel.style.display='none';return;}
@@ -2664,7 +2664,7 @@ function renderWeekActions(){
     return;
   }
   if(week.skipped){
-    acts.innerHTML=`<div style="background:var(--gray-lighter);border-radius:10px;padding:12px 14px;text-align:center;"><div style="font-family:'Bebas Neue';font-size:13px;letter-spacing:1px;color:var(--gray);">Scheduled Skip — No Play This Week</div></div>`;
+    acts.innerHTML=`<div style="background:var(--gray-lighter);border-radius:10px;padding:12px 14px;text-align:center;"><div style="font-family:'Bebas Neue';font-size:13px;letter-spacing:1px;color:var(--gray);">Scheduled Skip: No Play This Week</div></div>`;
     return;
   }
   const hasSchedule=week.rounds&&week.rounds.length>0;
@@ -2754,7 +2754,7 @@ function renderLiveCourts(){
 
     if(isForfeit && !existing){
       const winHTML = t1AllSubs ? t2html : t1html;
-      h += `<div class="forf-banner">🚫 Forfeit — both players are subs.<br>${winHTML} wins 15–10</div>`;
+      h += `<div class="forf-banner">🚫 Forfeit: both players are subs.<br>${winHTML} wins 15–10</div>`;
       h += `<div class="matchup" style="margin-bottom:12px;"><div class="tname">${t1html}</div><div class="vs">vs</div><div class="tname right">${t2html}</div></div>`;
       h += `<button class="btn btn-a btn-w" onclick="saveForfeit('${liveWeek}',${liveRound},${c.court},'${c.t1.join(',')}','${c.t2.join(',')}',${t1AllSubs},${idx})">⚡ Record Forfeit (15–10)</button>`;
     } else if(existing){
@@ -2781,7 +2781,7 @@ function renderLiveCourts(){
           <input type="number" class="snum" id="su-${idx}" value="${us}" min="0" oninput="setS(${idx},'us',this.value)">
           <button class="sbtn sbtn-m" onclick="adj(${idx},'us',-1)">−</button>
         </div>
-        <div class="sdash">—</div>
+        <div class="sdash">:</div>
         <div class="scol">
           <div class="scol-lbl">Score</div>
           <button class="sbtn sbtn-p" onclick="adj(${idx},'them',1)">+</button>
@@ -3017,7 +3017,7 @@ function openEditResult(id){
   function pSelect(fid,val){
     const isRoster=!!gP(val);
     const wasSub=subSet.has(val);
-    let opts='<option value="">— no player —</option>'+allP.map(p=>`<option value="${p.id}" ${p.id===val?'selected':''}>${p.name}</option>`).join('');
+    let opts='<option value="">No player</option>'+allP.map(p=>`<option value="${p.id}" ${p.id===val?'selected':''}>${p.name}</option>`).join('');
     const stray=(!isRoster&&typeof val==='string'&&val.trim())
       ? `<div style="font-size:11px;color:var(--loss);">Currently stored: ${pNR(val)}. Pick a player or leave empty.</div>`
       : '';
@@ -3044,7 +3044,7 @@ function openEditResult(id){
     <div style="font-family:'Bebas Neue';font-size:12px;letter-spacing:1.5px;color:var(--primary);margin-bottom:8px;">SCORE</div>
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:4px;">
       <input class="inp" type="number" id="er-s1" value="${r.s1}" min="0" style="font-size:20px;font-weight:700;padding:10px;text-align:center;flex:1;">
-      <span style="font-family:'Bebas Neue';font-size:18px;color:var(--gray);">—</span>
+      <span style="font-family:'Bebas Neue';font-size:18px;color:var(--gray);">:</span>
       <input class="inp" type="number" id="er-s2" value="${r.s2}" min="0" style="font-size:20px;font-weight:700;padding:10px;text-align:center;flex:1;">
     </div>`;
   $('edit-result-modal').classList.add('on');
@@ -3178,7 +3178,7 @@ function importRoster(input){
       preview.innerHTML = `
         <div style="background:var(--light);border-radius:10px;padding:12px;margin-top:8px;">
           <div style="font-family:'Bebas Neue';font-size:12px;letter-spacing:1px;color:var(--primary);margin-bottom:8px;">
-            Found ${players.length} player${players.length!==1?'s':''} — review before importing:
+            Found ${players.length} player${players.length!==1?'s':''}. Review before importing:
           </div>
           <div style="max-height:200px;overflow-y:auto;margin-bottom:10px;">
             ${players.map((p,i)=>`<div style="padding:7px 0;border-bottom:1px solid var(--sand-border);font-size:14px;"><span style="font-weight:600;">${i+1}. ${p.name}</span> <span style="color:var(--gray);font-size:12px;">· ${p.email}${p.phone?' · '+p.phone:''}</span></div>`).join('')}
@@ -3192,7 +3192,7 @@ function importRoster(input){
             </button>
           </div>
           <div style="font-size:11px;color:var(--gray);margin-top:8px;">
-            ⚠️ This adds to your existing roster — it won't delete players already there.
+            ⚠️ This adds to your existing roster; it won't delete players already there.
           </div>
         </div>`;
     }catch(err){
@@ -3502,11 +3502,11 @@ function _scoreGate(replay){
   _pendingScoreAction = (typeof replay === 'function') ? replay : null;
   _pinAction='score';_pinEntry='';updatePinDots();
   $('pin-error').textContent='';
-  $('pin-modal-title').textContent='Admin PIN — Scoring';
+  $('pin-modal-title').textContent='Admin PIN: Scoring';
   $('pin-modal').classList.add('on');
   return false;
 }
-function promptCancelNight(){_pinAction='cancel';_pinEntry='';updatePinDots();$('pin-error').textContent='';$('pin-modal-title').textContent='Admin PIN — Cancel Night';$('pin-modal').classList.add('on');}
+function promptCancelNight(){_pinAction='cancel';_pinEntry='';updatePinDots();$('pin-error').textContent='';$('pin-modal-title').textContent='Admin PIN: Cancel Night';$('pin-modal').classList.add('on');}
 // ─── LEAGUE ADMIN SESSION (PIN verified by the worker) ───
 // The pad posts the PIN to /auth/league-admin-session and unlocks only on ok. The
 // session {token, scope, expiresAt} lives in sessionStorage, keyed per scope, and is

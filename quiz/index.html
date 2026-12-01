@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<title>CourtSense IQ — Level 1</title>
+<title>CourtSense IQ: Level 1</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--red:#e4002b;--dark-red:#b5001f;--cream:#f7f4f0;--gold:#d4a843;--dark:#1a1a1a;--light:#888;}
@@ -118,7 +118,7 @@ header{background:#111;padding:11px 16px;display:flex;align-items:center;gap:10p
   <div class="hdr-spc"></div>
   <div class="score-badge"><div class="snum" id="score-display">0</div><div class="slbl">pts</div></div>
 </header>
-<div class="level-strip"><div class="lpip"></div>LEVEL 1 — FUNDAMENTALS<div class="lpip off" style="margin-left:6px"></div><div class="lpip off"></div></div>
+<div class="level-strip"><div class="lpip"></div>LEVEL 1: FUNDAMENTALS<div class="lpip off" style="margin-left:6px"></div><div class="lpip off"></div></div>
 <div class="prog-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
 <div class="app" id="app"></div>
 
@@ -126,7 +126,7 @@ header{background:#111;padding:11px 16px;display:flex;align-items:center;gap:10p
 // ── CONSTANTS ─────────────────────────────────────────────────
 const W=260,H=360;  // SVG viewBox
 const YOUR='#e4002b', OPP='#1565C0', GOLD='#d4a843';
-// Opponents are clamped to y≤160 — well behind net at y=180
+// Opponents are clamped to y≤160, well behind net at y=180
 const OPP_MAX_Y = 160;
 
 // ── WIND ──────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ function buildCourtSVG(q,overlays=[]){
 
   const wind=q.wind?windSVG(q.wind[0],q.wind[1]):'';
   const decs=(q.decs||[]).map(renderDec).join('');
-  // Render opps — always clamped behind net
+  // Render opps, always clamped behind net
   const opps=(q.opps||[]).map(o=>{
     const oy=Math.min(o.y, OPP_MAX_Y);
     return oppCircle(o.x,oy,o.lbl,o.sub||'',o.down||false);
@@ -196,7 +196,7 @@ function renderDec(d){
     </g>`;
   }
   if(d.t==='zone'){
-    // No labels — just colored transparent zone
+    // No labels, just colored transparent zone
     return `<rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" fill="${d.c}" opacity="${d.op||.15}" rx="3"/>`;
   }
   if(d.t==='ball'){
@@ -237,7 +237,7 @@ function oppCircle(x,y,lbl,sub,down){
 function placementOverlay(leon,svgX,svgY,ok){
   const {cx,cy}=leon,els=[];
   if(ok){
-    // User placed correctly — green glow ring + checkmark at their position
+    // User placed correctly: green glow ring + checkmark at their position
     els.push(`<circle cx="${cx}" cy="${cy}" r="22" fill="#4caf50" opacity=".12"/>`);
     els.push(`<circle cx="${cx}" cy="${cy}" r="20" fill="none" stroke="#4caf50" stroke-width="2.5" opacity=".95"/>`);
     els.push(`<text x="${cx}" y="${cy+1}" text-anchor="middle" dominant-baseline="middle" fill="#4caf50" font-size="17" font-weight="bold">✓</text>`);
@@ -310,44 +310,44 @@ function ballPlacementOverlay(startSVG,placedSVG,targetSVG,ok){
 
 // ── QUESTIONS ─────────────────────────────────────────────────
 // ALL questions have:
-//   opps[] — exactly 2 opponents, y auto-clamped to ≤160
-//   decs[] — arrows + zones, NO text labels (no hints)
-//   ballToken — draggable ball; student slides it to correct destination
-//   leons[] — your player tokens
+//   opps[]: exactly 2 opponents, y auto-clamped to ≤160
+//   decs[]: arrows + zones, NO text labels (no hints)
+//   ballToken: draggable ball; student slides it to correct destination
+//   leons[]: your player tokens
 
 const QUESTIONS=[
 
-// Q1 — LINE/CROSS DEFENSE
+// Q1: LINE/CROSS DEFENSE
 // Opp setter center-back, sets to their zone 5 (their right = screen-left x:28).
 // Right-handed hitter at screen-left. Blocker on your side called LINE.
 // Ball token: student slides ball to show where the hit lands. Correct = cross lane (your zones 4-5, screen-right).
 {
   cat:'Defense',
   scenario:'You are playing right. Their setter delivers a high set to their zone 5. The left-handed hitter is loading up. Your partner shows one finger. Moderate wind blowing left to right.',
-  instruct:'Drag the 🏐 to where the hitter will make contact with the ball. Drag YOUR BLOCKER and DEFENDER into position — place YOUR token where you expect the attack to land on your side.',
+  instruct:'Drag the 🏐 to where the hitter will make contact with the ball. Drag YOUR BLOCKER and DEFENDER into position, then place YOUR token where you expect the attack to land on your side.',
   wind:['right','mod'],
   opps:[
     {x:130,y:115,lbl:'S', sub:'SETTER'},
     {x:28, y:72, lbl:'H', sub:'HITTER'},
   ],
   decs:[],
-  ballToken:{startSVG:{x:130,y:115},target:{cx:28,cy:165,tol:42,hint:'Ball contact point — zone 5 near the net, where the hitter attacks.'}},
+  ballToken:{startSVG:{x:130,y:115},target:{cx:28,cy:165,tol:42,hint:'Ball contact point: zone 5 near the net, where the hitter attacks.'}},
   leons:[
-    {id:'p1',lbl:'PRTNR',sub:'',cx:28, cy:182,tol:30, hint:'Your PARTNER seals the LINE — at the net directly in front of the hitter.'},
-    {id:'p2',lbl:'YOU',  sub:'',cx:185,cy:265,tol:55, hint:'YOU cover the CROSS lane — a right-hander at zone 5 attacks cross toward your right side.'},
+    {id:'p1',lbl:'PRTNR',sub:'',cx:28, cy:182,tol:30, hint:'Your PARTNER seals the LINE, at the net directly in front of the hitter.'},
+    {id:'p2',lbl:'YOU',  sub:'',cx:185,cy:265,tol:55, hint:'YOU cover the CROSS lane. A right-hander at zone 5 attacks cross toward your right side.'},
   ],
   q:'Your partner showed one finger. Where does the back defender position?',
-  choices:['Center court — cover all options equally.','In the cross-court lane — blocker owns line, you own the cross.','Behind the blocker to double-seal the line.','Up at the 3-meter line to take tips.'],
+  choices:['Center court: cover all options equally.','In the cross-court lane. Blocker owns line, you own the cross.','Behind the blocker to double-seal the line.','Up at the 3-meter line to take tips.'],
   correct:1,
-  expl:'<strong>Block-defense must pair up.</strong> When your partner shows one finger she is taking line — that lane is sealed. You own the only remaining open path — the cross. A left-handed hitter at their zone 5 (their right side, conventional positioning) attacks cross toward your right side. The moderate L-to-R wind carries cross shots further toward you. Standing center covers nothing well.',
+  expl:'<strong>Block-defense must pair up.</strong> When your partner shows one finger she is taking line, so that lane is sealed. You own the only remaining open path: the cross. A left-handed hitter at their zone 5 (their right side, conventional positioning) attacks cross toward your right side. The moderate L-to-R wind carries cross shots further toward you. Standing center covers nothing well.',
 },
 
-// Q2 — SEAM SERVE RECEIVE
+// Q2: SEAM SERVE RECEIVE
 // Server at top. Ball travels down toward seam. Ball token: pass to setter.
 {
   cat:'Serve Receive',
   scenario:'You are playing left. The server sends a float serve drifting into the seam between you and your partner. Light wind blowing toward your side.',
-  instruct:'Drag your players into receive positions. Then drag the 🏐 to where you want to direct your pass — the gold arrow will show the pass direction.',
+  instruct:'Drag your players into receive positions. Then drag the 🏐 to where you want to direct your pass. The gold arrow will show the pass direction.',
   wind:['toward','light'],
   opps:[
     {x:130,y:25,lbl:'SRV',sub:'SERVER'},
@@ -357,18 +357,18 @@ const QUESTIONS=[
     {t:'ball', x:130,y:25},
     {t:'arrow',x1:130,y1:34,x2:130,y2:198,c:'#fffde7',dsh:true},
   ],
-  ballToken:{startSVG:{x:130,y:215},target:{cx:178,cy:258,tol:58,hint:'Pass to your partner in right-center — gives a clean platform to work from.'}},
+  ballToken:{startSVG:{x:130,y:215},target:{cx:178,cy:258,tol:58,hint:'Pass to your partner in right-center. It gives a clean platform to work from.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:115,cy:262,tol:55,hint:'YOU step toward the seam from the left side — your forehand faces the incoming ball.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:115,cy:262,tol:55,hint:'YOU step toward the seam from the left side; your forehand faces the incoming ball.'},
     {id:'p2',lbl:'PRTNR',sub:'',cx:178,cy:262,tol:55,hint:'PARTNER holds the right side and lets you claim the seam.'},
   ],
-  q:'The float serve drifts into the seam. Who takes it — and what decides?',
-  choices:['Whoever is closer when it crosses the attack line.','The left-side player always owns the seam.','The player whose forehand side faces the incoming ball.','Either player — just make sure someone calls it.'],
+  q:'The float serve drifts into the seam. Who takes it, and what decides?',
+  choices:['Whoever is closer when it crosses the attack line.','The left-side player always owns the seam.','The player whose forehand side faces the incoming ball.','Either player. Just make sure someone calls it.'],
   correct:2,
-  expl:'<strong>Forehand wins the seam.</strong> The player whose passing-arm side faces the ball has a stronger platform. The light tailwind may stall the float — even more reason to call it loud and early. "Either player" thinking is how a perfectly playable ball hits the sand untouched.',
+  expl:'<strong>Forehand wins the seam.</strong> The player whose passing-arm side faces the ball has a stronger platform. The light tailwind may stall the float, even more reason to call it loud and early. "Either player" thinking is how a perfectly playable ball hits the sand untouched.',
 },
 
-// Q3 — POST-BLOCK TRANSITION
+// Q3: POST-BLOCK TRANSITION
 // Blocker missed. Digger dug, ball set to zone 1. Ball token: drag ball to show where attack goes.
 {
   cat:'Transition',
@@ -380,18 +380,18 @@ const QUESTIONS=[
     {x:115,y:152,lbl:'B2',sub:'BLKR'},
   ],
   decs:[],
-  ballToken:{startSVG:{x:52,y:215},target:{cx:130,cy:80,tol:105,hint:'Any attack into the opponent\'s court works — a high line, cross, or deep angle all work from zone 1.'}},
+  ballToken:{startSVG:{x:52,y:215},target:{cx:130,cy:80,tol:105,hint:'Any attack into the opponent\'s court works: a high line, cross, or deep angle all work from zone 1.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:52, cy:234,tol:70,hint:'YOU peel off the net to the 3-meter line on the left — dig transition position, out of the dead zone.'},
-    {id:'p2',lbl:'PRTNR',sub:'',cx:185,cy:295,tol:75,hint:'PRTNR approaches from the right side as the hitter — ready to attack from zone 1.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:52, cy:234,tol:70,hint:'YOU peel off the net to the 3-meter line on the left: dig transition position, out of the dead zone.'},
+    {id:'p2',lbl:'PRTNR',sub:'',cx:185,cy:295,tol:75,hint:'PRTNR approaches from the right side as the hitter, ready to attack from zone 1.'},
   ],
   q:'After missing a block, your immediate move should be to...',
-  choices:['Stay at the net — try to tip or dump while still up.','Peel back to the 3-meter line to cover tips and short balls.','Sprint to the back corner to clear space.','Hold still so your partner can read the play.'],
+  choices:['Stay at the net: try to tip or dump while still up.','Peel back to the 3-meter line to cover tips and short balls.','Sprint to the back corner to clear space.','Hold still so your partner can read the play.'],
   correct:1,
-  expl:'<strong>Off the net — on to the attack line.</strong> The net is dead space after a missed block. You\'re too close to dig anything deep and you block your partner\'s sightlines. The 3-meter line puts you in range for tips, roll shots, and short sets. Call "I\'m back!" so your partner can swing freely.',
+  expl:'<strong>Off the net, on to the attack line.</strong> The net is dead space after a missed block. You\'re too close to dig anything deep and you block your partner\'s sightlines. The 3-meter line puts you in range for tips, roll shots, and short sets. Call "I\'m back!" so your partner can swing freely.',
 },
 
-// Q4 — DEFENDER DOWN — BUMP OVER
+// Q4: DEFENDER DOWN, BUMP OVER
 // Ball crossed from opponent's right (screen-right). Opp D dove left (screen-left) and is DOWN.
 // Opp B pinned at net center. Open zone = opponent's back-right (screen-right).
 // Ball token: drag to opponent's open back-right corner.
@@ -407,18 +407,18 @@ const QUESTIONS=[
   decs:[
     {t:'ball', x:130,y:228},
   ],
-  ballToken:{startSVG:{x:130,y:228},target:{cx:215,cy:55,tol:90,hint:'Bump it to the open back-right corner — D is still down on the left, B can\'t leave the net to cover that depth.'}},
+  ballToken:{startSVG:{x:130,y:228},target:{cx:215,cy:55,tol:90,hint:'Bump it to the open back-right corner. D is still down on the left, B can\'t leave the net to cover that depth.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:130,cy:295,tol:68,hint:'YOU back up into a ready position after the bump — don\'t stand at the ball contact point.'},
-    {id:'p2',lbl:'PRTNR',sub:'',cx:195,cy:295,tol:68,hint:'PARTNER holds the right side — ready to cover if the ball comes back over.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:130,cy:295,tol:68,hint:'YOU back up into a ready position after the bump. Don\'t stand at the ball contact point.'},
+    {id:'p2',lbl:'PRTNR',sub:'',cx:195,cy:295,tol:68,hint:'PARTNER holds the right side, ready to cover if the ball comes back over.'},
   ],
   q:'Defender is down left, blocker is pinned at the net. The back-right corner is open. What\'s the play?',
-  choices:['Pass to your partner and run a full 3-contact offense.','Bump it directly over to the open back-right corner — one touch, free point.','Tip softly just over the blocker\'s hands.','Wait and let your partner call for the ball.'],
+  choices:['Pass to your partner and run a full 3-contact offense.','Bump it directly over to the open back-right corner: one touch, free point.','Tip softly just over the blocker\'s hands.','Wait and let your partner call for the ball.'],
   correct:1,
-  expl:'<strong>One smart touch beats three contacts here.</strong> The defender is still down left, the blocker can\'t leave the net. A direct bump to the open back-right corner ends the rally immediately. The L-to-R wind helps carry your placement toward that corner. Setting up a 3-contact offense gives the defender time to recover. <em>When the rally is already won — close it.</em>',
+  expl:'<strong>One smart touch beats three contacts here.</strong> The defender is still down left, the blocker can\'t leave the net. A direct bump to the open back-right corner ends the rally immediately. The L-to-R wind helps carry your placement toward that corner. Setting up a 3-contact offense gives the defender time to recover. <em>When the rally is already won, close it.</em>',
 },
 
-// Q5 — LEFTY HITTER DEFENSE
+// Q5: LEFTY HITTER DEFENSE
 // Lefty at their right antenna = screen-RIGHT (x:232). Setter from screen-left.
 // Lefty's power cross → screen-LEFT (YOUR zone 1). Ball token: drag to where cross lands.
 {
@@ -433,23 +433,23 @@ const QUESTIONS=[
   decs:[
     {t:'ball', x:155,y:155},
   ],
-  ballToken:{startSVG:{x:28,y:72},target:{cx:38,cy:252,tol:65,hint:'Your partner took CROSS — the line shot from a lefty at zone 5 travels down your left sideline. That\'s your responsibility as the left-side defender.'}},
+  ballToken:{startSVG:{x:28,y:72},target:{cx:38,cy:252,tol:65,hint:'Your partner took CROSS, so the line shot from a lefty at zone 5 travels down your left sideline. That\'s your responsibility as the left-side defender.'}},
   leons:[
-    {id:'p1',lbl:'PRTNR',sub:'',cx:28,cy:182,tol:70,hint:'PARTNER is at the net on zone 1 — two fingers means she is taking the ANGLE (cross). She seals that lane.'},
-    {id:'p2',lbl:'YOU',  sub:'',cx:38,cy:252,tol:72,hint:'YOU cover the LINE on the left side — partner closed the angle, so you own the line shot down the left sideline.'},
+    {id:'p1',lbl:'PRTNR',sub:'',cx:28,cy:182,tol:70,hint:'PARTNER is at the net on zone 1. Two fingers means she is taking the ANGLE (cross). She seals that lane.'},
+    {id:'p2',lbl:'YOU',  sub:'',cx:38,cy:252,tol:72,hint:'YOU cover the LINE on the left side. Partner closed the angle, so you own the line shot down the left sideline.'},
   ],
-  q:'Your partner signals two fingers — she\'s taking the angle. Where do you go?',
+  q:'Your partner signals two fingers: she\'s taking the angle. Where do you go?',
   choices:[
-    'Right side of the court — the angle is the power shot so cover that.',
-    'Center court — split the difference between line and angle.',
-    'Left side of the court — partner closed the angle, so you own the line.',
-    'At the net — anticipate a tip over your partner.',
+    'Right side of the court. The angle is the power shot, so cover that.',
+    'Center court: split the difference between line and angle.',
+    'Left side of the court. Partner closed the angle, so you own the line.',
+    'At the net: anticipate a tip over your partner.',
   ],
   correct:2,
-  expl:'<strong>Two fingers means ANGLE is blocked — you own the line.</strong> When your partner signals two fingers she is taking the angle (cross). A lefty at their zone 5 hits line down YOUR left sideline. You cover that lane. The strong wind toward your side can carry both shots — stay on the line and trust your partner to take the angle.',
+  expl:'<strong>Two fingers means ANGLE is blocked, so you own the line.</strong> When your partner signals two fingers she is taking the angle (cross). A lefty at their zone 5 hits line down YOUR left sideline. You cover that lane. The strong wind toward your side can carry both shots, so stay on the line and trust your partner to take the angle.',
 },
 
-// Q6 — FREE BALL: ROLL OR CUT TO ZONE 5
+// Q6: FREE BALL: ROLL OR CUT TO ZONE 5
 // Ball just crossed the net as a free ball. Both opponents flat-footed in their back court.
 // Both a one-touch roll short to their zone 5 AND a two-touch cut shot to their zone 5 are correct.
 // Ball target: opponent's zone 5 area (screen-right, x~232). Wide tol accepts near-net roll or deep cut.
@@ -466,23 +466,23 @@ const QUESTIONS=[
     {t:'ball', x:130,y:185},
     {t:'arrow',x1:130,y1:185,x2:130,y2:245,c:'#fffde7'},
   ],
-  ballToken:{startSVG:{x:130,y:245},target:{cx:222,cy:110,tol:140,hint:'Right side of the opponent\'s court — a roll to zone 5 near the tape, a cut shot to zone 5, or a high line deep to the back-right corner. All three work with both opponents flat-footed deep.'}},
+  ballToken:{startSVG:{x:130,y:245},target:{cx:222,cy:110,tol:140,hint:'Right side of the opponent\'s court: a roll to zone 5 near the tape, a cut shot to zone 5, or a high line deep to the back-right corner. All three work with both opponents flat-footed deep.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:130,cy:268,tol:62,hint:'YOU are under the free ball at center — play it directly or feed your partner.'},
-    {id:'p2',lbl:'PRTNR',sub:'',cx:210,cy:192,tol:65,hint:'PARTNER is at her hitting position on the right side near the net — ready to swing a cut shot or go high line if you call the option.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:130,cy:268,tol:62,hint:'YOU are under the free ball at center. Play it directly or feed your partner.'},
+    {id:'p2',lbl:'PRTNR',sub:'',cx:210,cy:192,tol:65,hint:'PARTNER is at her hitting position on the right side near the net, ready to swing a cut shot or go high line if you call the option.'},
   ],
   q:'Both opponents are flat-footed deep in the back court. The free ball is yours. What are your best options?',
   choices:[
-    'Pass it to your partner and run your full offense — take your time.',
-    'A one-touch roll shot to their zone 5, OR your partner calls an option for a cut shot to their zone 5, OR a high line — all three work.',
+    'Pass it to your partner and run your full offense. Take your time.',
+    'A one-touch roll shot to their zone 5, OR your partner calls an option for a cut shot to their zone 5, OR a high line. All three work.',
     'Hit a hard cross-court swing and use the open space.',
-    'Play it safe — just get the ball over and reset.',
+    'Play it safe. Just get the ball over and reset.',
   ],
   correct:1,
-  expl:'<strong>Three good reads, all going to zone 5.</strong> Both opponents are deep and flat-footed — their zone 5 is wide open. A <em>one-touch roll</em> drops short near the tape at zone 5 — they can\'t sprint forward in time. Your partner <em>calls an option and cuts</em> hard to zone 5 on a sharp angle. Or a <em>high line shot</em> floats deep to zone 5 with the tailwind carrying it away. Running a slow full offense gives them time to recover.',
+  expl:'<strong>Three good reads, all going to zone 5.</strong> Both opponents are deep and flat-footed, so their zone 5 is wide open. A <em>one-touch roll</em> drops short near the tape at zone 5, and they can\'t sprint forward in time. Your partner <em>calls an option and cuts</em> hard to zone 5 on a sharp angle. Or a <em>high line shot</em> floats deep to zone 5 with the tailwind carrying it away. Running a slow full offense gives them time to recover.',
 },
 
-// Q7 — DEFENSIVE BASE AFTER SERVING
+// Q7: DEFENSIVE BASE AFTER SERVING
 // Ball is your serve traveling up/away. Ball token: drag to where serve lands on their side.
 {
   cat:'Defense',
@@ -494,23 +494,23 @@ const QUESTIONS=[
     {x:75, y:105,lbl:'R2',sub:''},
   ],
   decs:[],
-  ballToken:{startSVG:{x:130,y:88},target:{cx:130,cy:65,tol:80,hint:'Serve into the seam between the two receivers — forces a communication decision and a tougher pass.'}},
+  ballToken:{startSVG:{x:130,y:88},target:{cx:130,cy:65,tol:80,hint:'Serve into the seam between the two receivers. It forces a communication decision and a tougher pass.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:72,cy:248,tol:75,hint:'YOU on the left side — shade forward to cover a short ball or step up and block if the pass is bad.'},
-    {id:'p2',lbl:'PRTNR',sub:'',cx:185,cy:285,tol:65,hint:'PARTNER takes the right side at mid-depth — balanced split, one player each side.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:72,cy:248,tol:75,hint:'YOU on the left side: shade forward to cover a short ball or step up and block if the pass is bad.'},
+    {id:'p2',lbl:'PRTNR',sub:'',cx:185,cy:285,tol:65,hint:'PARTNER takes the right side at mid-depth. Balanced split, one player each side.'},
   ],
   q:'You just served into the seam. Where do you and your partner start?',
   choices:[
-    'Both at the net — anticipate a free ball.',
-    'Both deep in the back corners — protect the hard attack.',
-    'Split the court — you shade forward to cover a short ball or go up and block, your partner holds deep.',
+    'Both at the net: anticipate a free ball.',
+    'Both deep in the back corners: protect the hard attack.',
+    'Split the court: you shade forward to cover a short ball or go up and block, your partner holds deep.',
     'One player at the net, one in the far back corner.',
   ],
   correct:2,
-  expl:'<strong>Split and read the play.</strong> After a seam serve, one player shades forward on their side — ready to handle a short ball or step up and block if the pass is bad. Your partner holds mid-to-deep to cover any driven attack. The R-to-L wind may push shots left — a split keeps you balanced for either outcome.',
+  expl:'<strong>Split and read the play.</strong> After a seam serve, one player shades forward on their side, ready to handle a short ball or step up and block if the pass is bad. Your partner holds mid-to-deep to cover any driven attack. The R-to-L wind may push shots left, and a split keeps you balanced for either outcome.',
 },
 
-// Q8 — WIND-ADJUSTED SERVE RECEIVE
+// Q8: WIND-ADJUSTED SERVE RECEIVE
 // Strong wind pushes serve deeper. Ball token: drag to adjusted pass target (setter position).
 {
   cat:'Serve Receive',
@@ -525,53 +525,53 @@ const QUESTIONS=[
     {t:'ball', x:130,y:22},
     {t:'arrow',x1:130,y1:32,x2:130,y2:318,c:'#fffde7',dsh:true},
   ],
-  ballToken:{startSVG:{x:130,y:308},target:{cx:130,cy:290,tol:85,hint:'Pass to center court — a clean platform anywhere in the middle works. Deep passes to the back are harder to set from, especially into wind.'}},
+  ballToken:{startSVG:{x:130,y:308},target:{cx:130,cy:290,tol:85,hint:'Pass to center court. A clean platform anywhere in the middle works. Deep passes to the back are harder to set from, especially into wind.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:75, cy:305,tol:55,hint:'YOU shift 2–3 steps deeper on the left — the strong wind carries the serve further back.'},
-    {id:'p2',lbl:'PRTNR',sub:'',cx:185,cy:305,tol:55,hint:'PARTNER also shifts deeper on the right — keep the left/right split, just further back.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:75, cy:305,tol:55,hint:'YOU shift 2–3 steps deeper on the left. The strong wind carries the serve further back.'},
+    {id:'p2',lbl:'PRTNR',sub:'',cx:185,cy:305,tol:55,hint:'PARTNER also shifts deeper on the right. Keep the left/right split, just further back.'},
   ],
   q:'With a strong wind pushing the serve deeper than normal, you should...',
-  choices:['Move closer to the net to take the ball before the wind affects it.','Keep standard receive depth — trust your mechanics.','Shift 2–3 steps deeper so the wind-assisted serve stays in front of you.','One player stays standard depth, one shifts deep.'],
+  choices:['Move closer to the net to take the ball before the wind affects it.','Keep standard receive depth: trust your mechanics.','Shift 2–3 steps deeper so the wind-assisted serve stays in front of you.','One player stays standard depth, one shifts deep.'],
   correct:2,
-  expl:'<strong>Wind carries the ball — adjust your depth before the serve.</strong> A strong tailwind pushes a float past its normal landing zone. Shifting deeper keeps the ball in front of you for a clean pass. Pass to center court so your setter can work from a comfortable position — a setter deep in the back corner is fighting the wind on every set. Moving up to take it early is the most common mistake in these conditions.',
+  expl:'<strong>Wind carries the ball, so adjust your depth before the serve.</strong> A strong tailwind pushes a float past its normal landing zone. Shifting deeper keeps the ball in front of you for a clean pass. Pass to center court so your setter can work from a comfortable position. A setter deep in the back corner is fighting the wind on every set. Moving up to take it early is the most common mistake in these conditions.',
 },
 
-// Q9 — TIGHT PASS, HITTER AUDIBLES
+// Q9: TIGHT PASS, HITTER AUDIBLES
 // Ball passed tight to net at zone 5. Setter is pinned there to handle it.
-// Opp blocker loaded at zone 5. Hitter originally called 5 but setter can't deliver it —
+// Opp blocker loaded at zone 5. Hitter originally called 5 but setter can't deliver it, so
 // hitter must audible to zone 3 or zone 4 to give setter a workable set.
 {
   cat:'Setting',
   scenario:'You are playing left. You passed the ball tight to the net at zone 5. Your partner is pinned there to handle it. The opponent blocker is already loaded at zone 5. You originally called for a 2, but now call an audible to zone 3 or 4. Moderate wind blowing left to right.',
-  instruct:'Drag YOU and PRTNR into position. Then drag the 🏐 to the zone you audible to — place it at the net where you will hit.',
+  instruct:'Drag YOU and PRTNR into position. Then drag the 🏐 to the zone you audible to. Place it at the net where you will hit.',
   wind:['right','mod'],
   opps:[
     {x:232,y:160,lbl:'BLK',sub:'LOADED'},
     {x:165,y:112,lbl:'DEF',sub:''},
   ],
   decs:[],
-  ballToken:{startSVG:{x:218,y:200},target:{cx:130,cy:190,tol:75,hint:'Set delivered to zone 3 or 4 — near the net, just off the tape. Your partner sets from zone 5 to wherever you called the audible.'}},
+  ballToken:{startSVG:{x:218,y:200},target:{cx:130,cy:190,tol:75,hint:'Set delivered to zone 3 or 4, near the net, just off the tape. Your partner sets from zone 5 to wherever you called the audible.'}},
   leons:[
-    {id:'p1',lbl:'PRTNR',sub:'',cx:218,cy:210,tol:42,hint:'PARTNER is pinned at zone 5 handling the tight pass — she delivers the set from there.'},
-    {id:'p2',lbl:'YOU',  sub:'',cx:130,cy:190,tol:65,hint:'YOU approach to zone 3 or 4 at the net — your hitting position for the audible call.'},
+    {id:'p1',lbl:'PRTNR',sub:'',cx:218,cy:210,tol:42,hint:'PARTNER is pinned at zone 5 handling the tight pass. She delivers the set from there.'},
+    {id:'p2',lbl:'YOU',  sub:'',cx:130,cy:190,tol:65,hint:'YOU approach to zone 3 or 4 at the net: your hitting position for the audible call.'},
   ],
   q:'Your partner is pinned at zone 5 on a tight pass. The blocker is loaded at zone 5. You called a 2 but now audible. What do you call?',
   choices:[
-    'Stick with the 2 — your partner can still deliver it from zone 5.',
-    'Audible to zone 3 or 4 — give your partner a workable set away from the loaded blocker.',
+    'Stick with the 2. Your partner can still deliver it from zone 5.',
+    'Audible to zone 3 or 4 to give your partner a workable set away from the loaded blocker.',
     'Stop the play and call a timeout.',
-    'Sprint to zone 1 — get as far from the blocker as possible.',
+    'Sprint to zone 1 to get as far from the blocker as possible.',
   ],
   correct:1,
-  expl:'<strong>You must audible.</strong> You passed tight to zone 5 and your partner is pinned there — she physically cannot deliver a 2 from that position. You read this immediately and call zone 3 or 4, giving her a realistic delivery angle and moving your attack away from the loaded blocker at zone 5. This is basic communication — your job is to adjust when the pass changes everything.',
+  expl:'<strong>You must audible.</strong> You passed tight to zone 5 and your partner is pinned there, so she physically cannot deliver a 2 from that position. You read this immediately and call zone 3 or 4, giving her a realistic delivery angle and moving your attack away from the loaded blocker at zone 5. This is basic communication: your job is to adjust when the pass changes everything.',
 },
 
-// Q10 — TENDENCY DEFENSE
+// Q10: TENDENCY DEFENSE
 // Hitter at their zone 5 (screen-left x:28). Cross = screen-right (your zones 4-5).
 // Ball token: drag to where the 80% cross lands.
 {
   cat:'Defense',
-  scenario:'You are playing right. Scouting: their right-side hitter attacks cross-court 80% of the time from their zone 5. Both of you are in full defense — no blocker up. Moderate wind left to right.',
+  scenario:'You are playing right. Scouting: their right-side hitter attacks cross-court 80% of the time from their zone 5. Both of you are in full defense (no blocker up). Moderate wind left to right.',
   instruct:'Drag your players to play the tendency. Then drag the 🏐 to where the 80% shot will land.',
   wind:['right','mod'],
   opps:[
@@ -583,13 +583,13 @@ const QUESTIONS=[
   ],
   ballToken:{startSVG:{x:28,y:158},target:{cx:185,cy:252,tol:68,hint:'80% cross from their zone 5 lands on your right side at mid-depth.'}},
   leons:[
-    {id:'p1',lbl:'YOU',  sub:'',cx:130,cy:252,tol:115,hint:'YOU cheat toward the cross-court angle — right side mid-depth, in the path of the 80% shot.'},
-    {id:'p2',lbl:'PRTNR',sub:'',cx:130,cy:258,tol:115,hint:'PARTNER covers the line option — left side mid-depth, not hugging the sideline.'},
+    {id:'p1',lbl:'YOU',  sub:'',cx:130,cy:252,tol:115,hint:'YOU cheat toward the cross-court angle: right side mid-depth, in the path of the 80% shot.'},
+    {id:'p2',lbl:'PRTNR',sub:'',cx:130,cy:258,tol:115,hint:'PARTNER covers the line option: left side mid-depth, not hugging the sideline.'},
   ],
   q:'She hits cross-court 80% of the time from their zone 5. You should...',
-  choices:['Split exactly in half and react.','Cheat toward center court while your partner covers the cross-court angle.','Both crowd the cross-court — double up on the 80%.','Keep standard split — don\'t gamble on tendencies.'],
+  choices:['Split exactly in half and react.','Cheat toward center court while your partner covers the cross-court angle.','Both crowd the cross-court: double up on the 80%.','Keep standard split. Don\'t gamble on tendencies.'],
   correct:1,
-  expl:'<strong>Play the percentages — and stay off the sideline.</strong> She goes cross eighty percent of the time, so you cheat toward center court and your partner takes the cross angle. Both players sit at mid-depth — hugging the sideline leaves the center wide open. The L-to-R wind pushes cross shots further toward your partner. If she spots the cheat and goes line — adjust.',
+  expl:'<strong>Play the percentages, and stay off the sideline.</strong> She goes cross eighty percent of the time, so you cheat toward center court and your partner takes the cross angle. Both players sit at mid-depth. Hugging the sideline leaves the center wide open. The L-to-R wind pushes cross shots further toward your partner. If she spots the cheat and goes line, adjust.',
 },
 
 ];
@@ -747,7 +747,7 @@ function confirmPlacement(){
     tokenState[id].svgX=svgX;tokenState[id].svgY=svgY;
   });
 
-  // Grade players — 2pts each
+  // Grade players: 2pts each
   let placementPts=0;
   const results={};
   q.leons.forEach(l=>{
@@ -758,7 +758,7 @@ function confirmPlacement(){
     results[l.id]={ok,svgX:st.svgX,svgY:st.svgY};
   });
 
-  // Grade ball — 2pts
+  // Grade ball: 2pts
   const bst=tokenState['ball'];
   const bdist=Math.sqrt((bst.svgX-q.ballToken.target.cx)**2+(bst.svgY-q.ballToken.target.cy)**2);
   const bok=bdist<=q.ballToken.target.tol;
@@ -784,7 +784,7 @@ function confirmPlacement(){
   wrap.insertAdjacentHTML('afterbegin',buildCourtSVG(q,overlays));
   updateArrowOverlay(q);
 
-  // Banner — show pts earned
+  // Banner: show pts earned
   const correctCount=q.leons.filter(l=>results[l.id].ok).length+(bok?1:0);
   const total=q.leons.length+1;
   let hints=q.leons.map(l=>`<div class="hint-row"><span class="hint-icon">${results[l.id].ok?'✅':'❌'}</span><span><strong>${l.lbl}:</strong> ${l.hint}</span></div>`).join('');
@@ -792,7 +792,7 @@ function confirmPlacement(){
   const bc=correctCount===total?'all-correct':correctCount===0?'all-wrong':'partial';
   const bt=correctCount===total
     ?`✓ Perfect positioning! +${placementPts} pts`
-    :`Positioning: ${placementPts}/6 pts — review hints below.`;
+    :`Positioning: ${placementPts}/6 pts. Review hints below.`;
   const banner=document.getElementById('placement-banner');
   banner.className='placement-banner '+bc+' show';
   banner.innerHTML=`<div class="pb-title">${bt}</div>${hints}${correctCount<total?buildReferenceLegend():''}`;
@@ -826,36 +826,36 @@ function pickAnswer(idx){
   // Show pts earned on question
   const ptNote=document.createElement('div');
   ptNote.style.cssText='font-family:Barlow Condensed,sans-serif;font-size:13px;color:var(--gold);letter-spacing:1px;margin-bottom:10px;';
-  ptNote.textContent=correct?'+4 pts — correct answer ✓':'+0 pts — incorrect answer';
+  ptNote.textContent=correct?'+4 pts: correct answer ✓':'+0 pts: incorrect answer';
   document.getElementById('explanation').insertAdjacentElement('beforebegin',ptNote);
   document.getElementById('next-btn').classList.add('show');
 }
 
 // ── LEGEND ────────────────────────────────────────────────────
 function buildLegend(){
-  // Basic key only — shown during the question. No zones, no signals.
+  // Basic key only, shown during the question. No zones, no signals.
   const readySVG=`<svg class="lsvg" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="${OPP}" stroke="#fff" stroke-width="1.8"/><text x="11" y="14" text-anchor="middle" fill="#fff" font-size="8" font-family="Barlow Condensed" font-weight="700">OPP</text></svg>`;
   const downSVG=`<svg class="lsvg" width="36" height="22" viewBox="0 0 36 22"><ellipse cx="18" cy="11" rx="17" ry="9" fill="${OPP}" stroke="#fff" stroke-width="1.8" opacity=".85"/><text x="18" y="15" text-anchor="middle" fill="#fff" font-size="7" font-family="Barlow Condensed" font-weight="700">▼DOWN</text></svg>`;
   const yourSVG=`<svg class="lsvg" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="${YOUR}" stroke="#fff" stroke-width="1.8"/></svg>`;
   const ballSVG=`<svg class="lsvg" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="#fffde7" stroke="#c8a820" stroke-width="1.8"/><ellipse cx="11" cy="11" rx="5" ry="9" fill="none" stroke="#c8a820" stroke-width=".8" opacity=".5"/></svg>`;
   return `<div class="legend-panel">
     <div class="legend-title">🔑 KEY</div>
-    <div class="legend-row">${yourSVG}<span>Your players — drag onto the court</span></div>
-    <div class="legend-row">${readySVG}<span>Opponent — standing, ready to defend</span></div>
-    <div class="legend-row">${downSVG}<span>Opponent — down / still recovering from a dive</span></div>
-    <div class="legend-row">${ballSVG}<span>Ball — drag to where you want to send it</span></div>
+    <div class="legend-row">${yourSVG}<span>Your players: drag onto the court</span></div>
+    <div class="legend-row">${readySVG}<span>Opponent: standing, ready to defend</span></div>
+    <div class="legend-row">${downSVG}<span>Opponent: down / still recovering from a dive</span></div>
+    <div class="legend-row">${ballSVG}<span>Ball: drag to where you want to send it</span></div>
     <div class="legend-row">
       <svg class="lsvg" width="36" height="22" viewBox="0 0 36 22">
         <line x1="4" y1="11" x2="26" y2="11" stroke="${GOLD}" stroke-width="2.5" stroke-dasharray="6,3"/>
         <polygon points="32,11 24,7 24,15" fill="${GOLD}"/>
       </svg>
-      <span>Gold arrow — shows where you are directing the ball</span>
+      <span>Gold arrow: shows where you are directing the ball</span>
     </div>
   </div>`;
 }
 
 function buildReferenceLegend(){
-  // Full reference — zones + blocking signals — shown only after incorrect placement
+  // Full reference (zones + blocking signals), shown only after incorrect placement
   return `<div class="legend-panel" style="border-color:#333;margin-top:12px;">
     <div class="legend-title">📍 SET ZONES</div>
     <div class="zone-grid">
@@ -868,11 +868,11 @@ function buildReferenceLegend(){
     <div style="margin-top:4px;font-size:10px;color:#555;">1–5 = high set &nbsp;·&nbsp; 10–50 = quick/low set</div>
     <div class="divider"></div>
     <div class="legend-title">🤙 BLOCKING SIGNALS</div>
-    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">1</span><span>Block LINE — defender plays the angle. If set is off the net and blocker pulls, she digs line.</span></div>
-    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">2</span><span>Block ANGLE — defender slides to dig line. If blocker pulls on a bad set, she pulls toward the angle.</span></div>
-    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">✊</span><span>Closed fist — read block. Blocker reads and goes for the block; defender reads and digs what she sees. Offensive move going for the point.</span></div>
-    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">3</span><span>Bait LINE — blocker shows line open early, then dive-blocks line at the last second.</span></div>
-    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">4</span><span>Bait ANGLE — blocker shows angle open early, then dive-blocks the angle at the last second.</span></div>
+    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">1</span><span>Block LINE: defender plays the angle. If set is off the net and blocker pulls, she digs line.</span></div>
+    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">2</span><span>Block ANGLE: defender slides to dig line. If blocker pulls on a bad set, she pulls toward the angle.</span></div>
+    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">✊</span><span>Closed fist: read block. Blocker reads and goes for the block; defender reads and digs what she sees. Offensive move going for the point.</span></div>
+    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">3</span><span>Bait LINE: blocker shows line open early, then dive-blocks line at the last second.</span></div>
+    <div class="legend-row"><span style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--gold);min-width:32px;">4</span><span>Bait ANGLE: blocker shows angle open early, then dive-blocks the angle at the last second.</span></div>
   </div>`;
 }
 
@@ -897,7 +897,7 @@ function renderQuestion(){
     <div class="q-wrap">
       <div class="q-meta"><span class="q-cat">${q.cat}</span><span class="q-num">Q${qIndex+1} of ${shuffled.length}</span></div>
       <p class="scenario-text">${q.scenario}</p>
-      <div class="instruct-box"><strong>Step 1 — Positioning (6 pts):</strong> ${q.instruct}</div>
+      <div class="instruct-box"><strong>Step 1. Positioning (6 pts):</strong> ${q.instruct}</div>
       <div id="court-wrap">
         ${buildCourtSVG(q)}
         <svg id="arrow-overlay" style="position:absolute;top:0;left:0;width:100%;pointer-events:none;z-index:11;overflow:visible;"></svg>
@@ -910,7 +910,7 @@ function renderQuestion(){
       <button id="confirm-btn" class="confirm-btn" onclick="confirmPlacement()">CONFIRM POSITIONS</button>
       <div id="placement-banner" class="placement-banner"></div>
       <div id="mcq-section" style="display:none">
-        <div class="instruct-box"><strong>Step 2 — Answer the Question (4 pts):</strong></div>
+        <div class="instruct-box"><strong>Step 2. Answer the Question (4 pts):</strong></div>
         <p class="question-text">❓ ${q.q}</p>
         <div class="choices">${choicesHTML}</div>
         <div class="explanation" id="explanation">${q.expl}</div>
@@ -973,7 +973,7 @@ function showResult(){
   const tiers=[
     {min:.9,grade:'A+',label:'ELITE COURT IQ',sub:'You see the game a step ahead.'},
     {min:.7,grade:'B', label:'SHARP PLAYER', sub:'Solid reads with a few gaps to close.'},
-    {min:.5,grade:'C', label:'DEVELOPING',   sub:'The instincts are there — now build the habits.'},
+    {min:.5,grade:'C', label:'DEVELOPING',   sub:'The instincts are there. Now build the habits.'},
     {min:0, grade:'D', label:'KEEP GRINDING',sub:'Court sense is trainable. Review the explanations and go again.'},
   ];
   const t=tiers.find(x=>pct>=x.min);
@@ -986,7 +986,7 @@ function showResult(){
     <div class="result-screen show">
       <div class="result-grade">${t.grade}</div>
       <div class="result-label">${t.label}</div>
-      <div class="result-sub">${score} / ${maxScore} pts — ${t.sub}</div>
+      <div class="result-sub">${score} / ${maxScore} pts. ${t.sub}</div>
       <div class="result-breakdown"><h3>📊 By Category</h3>${catHTML}</div>
       <button class="retry-btn" onclick="restart()">RETAKE LEVEL 1</button>
     </div>`;

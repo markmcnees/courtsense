@@ -2183,7 +2183,7 @@ function renderScheduleGen(){
         ? ' <strong>'+rCount+' result'+(rCount===1?'':'s')+' recorded.</strong>'
         : '';
       // Detect legacy court+time conflicts written by older code; surface them so the admin
-      // knows to regenerate. Read-only — does not modify, write, or block anything.
+      // knows to regenerate. Read-only: does not modify, write, or block anything.
       const conflicts = detectScheduleConflicts();
       let conflictBanner = '';
       if(conflicts.length){
@@ -2397,7 +2397,7 @@ function packIntoWeeks(pairings, teamIds, W){
                   + 0.1 * weeks[w].length;
       if(score < bestScore){ bestScore = score; bestW = w; }
     }
-    if(bestW < 0) throw new Error('Could not place pairing '+p.a+' vs '+p.b+' — every week has both teams already at the 2-match cap');
+    if(bestW < 0) throw new Error('Could not place pairing '+p.a+' vs '+p.b+': every week has both teams already at the 2-match cap');
 
     const w = bestW;
     const aBefore = weekTeamCount[w][p.a] || 0;
@@ -2498,7 +2498,7 @@ function computeSkippedByes(weeksArr, teamIds){
 // Assign court + time slot to each match in a week.
 // HARD RULE: within any single time slot (= round), every team appears AT MOST ONCE.
 // A team may play twice in one night (a doubleheader), but its two matches MUST land in
-// DIFFERENT slots — never the same one (a team cannot play two courts at the same time).
+// DIFFERENT slots, never the same one (a team cannot play two courts at the same time).
 //
 // This fills a (slots x courts) grid with a constraint-aware assignment: most-constrained
 // matches first (those involving a doubleheader team), then backtracking. A match may go in
@@ -2629,7 +2629,7 @@ function refreshCourtsField(){
   if(Array.isArray(saved) && saved.length){
     inp.value = saved.join(', ');
   } else {
-    // Treat legacy numeric or missing config.courts as "no saved value" — show the division default.
+    // Treat legacy numeric or missing config.courts as "no saved value" and show the division default.
     inp.value = defaultCourtsForDiv(DIV);
   }
 }
@@ -2649,7 +2649,7 @@ function refreshPinField(){
   sel.value = (prev && teams.some(t => t.id === prev)) ? prev : '';
 }
 
-// ─── SCHEDULE GENERATION (Admin) — deterministic ───
+// ─── SCHEDULE GENERATION (Admin), deterministic ───
 async function genSchedule(){
   if(!requireAdmin('genSchedule')) return;
   const teams = Object.values(D[DIV].teams||{}).filter(t=>t&&t.id&&t.name);
@@ -2764,7 +2764,7 @@ async function genSchedule(){
       const slotIdx = slotPool.indexOf(m.time);
       const round = (slotIdx >= 0 ? slotIdx : 0) + 1;
       // Bug 1 fix: include a per-week sequence number so the id is globally unique even
-      // when two matches share the same (round, court) — which can happen with doubleheaders
+      // when two matches share the same (round, court), which can happen with doubleheaders
       // or when the court/slot pool is smaller than that week's match count. Without this,
       // colliding ids silently overwrite each other in Firebase and recorded scores are lost.
       const seq = String(mi + 1).padStart(2, '0');
@@ -3518,7 +3518,7 @@ function buildStandingsRowsForExport(src){
   const standings = computeStandings(src);
   return standings.map((s, i) => {
     const total = s.w + s.l;
-    const winPctStr = total > 0 ? (Math.round((s.w / total) * 1000) / 10).toFixed(1) + '%' : '—';
+    const winPctStr = total > 0 ? (Math.round((s.w / total) * 1000) / 10).toFixed(1) + '%' : 'N/A';
     return {
       rank: i + 1,
       team: s.name,
@@ -3649,7 +3649,7 @@ function exportToPdf(includeSchedule, includeStandings, opts){
       weeks.forEach(w => {
         const items = (w.matchups || []).slice().sort((a,b) => (a.round - b.round) || (a.court - b.court));
         const byeNames = (w.byes || []).map(id => teamLabel(id, teamsSrc)).filter(Boolean).join(', ');
-        const weekHdr = 'Week ' + w.week + ' — ' + fmtDayOfWeek(w.date) + ', ' + fmtDateLong(w.date);
+        const weekHdr = 'Week ' + w.week + ': ' + fmtDayOfWeek(w.date) + ', ' + fmtDateLong(w.date);
         const body = items.length === 0
           ? [['(no matches)','','','','']]
           : items.map(m => [
@@ -3776,7 +3776,7 @@ function renderWeekCard(w, opts){
   const inner = rounds.length ? rounds.map(rn => {
     const sorted = byRound[rn].slice().sort((a,b) => a.m.court - b.m.court);
     const _roundTime = (sorted[0] && sorted[0].m && sorted[0].m.time) ? sorted[0].m.time : '';
-    return '<div class="round-label">Round '+rn+(_roundTime ? ' — '+_roundTime : '')+'</div>'
+    return '<div class="round-label">Round '+rn+(_roundTime ? ' ('+_roundTime+')' : '')+'</div>'
       + sorted.map(it => renderMatchRow(it.m, w.week, it.idx, opts)).join('');
   }).join('') : '<div style="font-size:13px;color:var(--gray);padding:6px 2px;">No matchups for this week.</div>';
   // Status badge: a cancelled night points at its makeup week; a makeup week
