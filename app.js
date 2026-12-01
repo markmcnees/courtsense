@@ -250,7 +250,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.246';
+const APP_VERSION='1.1.247';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2969,7 +2969,8 @@ async function lineupPost(release){
 function lineupOppCourts(a){
   if(!a)return [];
   const st=_lineup.state;
-  if(_lineup.aid===a.id&&st&&st.revealed&&st.opponent)return (st.opponent.courts||[]).map(c=>({court:c.court,player1:c.name1||'',player2:c.name2||''}));
+  // Courts 1 to 8 only (an older worker could send a court 0 with no names).
+  if(_lineup.aid===a.id&&st&&st.revealed&&st.opponent)return (st.opponent.courts||[]).filter(c=>c&&c.court>=1&&c.court<=8).map(c=>({court:c.court,player1:c.name1||'',player2:c.name2||''}));
   return _scannedOppLineup[a.date]||[];
 }
 // The "vs ..." label on a live court card, escaped.
