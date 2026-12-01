@@ -250,7 +250,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.247';
+const APP_VERSION='1.1.248';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -15133,8 +15133,10 @@ function avatarHtml(person, size){
 }
 // ===== HS SIGNUP CARD START =====
 // High schools only: the public sign-up link (/hs/signup/?s={slug}) with Copy and a QR, at the top
-// of Players > Recruiting. Hidden until launch: SC.hsSignupLive true turns it on. Before then,
+// of Players > Recruiting. On for every live high school (HS_ACCOUNT_SIGNIN, decision of
+// 2026-12-01); SC.hsSignupLive === false is a per-school off switch. Where the card is off,
 // ?hsSignupPreview=1 on the app URL shows it marked Coming soon with Copy off, for a look only.
+// The club and the demo never show it.
 // The slug is the shell's own folder (/leon/, /south-walton/), which is the registry key.
 function hsSignupSlug(){
   var seg=String(location.pathname||'').replace(/^\/+/,'').split('/')[0].toLowerCase();
@@ -15143,7 +15145,7 @@ function hsSignupSlug(){
 function hsSignupUrl(){ var s=hsSignupSlug(); return s?location.origin+'/hs/signup/?s='+encodeURIComponent(s):''; }
 function hsSignupCardMode(){
   if(SC.tiersEnabled||SC.demoMode||!hsSignupSlug()) return '';
-  if(SC.hsSignupLive===true) return 'live';
+  if(HS_ACCOUNT_SIGNIN&&SC.hsSignupLive!==false) return 'live';
   return /[?&]hsSignupPreview=1(&|$)/.test(location.search||'')?'preview':'';
 }
 function hsSignupCardHtml(esc){
