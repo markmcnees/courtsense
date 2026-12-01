@@ -271,8 +271,11 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       if(j.invite) return 'sent';
       return 'ask';
     },
+    // Both lineups by court: [court, ours, theirs]. Only courts 1 to 8.
+    isCourt:function(c){ var n=c&&Number(c.court); return n>=1&&n<=8&&n===Math.floor(n); },
     pairs:function(mine,opp){
       var m={}, o={}, ks={};
+      mine=(mine||[]).filter(K.isCourt); opp=(opp||[]).filter(K.isCourt);
       (mine||[]).forEach(function(c){ m[c.court]=[c.name1,c.name2].filter(Boolean).join(' & '); ks[c.court]=1; });
       (opp||[]).forEach(function(c){ o[c.court]=[c.name1,c.name2].filter(Boolean).join(' & '); ks[c.court]=1; });
       return Object.keys(ks).map(Number).sort(function(a,b){ return a-b; }).map(function(n){ return [n, m[n]||'Not set', o[n]||'Not set']; });
@@ -287,7 +290,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
         opponent_claimed:'Their coach is on the lineup exchange, so we email them when you post.', on_courtsense:'They are on CourtSense, so their coaches post in their app.',
         post_first:'Post your lineup first, then send the link.', no_start_time:'Add a start time first.', dual_over:'That dual is over.', email_failed:"Couldn't send the email. Try again.",
         bad_type:'Attach a photo or a PDF.', too_large:'That file is too large. Keep it under 600 KB.', bad_form:"That file couldn't be read. Try another photo.",
-        rate_limited:"We're busy right now. Try again in a few minutes.",
+        rate_limited:"We're busy right now. Try again in a few minutes.", choose_school:'You coach both schools in this dual. Pick which one you are posting for.',
         too_long:'Keep the reason to 280 characters.', reason_locked:'The time to add a reason has passed.', not_flagged:'Nothing in this lineup is marked For review.'
       })[code]||"Couldn't save right now. Try again.";
     },
@@ -427,7 +430,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   }
   function openDual(k){
     only(['loading']);
-    Promise.all([post('/lineups/exchange/get',{ sessionToken:token, key:k }), loadPlayers()]).then(function(rs){
+    Promise.all([post('/lineups/exchange/get',{ sessionToken:token, key:k, schoolId:mySchool }), loadPlayers()]).then(function(rs){
       var res=rs[0];
       if(res.status===401){ signedOut(); return; }
       if(res.status!==200||res.j.ok!==true){ setKey(''); start(); return; }
@@ -442,13 +445,13 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     var d=j.dual||{};
     only(j.revealed?(j.movement?['dual-card','revealed-card','review-card','back-btn']:['dual-card','revealed-card','back-btn']):['dual-card','pairs-card','invite-card','back-btn']);
     needCheck(false);
-    $('d-title').textContent=(d.school||'')+' vs '+(d.opponent||'');
+    $('d-title').textContent=(d.mySchool||d.school||'')+' vs '+(d.opponentSchool||d.opponent||'');
     $('d-when').textContent=K.when(d);
     $('d-where').textContent=d.location||''; $('d-where').classList.toggle('hidden',!d.location);
     var pill=$('d-status'); pill.textContent=K.statusText(j); pill.className='pill'+(j.revealed||j.opponentStatus==='posted'?' done':'');
     if(j.revealed){
       var tb=$('both-table'); tb.textContent='';
-      var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,'You')); hr.appendChild(el('th',null,d.opponent||'Them')); tb.appendChild(hr);
+      var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,(d.mySchool||d.school)?'You ('+(d.mySchool||d.school)+')':'You')); hr.appendChild(el('th',null,d.opponentSchool||d.opponent||'Them')); tb.appendChild(hr);
       K.pairs(j.mine&&j.mine.courts,j.opponent&&j.opponent.courts).forEach(function(p){ var tr=el('tr'); tr.appendChild(el('td',{'class':'n'},'P'+p[0])); tr.appendChild(el('td',null,p[1])); tr.appendChild(el('td',null,p[2])); tb.appendChild(tr); });
       if(j.movement) drawReview(j.movement,true);
       return;
@@ -469,7 +472,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   function saveReason(){
     if(busy||!key) return;
     busy=true; $('review-save').disabled=true; say('review-msg','','Saving...');
-    post('/lineups/exchange/reason',{ sessionToken:token, key:key, text:$('review-text').value.slice(0,280) }).then(function(res){
+    post('/lineups/exchange/reason',{ sessionToken:token, key:key, schoolId:mySchool, text:$('review-text').value.slice(0,280) }).then(function(res){
       busy=false; $('review-save').disabled=false;
       if(res.status===401){ signedOut(); return; }
       if(res.status!==200||res.j.ok!==true){ say('review-msg','err',K.errText(res.j.code)); return; }
@@ -537,7 +540,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       body.schoolId=mySchool; if(f.opponentId) body.opponentId=f.opponentId; else body.opponentName=f.opponentName.slice(0,80); body.homeAway=f.homeAway; body.date=f.date; body.time=f.time; body.location=$('x-location').value.trim().slice(0,80); body.turnstile=useCheck();
       // A sheet with no pairs: start as a draft, attach the sheet, then post.
       if(!courts.length) body.release=false;
-    }else body.key=key;
+    }else{ body.key=key; body.schoolId=mySchool; }
     if(release&&!courts.length&&!pendingFile&&!(state&&state.forms&&state.forms.mine)){ lineupMsg('err',K.errText('bad_courts')); return; }
     busy=true; $('post-btn').disabled=true; $('draft-btn').disabled=true; lineupMsg('','Saving...');
     var chain=post('/lineups/exchange/submit',body).then(function(res){
@@ -546,7 +549,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       if(!pendingFile) return res;
       return attachNow().then(function(){ return res; });
     }).then(function(res){
-      if(release&&!(state.mine&&state.mine.released)) return post('/lineups/exchange/submit',{ sessionToken:token, key:key, courts:courts, release:true }).then(function(r2){ if(r2.status!==200||r2.j.ok!==true) throw r2; return r2; });
+      if(release&&!(state.mine&&state.mine.released)) return post('/lineups/exchange/submit',{ sessionToken:token, key:key, schoolId:mySchool, courts:courts, release:true }).then(function(r2){ if(r2.status!==200||r2.j.ok!==true) throw r2; return r2; });
       return res;
     }).then(function(res){
       render(res.j,false);
@@ -581,7 +584,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     var file=pendingFile, isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
     return (isPdf?readB64(file):shrink(file)).then(function(data){
       if(data.length*0.75>FORM_MAX) throw { j:{ code:'too_large' } };
-      return post('/lineups/exchange/form/upload',{ sessionToken:token, key:key, contentType:isPdf?'application/pdf':'image/jpeg', data:data });
+      return post('/lineups/exchange/form/upload',{ sessionToken:token, key:key, schoolId:mySchool, contentType:isPdf?'application/pdf':'image/jpeg', data:data });
     }).then(function(res){
       if(res.status!==200||res.j.ok!==true) throw res;
       pendingFile=null; state.forms=Object.assign({},state.forms||{},{ mine:res.j.form });
@@ -599,7 +602,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     if(busy) return;
     if(!tsToken){ say('inv-msg','err',K.errText('turnstile')); return; }
     busy=true; say('inv-msg','','Sending...');
-    post('/lineups/exchange/invite',Object.assign({ sessionToken:token, key:key, turnstile:useCheck() },body)).then(function(res){
+    post('/lineups/exchange/invite',Object.assign({ sessionToken:token, key:key, schoolId:mySchool, turnstile:useCheck() },body)).then(function(res){
       busy=false;
       if(res.status===401){ signedOut(); return; }
       if(res.status!==200||res.j.ok!==true){ say('inv-msg','err',K.errText(res.j.code)); return; }

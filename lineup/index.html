@@ -143,10 +143,15 @@ footer a{margin:0 6px;text-decoration:none;}
       return { title:"This link isn't working", text:'Check that you opened the whole link from the email. If it still does not work, ask the other coach to send it again.' };
     },
     isBusy:function(status,j){ return status===429||(j&&j.code==='rate_limited')||status>=500; },
-    title:function(d){ return (d.school||'Your opponent')+' vs '+(d.opponent||'your team'); },
+    // This link's own school and the other school. Older answers only had school (the other
+    // school) and opponent (this one), so those are the fallback.
+    me:function(d){ return String((d&&(d.mySchool||d.opponent))||''); },
+    them:function(d){ return String((d&&(d.opponentSchool||d.school))||''); },
+    title:function(d){ return (K.me(d)||'Your team')+' vs '+(K.them(d)||'your opponent'); },
+    youLabel:function(d){ return K.me(d)?'You ('+K.me(d)+')':'You'; },
     when:function(d){ return (d.dayLabel||'')+(d.time?' at '+d.time:''); },
     // A CourtSense schedule's home, away or neutral, or the place the other coach typed.
-    where:function(d){ return d.location==='home'?'At '+(d.school||'their school'):d.location==='away'?'At your school':d.location==='neutral'?'Neutral site':String(d.location||'').slice(0,80); },
+    where:function(d){ return d.location==='home'?'At '+(K.them(d)||'their school'):d.location==='away'?'At your school':d.location==='neutral'?'Neutral site':String(d.location||'').slice(0,80); },
     // Courts to send: typed names, court 1 to 8, courts with no names left out.
     courtsBody:function(rows){
       var out=[];
@@ -156,16 +161,18 @@ footer a{margin:0 6px;text-decoration:none;}
       }
       return out;
     },
-    // Both lineups by court: [court, ours, theirs].
+    // Both lineups by court: [court, ours, theirs]. Only courts 1 to 8.
+    isCourt:function(c){ var n=c&&Number(c.court); return n>=1&&n<=8&&n===Math.floor(n); },
     pairs:function(mine,opp){
       var m={}, o={}, ks={};
+      mine=(mine||[]).filter(K.isCourt); opp=(opp||[]).filter(K.isCourt);
       (mine||[]).forEach(function(c){ m[c.court]=[c.name1,c.name2].filter(Boolean).join(' & '); ks[c.court]=1; });
       (opp||[]).forEach(function(c){ o[c.court]=[c.name1,c.name2].filter(Boolean).join(' & '); ks[c.court]=1; });
       return Object.keys(ks).map(Number).sort(function(a,b){ return a-b; }).map(function(n){ return [n, m[n]||'Not set', o[n]||'Not set']; });
     },
     statusText:function(j){
       if(j.revealed) return 'Unlocked';
-      return (j.dual&&j.dual.school||'They')+': '+(j.hostStatus==='posted'?'posted':'not posted yet');
+      return (K.them(j.dual)||'They')+': '+(j.hostStatus==='posted'?'posted':'not posted yet');
     },
     errText:function(code){
       return ({ locked:'Both lineups are unlocked, so they are locked now.', bad_courts:'Add at least one court, with each court used once.', bad_type:'Attach a photo or a PDF.', too_large:'That file is too large. Keep it under 600 KB.', bad_form:"That file couldn't be read. Try another photo." })[code]||"Couldn't save right now. Try again.";
@@ -239,7 +246,7 @@ footer a{margin:0 6px;text-decoration:none;}
   }
   function drawForms(){
     if(!state) return;
-    var f=state.forms||{}, school=(state.dual&&state.dual.school)||'Their';
+    var f=state.forms||{}, school=K.them(state.dual)||'Their';
     var mine=$('form-mine'); mine.textContent=''; thumb(mine,'mine',f.mine,'Your form');
     $('form-btn').textContent=f.mine?'Replace form':'Attach form (photo or PDF)';
     var both=$('forms-both'); both.textContent='';
@@ -255,7 +262,7 @@ footer a{margin:0 6px;text-decoration:none;}
     if(j.revealed){
       hide('edit-card'); hide('form-card'); show('revealed-card'); stopPoll();
       var tb=$('both-table'); tb.textContent='';
-      var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,'You')); hr.appendChild(el('th',null,d.school||'Them')); tb.appendChild(hr);
+      var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,K.youLabel(d))); hr.appendChild(el('th',null,K.them(d)||'Them')); tb.appendChild(hr);
       K.pairs(j.mine&&j.mine.courts,j.opponent&&j.opponent.courts).forEach(function(p){ var tr=el('tr'); tr.appendChild(el('td',{'class':'n'},'P'+p[0])); tr.appendChild(el('td',null,p[1])); tr.appendChild(el('td',null,p[2])); tb.appendChild(tr); });
     }else{
       hide('revealed-card'); show('edit-card'); show('form-card');
@@ -293,7 +300,7 @@ footer a{margin:0 6px;text-decoration:none;}
     post('/lineup/guest/submit',{ t:t, courts:courts, release:!!release }).then(function(res){
       busy=false; $('post-btn').disabled=false; $('draft-btn').disabled=false;
       var j=res.j;
-      if(j&&j.ok===true){ m.className='msg ok'; m.textContent=j.revealed?'Posted. Both lineups are unlocked.':release?'Posted. Waiting for '+((j.dual&&j.dual.school)||'the other team')+'.':'Draft saved.'; render(j,false); return; }
+      if(j&&j.ok===true){ m.className='msg ok'; m.textContent=j.revealed?'Posted. Both lineups are unlocked.':release?'Posted. Waiting for '+(K.them(j.dual)||'the other team')+'.':'Draft saved.'; render(j,false); return; }
       if(K.isBusy(res.status,j)){ m.className='msg err'; m.textContent="We're busy right now. Try again in a few minutes."; return; }
       if(j&&(j.code==='expired'||j.code==='invalid')){ refused(j.code); return; }
       m.className='msg err'; m.textContent=K.errText(j&&j.code);
