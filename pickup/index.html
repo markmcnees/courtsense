@@ -866,6 +866,10 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
       <div id="pp-options"></div>
       <button class="btn btn-g btn-w btn-sm" id="pp-add-opt" onclick="ppAddOption()">+ Add a time</button>
       <div style="font-size:12px;color:var(--gray);margin-top:6px;">Offer 2 to 10 times.</div>
+      <!-- Repeat weekly: the worker sends a fresh poll for the same days and times every week,
+           3 days before the first day at 9 AM Eastern, until the organizer stops it. -->
+      <label class="pp-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" id="pp-weekly" onchange="ppWeeklySync()"> <span class="pp-name">Repeat weekly</span></label>
+      <div id="pp-weekly-note" style="display:none;font-size:13px;color:var(--black);margin-top:4px;"></div>
     </div>
     <div class="card">
       <div class="ctitle"><span class="bar"></span>Game</div>
@@ -893,6 +897,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
           <label><input type="radio" name="pp-games" value="perDay"> One game per day</label>
         </div>
         <div style="font-size:11px;color:var(--gray);margin-top:4px;">One game per day: each day can become its own game.</div>
+        <div id="pp-games-lock" style="display:none;font-size:12px;color:var(--black);margin-top:4px;">A weekly poll over more than one day makes one game per day.</div>
       </div>
       <div class="fg">
         <label class="lbl">When voting closes</label>
@@ -9437,6 +9442,7 @@ function startEditInvite(id){
   if(!isLoggedInHost(i)){ toast('Only the host can edit this game'); return; }
   inviteEditId = id;
   _editScope = null;
+  _hostLeaveOk = false;
   inviteIncSelected = new Set(i.eligibility && i.eligibility.includeList || []);
   inviteExcSelected = new Set(i.eligibility && i.eligibility.excludeList || []);
   inviteExcIds = new Map(((i.eligibility && i.eligibility.excludeAccountIds) || []).filter(a => typeof a === 'string' && a).map(a => [a, '']));
@@ -10430,6 +10436,7 @@ async function saveInvite(){
 // already in stays), and a name the host typed. A game left on its automatic title keeps its
 // own. Minimum slots, widening tiers and auto-cancel stay on the one game.
 let _editScope = null; // null until the host answers; then 'one' or 'later'
+let _hostLeaveOk = false; // true once the host confirmed turning I'm playing off, for this save
 const EDIT_FIELDS = ['name','date','startTime','endTime','location','courtId','court','courts','description','minSlots','rsvpDeadline','startMs','gameType','wideningTiers','cancelDeadlineOffsetMins'];
 const EDIT_PLACE = ['location','courtId','court','courts'];
 const ELIG_FIELDS = ['baseMode','ratingMin','ratingMax','groupId','includeList','excludeList','excludeAccountIds'];
@@ -10632,6 +10639,15 @@ async function saveInviteEdit(base, gameArea){
   if(!cur){ toast('Pickup not found'); return; }
   const later = laterSeriesIds(invites, cur);
   const inSeries = later.length > 1;
+  // I'm playing turned off: an in-page "Are you sure?" first, since the spot goes to the
+  // waitlist right away. Asked once per save; then the series question below as usual.
+  const hpBox = $('iv-host-playing');
+  if(hpBox && hpBox.checked === false && hostSeatOf(cur) && !_hostLeaveOk){
+    openScopeModal('Stop playing in this game?', 'Your spot opens up right away and the first person on the waitlist moves in.',
+      'Keep my spot', () => { hpBox.checked = true; },
+      "Yes, I'm not playing", () => { _hostLeaveOk = true; saveInvite(); });
+    return;
+  }
   if(inSeries && !_editScope){
     openScopeModal('Save changes', 'This game is part of a weekly series. Date changes apply to this game only.',
       'Just this game', () => { _editScope = 'one'; saveInvite(); },
@@ -10640,6 +10656,7 @@ async function saveInviteEdit(base, gameArea){
   }
   const scope = inSeries ? _editScope : 'one';
   _editScope = null;
+  _hostLeaveOk = false;
   const nameEl = $('iv-name');
   // I'm playing: acted on only when the host changed it from this game's current state.
   const hpEl = $('iv-host-playing');
@@ -12383,13 +12400,43 @@ window.csPollPlanKit=(function(){
     if(mn!=null&&(typeof mn!=='number'||!isFinite(mn)||mn<0||mn>L.RATING_MAX)) return 'The rating range is not valid.';
     if(mx!=null&&(typeof mx!=='number'||!isFinite(mx)||mx<0||mx>L.RATING_MAX)) return 'The rating range is not valid.';
     if(mn!=null&&mx!=null&&mn>mx) return 'The rating range is not valid.';
+    if(x.weekly===true&&!weeklySpanOk(opts)) return WEEKLY_SPAN_MSG;
     return '';
+  }
+  // Weekly polls. Each week's poll goes out 3 days before its first day at 9 AM Eastern, so
+  // the day is the earliest chosen date minus 3 (a calendar date: Date.UTC on the YYYY-MM-DD,
+  // never the browser's time zone). Its days stay within one week (the worker's same rule).
+  var WEEKLY_SPAN_MSG='A weekly poll covers one week: keep its days within 7 days.';
+  var DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  function dayNum(date){
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||'')); if(!m) return null;
+    var t=Date.UTC(+m[1],+m[2]-1,+m[3]);
+    return isFinite(t)?Math.round(t/86400000):null;
+  }
+  function weeklyDates(options){
+    var seen={}, out=[];
+    (options||[]).forEach(function(o){ var n=dayNum(o&&o.date); if(n!=null&&!seen[n]){ seen[n]=true; out.push(n); } });
+    return out.sort(function(a,b){ return a-b; });
+  }
+  function weeklySpanOk(options){ var d=weeklyDates(options); return !d.length||d[d.length-1]-d[0]<=6; }
+  function weeklyMultiDay(options){ return weeklyDates(options).length>1; }
+  function weeklyOpensDay(options){
+    var d=weeklyDates(options); if(!d.length) return '';
+    return DAY_NAMES[(((d[0]-3)%7)+7+4)%7];
+  }
+  function weeklyLine(options){
+    var day=weeklyOpensDay(options);
+    return day?'A new poll goes out every '+day+' at 9 AM.':'';
   }
   // The create body, exactly the fields the worker reads.
   function createBody(x, session){
+    var weekly=x.weekly===true;
+    // A weekly poll over more than one day makes one game per day (the worker forces it too).
+    var games=weekly&&weeklyMultiDay(x.options)?'perDay':(x.games==='perDay'?'perDay':'one');
     var b={ sessionToken:session, title:String(x.title||'').trim(), locationMode:x.locationMode, minPlayers:x.minPlayers, capacity:x.capacity,
       mode:x.mode, recipients:(x.recipients||[]).slice(),
-      audience:x.audience==='open'?'open':'invited', games:x.games==='perDay'?'perDay':'one' };
+      audience:x.audience==='open'?'open':'invited', games:games };
+    if(weekly) b.weekly=true;
     if(x.locationMode==='fixed') b.location=String(x.location||'').trim();
     // The pickup area (Open games): the poll's for one location, each option's when voted.
     if(x.locationMode==='fixed'&&typeof x.areaKey==='string'&&x.areaKey) b.areaKey=x.areaKey;
@@ -12786,7 +12833,8 @@ window.csPollPlanKit=(function(){
     statusLine:statusLine, canConfirm:canConfirm, timeFlags:timeFlags, clock12:clock12, timeClosed:timeClosed, closedTag:closedTag, closeLine:closeLine, picksLine:picksLine, summaryLine:summaryLine, voteUrl:voteUrl, gameUrl:gameUrl,
     autoEnd:autoEnd, rowAfterStart:rowAfterStart, rowAfterEnd:rowAfterEnd, newRow:newRow,
     suggestionReq:suggestionReq, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, progressPct:progressPct,
-    NAMES_SHOWN:NAMES_SHOWN, optionVoters:optionVoters, voterChips:voterChips, chipText:chipText, noneLine:noneLine };
+    NAMES_SHOWN:NAMES_SHOWN, optionVoters:optionVoters, voterChips:voterChips, chipText:chipText, noneLine:noneLine,
+    WEEKLY_SPAN_MSG:WEEKLY_SPAN_MSG, weeklySpanOk:weeklySpanOk, weeklyMultiDay:weeklyMultiDay, weeklyOpensDay:weeklyOpensDay, weeklyLine:weeklyLine };
 })();
 </script>
 
@@ -13407,6 +13455,7 @@ async function startPollPlan(){
   ppSelected = []; _ppKeptTimes = {};
   $('pp-title').value = ''; $('pp-min').value = '4'; $('pp-cap').value = '6';
   $('pp-rmin').value = ''; $('pp-rmax').value = ''; $('pp-search').value = ''; $('pp-err').textContent = '';
+  if($('pp-weekly')) $('pp-weekly').checked = false;
   document.querySelector('input[name="pp-locmode"][value="fixed"]').checked = true;
   document.querySelector('input[name="pp-mode"][value="auto"]').checked = true;
   document.querySelector('input[name="pp-games"][value="one"]').checked = true;
@@ -13442,6 +13491,28 @@ function ppDrawOptions(){
   $('pp-add-opt').style.display = ppOptions.length >= window.csPollPlanKit.L.OPTIONS_MAX ? 'none' : '';
   ppDrawTimeFlags();
   ppSyncCity();
+  ppWeeklySync();
+}
+// Repeat weekly: the plain-words opening day from the chosen dates, and One game per day
+// locked on while the weekly poll covers more than one day.
+function ppWeeklyOn(){ return !!($('pp-weekly') && $('pp-weekly').checked); }
+function ppWeeklySync(){
+  const K = window.csPollPlanKit;
+  const on = ppWeeklyOn();
+  const note = $('pp-weekly-note'), lock = $('pp-games-lock');
+  const opts = ppOptions.map(o => ({ date: o.date }));
+  if(note){
+    const line = on ? K.weeklyLine(opts) : '';
+    const span = on && !K.weeklySpanOk(opts) ? ' ' + K.WEEKLY_SPAN_MSG : '';
+    note.textContent = line + span;
+    note.style.display = on && (line || span) ? '' : 'none';
+  }
+  const locked = on && K.weeklyMultiDay(opts);
+  document.querySelectorAll('input[name="pp-games"]').forEach(r => {
+    if(locked && r.value === 'perDay') r.checked = true;
+    r.disabled = locked;
+  });
+  if(lock) lock.style.display = locked ? '' : 'none';
 }
 // Wrong-time check: a late start, or the one time on the other side of noon, asks to
 // switch it 12 hours or keep it. Each flagged time needs a choice before Send; Keep is
@@ -13481,6 +13552,7 @@ function ppReadOptions(timesChanged){
     location: voted && $('pp-l-'+i) ? ppLocValue('pp-l-'+i) : o.location,
   }));
   if(timesChanged) ppDrawTimeFlags();
+  ppWeeklySync();
 }
 function ppAddOption(){
   ppReadOptions();
@@ -13556,7 +13628,7 @@ function ppReadForm(){
     options: ppOptions.map(o => ({ date:o.date, startTime:o.startTime, endTime:o.endTime, location:o.location })),
     minPlayers: Number($('pp-min').value), capacity: Number($('pp-cap').value), mode: ppModeValue(),
     recipients: ppSelected.slice(),
-    ratingMin: rmin, ratingMax: rmax, audience, games: ppGamesValue(),
+    ratingMin: rmin, ratingMax: rmax, audience, games: ppGamesValue(), weekly: ppWeeklyOn(),
   };
 }
 async function ppSend(){
@@ -13586,7 +13658,8 @@ async function ppSend(){
   // The success step: the same share message the poll's Copy link makes.
   const url = K.shareUrl(location.origin, res.j.pollId);
   _ppSent = { id: res.j.pollId, title: x.title,
-    line: 'Sent to ' + res.j.recipientCount + (res.j.recipientCount === 1 ? ' player.' : ' players.'),
+    line: 'Sent to ' + res.j.recipientCount + (res.j.recipientCount === 1 ? ' player.' : ' players.')
+      + (x.weekly ? ' ' + K.weeklyLine(x.options) : ''),
     text: K.shareMessage(x.title, (x.options || []).map(o => o.date), x.minPlayers, url) };
   backToList();
   ppDrawSent();

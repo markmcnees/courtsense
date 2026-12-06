@@ -51,13 +51,25 @@ a{color:var(--navy);}
   // ever: the worker acts only on the POST below, and only a tap on the button sends it.
   // Mail security scanners open links and run the page's script, so nothing may post on
   // load or on a timer.
-  var ENDPOINT = 'https://courtsense-email-worker.markmcnees-479.workers.dev/pickup/series/optout';
+  // A weekly poll's stop link is the same page with k=poll:
+  // /pickup/series-stop/?k=poll&s={series}&a={account}&t={token}, posted to its own route.
+  var WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev';
+  var ENDPOINT = WORKER + '/pickup/series/optout';
+  var POLL_ENDPOINT = WORKER + '/pickup/poll-series/optout';
   var G_RE = /^[A-Za-z0-9_-]{1,80}$/, A_RE = /^[A-Za-z0-9_-]{1,200}$/, T_RE = /^[A-Za-z0-9_-]{30,100}$/;
   var COPY = {
     ok: "Done. You won't get more emails about this series. You can still find it on the pickup page.",
     bad: "This link isn't working. Open the game on the pickup page to change your emails there.",
     throttled: 'Too many tries just now. Wait a few minutes, then tap the button again.',
     network: "We couldn't reach CourtSense just now. Check your connection, then tap the button again."
+  };
+  var POLL_COPY = {
+    title: 'Stop this weekly poll?',
+    lead: "You'll stop getting this weekly pickup poll. Other polls and games are not affected.",
+    btn: 'Yes, stop this weekly poll',
+    done: 'Weekly poll stopped',
+    ok: "Done. You won't get this weekly poll anymore. Other polls and games are not affected.",
+    bad: "This link isn't working. Open the poll from your email to see it on CourtSense."
   };
   var title = document.getElementById('s-title');
   var lead = document.getElementById('s-lead');
@@ -67,7 +79,14 @@ a{color:var(--navy);}
 
   var q = null;
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
-  var g = q ? (q.get('g') || '') : '', a = q ? (q.get('a') || '') : '', t = q ? (q.get('t') || '') : '';
+  var poll = !!q && q.get('k') === 'poll';
+  var g = q ? (q.get(poll ? 's' : 'g') || '') : '', a = q ? (q.get('a') || '') : '', t = q ? (q.get('t') || '') : '';
+  if (poll) {
+    title.textContent = POLL_COPY.title;
+    lead.textContent = POLL_COPY.lead;
+    btn.textContent = POLL_COPY.btn;
+  }
+  var badLine = poll ? POLL_COPY.bad : COPY.bad;
   // Keep the token out of the address bar and history once it is read.
   try { if (location.search && history.replaceState) history.replaceState(null, '', location.pathname); } catch (e) {}
 
@@ -90,7 +109,7 @@ a{color:var(--navy);}
     msg.className = 'msg err';
   }
 
-  if (!G_RE.test(g) || !A_RE.test(a) || !T_RE.test(t)) { finish("This link isn't working", COPY.bad); return; }
+  if (!G_RE.test(g) || !A_RE.test(a) || !T_RE.test(t)) { finish("This link isn't working", badLine); return; }
 
   function send(){
     if (busy || done) return;     // one request at a time, and never after an answer
@@ -100,14 +119,14 @@ a{color:var(--navy);}
     msg.textContent = 'Stopping...';
     var p;
     try {
-      p = fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ g: g, a: a, t: t }), credentials: 'omit', cache: 'no-store' });
+      p = fetch(poll ? POLL_ENDPOINT : ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(poll ? { s: g, a: a, t: t } : { g: g, a: a, t: t }), credentials: 'omit', cache: 'no-store' });
     } catch (e) { retryable(COPY.network); return; }
     p.then(function(r){
       return r.json().catch(function(){ return null; }).then(function(j){ return { status: r.status, j: j }; });
     }).then(function(res){
       var j = res.j || {};
-      if (res.status === 200 && j.ok === true) finish('Series emails stopped', COPY.ok);
-      else if (j.code === 'bad_link') finish("This link isn't working", COPY.bad);
+      if (res.status === 200 && j.ok === true) finish(poll ? POLL_COPY.done : 'Series emails stopped', poll ? POLL_COPY.ok : COPY.ok);
+      else if (j.code === 'bad_link') finish("This link isn't working", badLine);
       else if (res.status === 429 || j.code === 'throttled') retryable(COPY.throttled);
       else retryable(COPY.network);
     }, function(){ retryable(COPY.network); });

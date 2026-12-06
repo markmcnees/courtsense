@@ -137,6 +137,10 @@
     <p class="meta hidden" id="poll-dir-row"><a id="poll-dir" target="_blank" rel="noopener">Directions</a></p>
     <p class="meta" id="poll-rule"></p>
     <p class="meta" id="poll-closes"></p>
+    <p class="meta hidden" id="poll-weekly"></p>
+    <!-- The organizer's weekly control, here so it stays after this week's poll ends. -->
+    <div id="org-weekly"></div>
+    <p class="msg" id="weekly-msg" role="status"></p>
     <p class="meta" id="poll-answers" style="font-weight:600;color:var(--ink);"></p>
     <p class="meta" id="poll-none"></p>
     <div id="poll-days"></div>
@@ -477,6 +481,20 @@ window.csPollKit=(function(){
     var auto=view.mode==='auto';
     return 'Needs '+view.minPlayers+' players, up to '+view.capacity+'. '+(auto?'The first time to reach '+view.minPlayers+' becomes the game.':'The organizer picks the game from times that reach '+view.minPlayers+'.');
   }
+  // ── weekly polls ──
+  // view.weekly: { seriesId, stopped, opensDay } on a weekly poll, else null. Everyone sees
+  // when the next one goes out while the series runs; only the organizer can stop it.
+  var SERIES_RE=/^[A-Za-z0-9_-]{6,40}$/;
+  var WEEKLY_MSG={ ask:"Stop the weekly poll? This week's poll stays open. No new poll goes out after it.", stopped:"Weekly poll stopped. This week's poll stays open." };
+  function weeklyOf(view){ var w=view&&view.weekly; return w&&typeof w==='object'&&typeof w.seriesId==='string'&&SERIES_RE.test(w.seriesId)?w:null; }
+  function weeklyLine(view){
+    var w=weeklyOf(view);
+    if(!w||w.stopped===true||typeof w.opensDay!=='string'||!/^[A-Z][a-z]{5,8}$/.test(w.opensDay)) return '';
+    return 'Weekly poll: a new one goes out every '+w.opensDay+' at 9 AM.';
+  }
+  function canStopWeekly(view){ var w=weeklyOf(view); return !!w&&view.isOrganizer===true&&w.stopped!==true; }
+  function weeklyStopped(view){ var w=weeklyOf(view); return !!w&&w.stopped===true; }
+  function stopReq(session, seriesId){ return {path:'/pickup/poll-series/stop',body:{sessionToken:session,s:seriesId}}; }
   // ── open polls, per day, suggestions, quick account ──
   // The 7 location presets, the same names as csPickupParks on the pickup page and the
   // worker's PLACE_PRESETS; the pages check holds the three equal.
@@ -802,7 +820,7 @@ window.csPollKit=(function(){
     whenWhere:whenWhere, previewView:previewView, spotsText:spotsText,
     PRESETS:PRESETS, SITE_KEY:SITE_KEY, TURNSTILE_SCRIPT:TURNSTILE_SCRIPT, autoEnd:autoEnd, optionState:optionState, frozenLabel:frozenLabel, closedState:closedState, closesLine:closesLine, pollClosesLine:pollClosesLine, noneMsg:noneMsg,
     dayLines:dayLines, dayLine:dayLine, dayDateLabel:dayDateLabel, dayGames:dayGames, sugLeftLine:sugLeftLine, canSuggest:canSuggest, canVote:canVote, sugProblem:sugProblem,
-    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem,
+    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, WEEKLY_MSG:WEEKLY_MSG, weeklyLine:weeklyLine, canStopWeekly:canStopWeekly, weeklyStopped:weeklyStopped, stopReq:stopReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem,
     forecastKey:forecastKey, forecastGroups:forecastGroups, forecastUrl:forecastUrl, getForecast:getForecast, forecastLine:forecastLine, FX_COLD:FX_COLD, FX_RAIN:FX_RAIN, FX_COLD_ICO:FX_COLD_ICO, FX_RAIN_ICO:FX_RAIN_ICO };
 })();
 </script>
@@ -949,6 +967,7 @@ window.csPollDirections=function(loc){
     if(dir){ $('poll-dir').setAttribute('href',dir); show('poll-dir-row'); } else hide('poll-dir-row');
     $('poll-rule').textContent=K.ruleLine(view);
     $('poll-closes').textContent=K.pollClosesLine(view, s==='open');
+    drawWeeklyLine();
     // An ended poll (a game made or not) is read only: the heading says so and there is
     // nothing to vote on or decide.
     if(view.ended===true) $('hero-title').textContent='This poll has ended';
@@ -1142,6 +1161,40 @@ window.csPollDirections=function(loc){
   var orgEdit=null, orgKept={};
   function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
   function btn(text, cls, fn){ var b=el('button',cls,text); b.type='button'; b.addEventListener('click',fn); return b; }
+  // Weekly poll: the line everyone sees, and the organizer's Stop weekly poll with an inline
+  // confirm (never a browser dialog). Stopping ends future weeks; this week's poll stays.
+  var weeklyAsk=false, weeklyBusy=false;
+  function drawWeeklyLine(){
+    var line=K.weeklyLine(view);
+    $('poll-weekly').textContent=line;
+    if(line) show('poll-weekly'); else hide('poll-weekly');
+    drawWeekly();
+  }
+  function drawWeekly(){
+    var box=$('org-weekly'); box.textContent='';
+    if(view&&view.isOrganizer===true&&K.weeklyStopped(view)){ box.appendChild(el('p','meta',K.WEEKLY_MSG.stopped)); return; }
+    if(!K.canStopWeekly(view)) return;
+    if(!weeklyAsk){ box.appendChild(btn('Stop weekly poll','btn btn-ghost',function(){ weeklyAsk=true; $('weekly-msg').textContent=''; drawWeekly(); })); return; }
+    box.appendChild(el('p','meta',K.WEEKLY_MSG.ask));
+    var row=el('div','row2');
+    row.appendChild(btn('Stop weekly poll','btn btn-navy',sendStop));
+    row.appendChild(btn('Keep it going','btn btn-ghost',function(){ weeklyAsk=false; drawWeekly(); }));
+    box.appendChild(row);
+  }
+  function sendStop(){
+    if(weeklyBusy||!K.canStopWeekly(view)) return;
+    var msg=$('weekly-msg');
+    var ses=K.storedSession([localStorage,sessionStorage],Date.now());
+    if(!ses){ msg.className='msg err'; msg.textContent='Sign in on the pickup page to stop this weekly poll.'; return; }
+    weeklyBusy=true; msg.className='msg'; msg.textContent='Stopping...';
+    K.post(fetch,K.stopReq(ses,view.weekly.seriesId)).then(function(res){
+      weeklyBusy=false;
+      if(!res.j||res.j.ok===false){ msg.className='msg err'; msg.textContent=(res.j&&res.j.error)||K.MSG.offline; return; }
+      msg.textContent='';
+      view.weekly.stopped=true; weeklyAsk=false;
+      drawWeeklyLine();
+    });
+  }
   function changeSession(){
     var ses=K.storedSession([localStorage,sessionStorage],Date.now());
     if(!ses){ $('org-msg').className='msg err'; $('org-msg').textContent='Sign in on the pickup page to change this poll.'; }
