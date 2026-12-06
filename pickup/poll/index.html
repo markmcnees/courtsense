@@ -57,7 +57,7 @@
   .page{max-width:480px;margin:0 auto;padding:20px 16px 32px;}
   .card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(8,42,79,.05);margin-bottom:14px;}
   .card h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:24px;letter-spacing:1px;color:var(--navy);margin:0 0 6px;}
-  .meta{color:var(--slate);font-size:14px;margin:0 0 4px;}
+  .meta{color:var(--ink);font-weight:500;font-size:14px;margin:0 0 4px;}
   .opt{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--white);border:2px solid var(--line);border-radius:12px;padding:14px 14px 12px 48px;margin:0 0 10px;position:relative;cursor:pointer;min-height:64px;}
   .opt::before{content:'';position:absolute;left:14px;top:16px;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:var(--white);}
   .opt.on{border-color:var(--teal);background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal);}
@@ -65,14 +65,14 @@
   .opt.on::after{content:'';position:absolute;left:22px;top:19px;width:6px;height:12px;border:solid var(--white);border-width:0 3px 3px 0;transform:rotate(45deg);}
   .opt:disabled{cursor:default;}
   .opt .when{font-weight:700;font-size:16px;display:block;}
-  .opt .where{color:var(--slate);font-size:14px;display:block;}
-  .opt .count{font-size:13px;color:var(--slate);display:block;margin-top:4px;}
+  .opt .where{color:var(--ink);font-weight:500;font-size:14px;display:block;}
+  .opt .count{font-size:13px;color:var(--ink);font-weight:500;display:block;margin-top:4px;}
   .opt .count.ready{color:var(--ok-ink);font-weight:700;}
   /* The forecast for the time's start hour, and a mark (icon plus words) when the 3 hour
      window would send a cold or rain heads-up. */
   .opt .fx{font-size:14px;font-weight:600;color:var(--ink);display:block;margin-top:4px;}
   .opt .fx-flag{display:inline-block;margin-left:8px;padding:0 6px;border:1px solid var(--navy);border-radius:5px;background:var(--white);color:var(--navy);font-size:13px;font-weight:700;line-height:1.5;}
-  .opt .fx-ico{margin-right:3px;}
+  .opt .fx-ico{margin-right:0;}
   .opt.has-voters{margin-bottom:6px;}
   .voters{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0 2px;}
   .chip{font-size:13px;line-height:1.35;padding:3px 10px;border-radius:999px;background:var(--teal-soft);color:var(--ink);max-width:100%;overflow-wrap:anywhere;}
@@ -98,7 +98,7 @@
   .opt.frozen{cursor:default;}
   .opt.closed{background:#F3F0EA;border-color:#D8D2C6;border-style:solid;}
   .opt.closed::before{background:#F3F0EA;border-color:#D8D2C6;}
-  .opt .closes{font-size:12px;color:var(--slate);display:block;margin-top:2px;}
+  .opt .closes{font-size:12px;color:var(--ink);font-weight:500;display:block;margin-top:2px;}
   .opt .tag{display:inline-block;margin-top:6px;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;background:var(--navy);color:var(--white);padding:2px 8px;border-radius:5px;}
   .meta.day{color:var(--ink);font-weight:600;}
   .lbl{display:block;font-size:13px;font-weight:700;color:var(--slate);margin:10px 0 4px;}
@@ -533,7 +533,19 @@ window.csPollKit=(function(){
     return (open?'Voting closes ':'Voting closed ')+view.closesLabel+'.';
   }
   function noneMsg(view){ return view&&view.closeRule==='perOption'?MSG.nonePer:MSG.none; }
-  function dayLines(view){ return Array.isArray(view&&view.days)?view.days.map(function(d){ return String(d.line||''); }):[]; }
+  // Each day's line with its date, "Sun, Dec 6: still open, 0 of 4", so two Sundays are never
+  // mixed up. The worker's line starts with the long weekday; it is swapped for the dated label.
+  var DAY_SHORT=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON_SHORT=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function dayDateLabel(date){
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date||'')); if(!m) return '';
+    var y=+m[1], mo=+m[2], d=+m[3]; if(mo<1||mo>12||d<1||d>31) return '';
+    return DAY_SHORT[new Date(Date.UTC(y,mo-1,d)).getUTCDay()]+', '+MON_SHORT[mo-1]+' '+d;
+  }
+  function dayLine(d){
+    var line=String((d&&d.line)||''), lab=dayDateLabel(d&&d.date), i=line.indexOf(':');
+    return lab&&i>0?lab+line.slice(i):line;
+  }
+  function dayLines(view){ return Array.isArray(view&&view.days)?view.days.map(dayLine):[]; }
   // The day games a per-day poll made, for links.
   function dayGames(view){ return Array.isArray(view&&view.days)?view.days.filter(function(d){ return d.status==='game'&&d.inviteId; }):[]; }
   function sugLeftLine(view){
@@ -789,7 +801,7 @@ window.csPollKit=(function(){
     cantMessage:cantMessage, gameLine:gameLine, gameUrl:gameUrl, countLine:countLine, ruleLine:ruleLine, dateLabel:dateLabel, time12:time12,
     whenWhere:whenWhere, previewView:previewView, spotsText:spotsText,
     PRESETS:PRESETS, SITE_KEY:SITE_KEY, TURNSTILE_SCRIPT:TURNSTILE_SCRIPT, autoEnd:autoEnd, optionState:optionState, frozenLabel:frozenLabel, closedState:closedState, closesLine:closesLine, pollClosesLine:pollClosesLine, noneMsg:noneMsg,
-    dayLines:dayLines, dayGames:dayGames, sugLeftLine:sugLeftLine, canSuggest:canSuggest, canVote:canVote, sugProblem:sugProblem,
+    dayLines:dayLines, dayLine:dayLine, dayDateLabel:dayDateLabel, dayGames:dayGames, sugLeftLine:sugLeftLine, canSuggest:canSuggest, canVote:canVote, sugProblem:sugProblem,
     suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem,
     forecastKey:forecastKey, forecastGroups:forecastGroups, forecastUrl:forecastUrl, getForecast:getForecast, forecastLine:forecastLine, FX_COLD:FX_COLD, FX_RAIN:FX_RAIN, FX_COLD_ICO:FX_COLD_ICO, FX_RAIN_ICO:FX_RAIN_ICO };
 })();
@@ -995,7 +1007,7 @@ window.csPollDirections=function(loc){
     [[f.cold,K.FX_COLD_ICO,K.FX_COLD],[f.rain,K.FX_RAIN_ICO,K.FX_RAIN]].forEach(function(m){
       if(!m[0]) return;
       var flag=document.createElement('span'); flag.className='fx-flag';
-      var ico=document.createElement('span'); ico.className='fx-ico'; ico.setAttribute('aria-hidden','true'); ico.textContent=m[1];
+      var ico=document.createElement('span'); ico.className='fx-ico'; ico.setAttribute('aria-hidden','true'); ico.textContent=m[1]+' ';
       var t=document.createElement('span'); t.textContent=m[2];
       flag.appendChild(ico); flag.appendChild(t); line.appendChild(flag);
     });
