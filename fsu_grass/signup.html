@@ -452,6 +452,7 @@
         <h2>Thanks for applying.</h2>
         <p id="confirm-lead">We have received your application to the Grass Volleyball Club at FSU. We will be in touch soon about tryouts.</p>
         <p id="confirm-claim-note" style="display:none;"></p>
+        <p id="confirm-sms-note" style="display:none;">Choose which texts you get <a href="/community/profile/?tab=settings#sms-card">on your profile</a>.</p>
         <p class="muted" id="confirm-muted">Your CourtSense login works across the club, leagues, and pickup with the email and password on your account.</p>
       </div>
     </div>
@@ -1017,13 +1018,19 @@ async function finishJoin(accountKey, email, pw){
   joinLanded = { accountKey:accountKey, email:email, pw:pw };
   const res = await saveContactPrivate(accountKey, email, pw);
   if(res.ok){
-    if(res.consentAccepted) await writePublicConsent(accountKey);
+    if(res.consentAccepted){ await writePublicConsent(accountKey); showSmsNote(); }
     joinLanded = null;
     hideContactRetry();
     showConfirm();
     return;
   }
   showContactRetry();
+}
+
+// Texts turned on with this signup (the worker took the consent): point to the profile,
+// where each kind of text can be turned off.
+function showSmsNote(){
+  const n = $('confirm-sms-note'); if(n) n.style.display = 'block';
 }
 
 async function retryContactSave(){
@@ -1033,7 +1040,7 @@ async function retryContactSave(){
   const res = await saveContactPrivate(joinLanded.accountKey, joinLanded.email, joinLanded.pw);
   if(btn){ btn.disabled = false; btn.textContent = 'Try again'; }
   if(res.ok){
-    if(res.consentAccepted) await writePublicConsent(joinLanded.accountKey);
+    if(res.consentAccepted){ await writePublicConsent(joinLanded.accountKey); showSmsNote(); }
     joinLanded = null;
     hideContactRetry();
     showConfirm();

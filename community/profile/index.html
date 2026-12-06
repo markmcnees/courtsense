@@ -330,6 +330,17 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
     </div>
     <div id="sms-on" style="display:none;">
       <div class="sms-status">Texts are on to <strong id="sms-on-num"></strong></div>
+      <!-- Text alert types: every type is on unless turned off here. Each box saves on
+           its own through /auth/contact (smsTypes). Shown only while texts are on, and
+           only when the worker answers with smsTypes. -->
+      <div id="sms-types" style="display:none;margin-top:12px;">
+        <label class="toggle"><input type="checkbox" id="sms-type-polls"><span class="tlbl">Polls for a game time</span></label>
+        <label class="toggle"><input type="checkbox" id="sms-type-pickup"><span class="tlbl">Pickup game updates and reminders</span></label>
+        <label class="toggle"><input type="checkbox" id="sms-type-league"><span class="tlbl">League weather and schedule</span></label>
+        <label class="toggle"><input type="checkbox" id="sms-type-club"><span class="tlbl">Club alerts</span></label>
+        <label class="toggle"><input type="checkbox" id="sms-type-tournament"><span class="tlbl">Tournament game day</span></label>
+        <div class="help" id="sms-types-status" role="status" style="display:none;"></div>
+      </div>
       <div class="actions" style="margin-top:12px;">
         <button type="button" class="btn btn-g btn-w" id="sms-off-btn" onclick="doSmsOff()">Turn off texts</button>
         <button type="button" class="btn btn-g btn-w" onclick="showSmsForm()">Use a different number</button>
@@ -1675,11 +1686,44 @@ function smsRenderStatus(j){
   }
   if(j.smsConsent && j.last4){
     $('sms-on-num').textContent = '•••-•••-' + j.last4;
+    fillSmsTypes(j);
     smsShow('on');
     return;
   }
   showSmsForm();
   $('sms-off-line').style.display = '';
+}
+
+// Text alert types. Every type is on unless the worker says false. A change saves right
+// away through smsSave; a refused or failed save puts the box back.
+const SMS_TYPE_KEYS = ['polls', 'pickup', 'league', 'club', 'tournament'];
+let smsTypesWired = false;
+function smsTypesStatus(msg){
+  const el = $('sms-types-status');
+  el.textContent = msg || '';
+  el.style.display = msg ? '' : 'none';
+}
+function fillSmsTypes(j){
+  const box = $('sms-types');
+  if(!box) return;
+  // A worker without per-type settings yet: keep the list hidden rather than save nowhere.
+  if(!j || !j.smsTypes || typeof j.smsTypes !== 'object'){ box.style.display = 'none'; return; }
+  SMS_TYPE_KEYS.forEach(function(t){ $('sms-type-' + t).checked = j.smsTypes[t] !== false; });
+  smsTypesStatus('');
+  box.style.display = '';
+  if(smsTypesWired) return;
+  smsTypesWired = true;
+  SMS_TYPE_KEYS.forEach(function(t){
+    $('sms-type-' + t).addEventListener('change', async function(){
+      const el = this;
+      const want = el.checked;
+      smsTypesStatus('Saving...');
+      const ok = await smsSave({ smsTypes: { [t]: want } }, el);
+      if(ok){ smsTypesStatus('Saved.'); return; }
+      el.checked = !want;
+      smsTypesStatus('');
+    });
+  });
 }
 
 async function smsPost(path, payload){

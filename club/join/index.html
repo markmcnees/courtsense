@@ -152,6 +152,7 @@
     <div class="section-title" id="done-title">You're in!</div>
     <p id="done-text"></p>
     <p class="note hidden" id="done-checkin"></p>
+    <p class="note hidden" id="done-sms">Choose which texts you get <a href="/community/profile/?tab=settings#sms-card">on your profile</a>.</p>
     <a class="btn" id="done-open" href="/">Open the club</a>
   </div>
 
@@ -413,6 +414,9 @@ async function cjSubmit(){
       $('done-checkin').textContent = ck.ok ? 'You are checked in to this session.' : CJ.message(ck.j.code);
       show('done-checkin', true);
     }
+    // Texts turned on with this join (the contact save took the consent): point to the
+    // profile, where each kind of text can be turned off.
+    show('done-sms', !!(cr.ok && f.adult === true && f.sms === true));
     $('done-text').textContent = "The " + CJ.clubName(CFG) + " execs will place you on a squad." + (note ? ' ' + note : '');
     $('done-title').textContent = joinDone && joinDone.status && joinDone.status !== 'prospect' ? "You're already a member!" : "You're in!";
     show('cj-form', false); show('cj-done', true);
