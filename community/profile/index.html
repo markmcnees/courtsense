@@ -186,6 +186,19 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
   </div>
 </div>
 
+<!-- Signed out and opened at #sms-card (the text alerts email links here): a sign-in card in
+     place of the login overlay. Sign-in happens on this same page, so the address (tab, src
+     and #sms-card) is kept and onLogin opens Settings at the text card. -->
+<main id="sms-signed-out" style="display:none;">
+  <section class="section">
+    <h3>Sign in to choose your texts</h3>
+    <p class="sub">Your text alert settings are on your CourtSense profile.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-p btn-w" id="sms-signed-out-btn" onclick="smsSignInOpen()">Sign In</button>
+    </div>
+  </section>
+</main>
+
 <main class="gated" id="page">
 
   <section class="welcome" id="welcome" style="display:none;">
@@ -1851,8 +1864,23 @@ async function doSmsConfirmOff(){
   if(j){ toast('Text alerts are off.'); loadSmsStatus(); }
 }
 
+// Opened signed out at #sms-card: the sign-in card shows instead of the login overlay.
+function smsLinkOpen(){ return window.location.hash === '#sms-card'; }
+// The sign-in button: make sure the address asks for the Settings tab (keeping src and the
+// #sms-card hash), then open the usual login overlay. onLogin takes it from there.
+function smsSignInOpen(){
+  try {
+    const u = new URL(window.location.href);
+    if(u.searchParams.get('tab') !== 'settings'){
+      u.searchParams.set('tab', 'settings');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    }
+  } catch(e){}
+  CourtSenseAuth.showLogin();
+}
+
 // ?tab=settings opens the Settings tab and brings the text alerts card into view (the
-// link the FSU Grass and league page cards use).
+// link the FSU Grass and league page cards and the text alerts email use).
 function maybeOpenTab(){
   let tab = '';
   try { tab = new URLSearchParams(window.location.search).get('tab') || ''; } catch(e){}
@@ -1950,6 +1978,7 @@ async function onLogin(player){
   $('who-name').textContent = displayNameOf(player);
   $('who-email').textContent = player.email || (player.emails && player.emails.primary) || '';
   $('logout-btn').style.display = 'inline-flex';
+  $('sms-signed-out').style.display = 'none';
   $('page').classList.add('on');
 
   currentExternal = player.externalRatings || null;
@@ -1987,12 +2016,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   ['sms-confirm-consent','sms-confirm-adult'].forEach(function(id){ $(id).addEventListener('change', smsConfirmUpdateBtn); });
   $('push-adult').addEventListener('change', function(){ $('push-on-btn').disabled = !$('push-adult').checked; });
+  // Opened signed out at #sms-card: the sign-in card instead of the overlay (smsSignInOpen).
+  const smsLink = smsLinkOpen();
   CourtSenseAuth.init({
     firebaseDb: db,
     rosterPath: ROSTER_PATH,
-    autoShowLogin: true,
+    autoShowLogin: !smsLink,
     onLogin,
     onLogout
+  }).then(function(p){
+    if(!p && smsLink) $('sms-signed-out').style.display = '';
   });
 });
 </script>
