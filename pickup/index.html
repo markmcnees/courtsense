@@ -1173,7 +1173,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 <!-- Just this game, or this and all later games (Save changes, Invite players). -->
 <div class="overlay" id="scope-modal">
   <div class="modal">
-    <div class="mtitle"><span id="scope-title">Save changes</span><button class="mclose" onclick="closeModal('scope-modal')">✕</button></div>
+    <div class="mtitle"><span id="scope-title">Save changes</span><button class="mclose" onclick="closeScopeModal()">✕</button></div>
     <div id="scope-text" style="font-size:13px;color:var(--gray);margin-bottom:12px;line-height:1.5;"></div>
     <button type="button" class="btn btn-g btn-w" id="scope-one">Just this game</button>
     <button type="button" class="btn btn-p btn-w" style="margin-top:8px;" id="scope-later">This and all later games</button>
@@ -10624,12 +10624,21 @@ function editPlan(invites, id, base, scope, now, opts){
 }
 // "Just this game" or "This and all later games", for an edit or an invite. Closing it does
 // nothing.
-function openScopeModal(title, text, oneLabel, onOne, laterLabel, onLater){
+// The scope box's ✕: runs the on-close the box was opened with (if any), then closes.
+// A button never runs it. Opening the box without one clears it.
+let _scopeOnClose = null;
+function closeScopeModal(){
+  const fn = _scopeOnClose; _scopeOnClose = null;
+  closeModal('scope-modal');
+  if(typeof fn === 'function') fn();
+}
+function openScopeModal(title, text, oneLabel, onOne, laterLabel, onLater, onClose){
+  _scopeOnClose = typeof onClose === 'function' ? onClose : null;
   if($('scope-title')) $('scope-title').textContent = title;
   if($('scope-text')) $('scope-text').textContent = text;
   const one = $('scope-one'), later = $('scope-later');
-  if(one){ one.textContent = oneLabel; one.onclick = () => { closeModal('scope-modal'); onOne(); }; }
-  if(later){ later.textContent = laterLabel; later.onclick = () => { closeModal('scope-modal'); onLater(); }; }
+  if(one){ one.textContent = oneLabel; one.onclick = () => { _scopeOnClose = null; closeModal('scope-modal'); onOne(); }; }
+  if(later){ later.textContent = laterLabel; later.onclick = () => { _scopeOnClose = null; closeModal('scope-modal'); onLater(); }; }
   $('scope-modal').classList.add('on');
 }
 async function saveInviteEdit(base, gameArea){
@@ -10643,9 +10652,11 @@ async function saveInviteEdit(base, gameArea){
   // waitlist right away. Asked once per save; then the series question below as usual.
   const hpBox = $('iv-host-playing');
   if(hpBox && hpBox.checked === false && hostSeatOf(cur) && !_hostLeaveOk){
+    // The ✕ keeps the spot too: the box is ticked again and nothing is saved.
+    const keepSpot = () => { hpBox.checked = true; };
     openScopeModal('Stop playing in this game?', 'Your spot opens up right away and the first person on the waitlist moves in.',
-      'Keep my spot', () => { hpBox.checked = true; },
-      "Yes, I'm not playing", () => { _hostLeaveOk = true; saveInvite(); });
+      'Keep my spot', keepSpot,
+      "Yes, I'm not playing", () => { _hostLeaveOk = true; saveInvite(); }, keepSpot);
     return;
   }
   if(inSeries && !_editScope){
@@ -12321,6 +12332,8 @@ function csReturnPath(r){
   r = String(r || '');
   if(/^\/partners\/(\?[A-Za-z0-9_\-=&%.]*)?$/.test(r)) return r;
   if(/^\/pickup\/poll\/\?p=pp[a-z0-9]{8,24}$/.test(r)) return r;
+  // A weekly poll's permanent link.
+  if(/^\/pickup\/poll\/\?k=[a-f0-9]{32}$/.test(r)) return r;
   return '';
 }
 

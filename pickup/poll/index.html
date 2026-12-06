@@ -138,6 +138,15 @@
     <p class="meta" id="poll-rule"></p>
     <p class="meta" id="poll-closes"></p>
     <p class="meta hidden" id="poll-weekly"></p>
+    <p class="meta hidden" id="poll-series-note" style="font-weight:600;color:var(--ink);"></p>
+    <!-- The permanent link of an open weekly poll: the same link every week. -->
+    <div class="hidden" id="perm-box" style="margin-top:10px;">
+      <p class="meta" style="font-weight:600;color:var(--ink);">Permanent link for this weekly poll</p>
+      <p class="note">It always opens this week's poll. Safe to post anywhere.</p>
+      <button class="btn btn-ghost" id="perm-btn" type="button">Copy permanent link</button>
+      <p class="msg ok" id="perm-msg" role="status"></p>
+      <p class="note" id="perm-url" style="word-break:break-all;"></p>
+    </div>
     <!-- The organizer's weekly control, here so it stays after this week's poll ends. -->
     <div id="org-weekly"></div>
     <p class="msg" id="weekly-msg" role="status"></p>
@@ -254,6 +263,8 @@
 window.csPollKit=(function(){
   var WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
   var POLL_RE=/^pp[a-z0-9]{8,24}$/;
+  // A weekly poll's permanent key (?k=): 32 hex characters, public, never a token.
+  var KEY_RE=/^[a-f0-9]{32}$/;
   var TOKEN_RE=/^[A-Za-z0-9_-]{20,100}$/;
   var ACCT_RE=/^[a-zA-Z0-9_-]{1,200}$/;
   var SESSION_RE=/^[a-f0-9]{64}$/;
@@ -274,7 +285,10 @@ window.csPollKit=(function(){
     full:'This poll is full. The organizer is picking the game.',
     pending:'Check your email to make your vote count.',
     sent:'Sent to the organizer.',
-    copied:'Copied. Paste it into a text or group chat.'
+    copied:'Copied. Paste it into a text or group chat.',
+    badKey:"This link isn't working. Ask the organizer for the poll's link.",
+    limited:'Too many tries. Wait a few minutes, then open the link again.',
+    seriesEnded:'This weekly poll has ended.'
   };
 
   // The worker emails /pickup/poll/?p=ID&a=ACCOUNT&m=TOKEN (vote) and &c=TOKEN (can't
@@ -285,7 +299,8 @@ window.csPollKit=(function(){
       p:(q.get('p')||q.get('id')||'').trim(),
       a:(q.get('a')||'').trim(),
       m:(q.get('m')||'').trim(),
-      c:(q.get('c')||'').trim()
+      c:(q.get('c')||'').trim(),
+      k:(q.get('k')||'').trim()
     };
   }
   // The query string with every secret part removed, keeping the poll id as p.
@@ -303,6 +318,8 @@ window.csPollKit=(function(){
     return SECRET_KEYS.some(function(k){ return q.has(k); });
   }
   function linkKind(l){
+    // A permanent weekly link: the key alone (a poll id in the same link wins).
+    if(!l.p&&l.k) return KEY_RE.test(l.k)?'series':'bad';
     if(!POLL_RE.test(l.p)) return 'bad';
     if(l.c) return ACCT_RE.test(l.a)&&TOKEN_RE.test(l.c)?'cant':'bad';
     if(l.m) return ACCT_RE.test(l.a)&&TOKEN_RE.test(l.m)?'vote':'bad';
@@ -330,6 +347,38 @@ window.csPollKit=(function(){
     return null;
   }
   function infoReq(auth){ return {path:'/pickup/poll/info',body:auth}; }
+  // ── permanent weekly link ──
+  // GET /pickup/poll-series/current?k= answers { ok, pollId, ended, nextLabel }: the poll to
+  // show this week. No session and no body; the page then loads that poll as a ?p= link.
+  function currentUrl(k){ return WORKER+'/pickup/poll-series/current?k='+encodeURIComponent(k); }
+  function getJson(fetchFn, url){
+    return fetchFn(url,{method:'GET'})
+      .then(function(r){ return r.json().then(function(j){ return {status:r.status,j:j}; },function(){ return {status:r.status,j:null}; }); })
+      .catch(function(){ return {status:0,j:null}; });
+  }
+  function currentOf(res){
+    if(!res||res.status===0) return {state:'offline'};
+    if(res.status===429) return {state:'limited'};
+    var j=res.j||{};
+    if(j.ok!==true||!POLL_RE.test(String(j.pollId||''))) return {state:'not_found'};
+    var next=typeof j.nextLabel==='string'&&/^[A-Za-z0-9 :,.]{1,80}$/.test(j.nextLabel)?j.nextLabel:'';
+    return {state:'ok', pollId:j.pollId, ended:j.ended===true, nextLabel:next};
+  }
+  // The line under the poll on a permanent-link visit: ended, or when the next poll goes out
+  // while the poll shown is no longer open. '' otherwise.
+  function seriesNote(cur, view){
+    if(!cur||cur.state!=='ok') return '';
+    if(cur.ended) return MSG.seriesEnded;
+    if(cur.nextLabel&&view&&(view.status!=='open'||view.open===false||view.ended===true)) return cur.nextLabel;
+    return '';
+  }
+  // The key the worker sent with the view (open weekly polls, the organizer and anyone on
+  // the poll, while the series runs), or ''.
+  function permKey(view){
+    var w=view&&view.weekly;
+    return w&&typeof w==='object'&&w.stopped!==true&&typeof w.publicKey==='string'&&KEY_RE.test(w.publicKey)?w.publicKey:'';
+  }
+  function permUrl(origin, key){ return String(origin||'')+'/pickup/poll/?k='+encodeURIComponent(key); }
   // "None of these times work for me": the vote route with none: true and no picks.
   function noneReq(auth){
     var b={}; for(var k in auth) b[k]=auth[k];
@@ -757,7 +806,8 @@ window.csPollKit=(function(){
   }
   // ── end share message ──
   // Sign in on the pickup page, which sends the player back to this poll.
-  function signInUrl(p){ return '/pickup/?return='+encodeURIComponent('/pickup/poll/?p='+p); }
+  // A permanent-link visit returns to the permanent link, so it still lands on this week.
+  function signInUrl(p, k){ return '/pickup/?return='+encodeURIComponent(k&&KEY_RE.test(k)?'/pickup/poll/?k='+k:'/pickup/poll/?p='+p); }
   // '' when the quick-account form would pass the worker's checks; else the worker's words.
   function quickProblem(x){
     var first=String(x.firstName||'').trim(), last=String(x.lastName||'').trim();
@@ -820,7 +870,7 @@ window.csPollKit=(function(){
     whenWhere:whenWhere, previewView:previewView, spotsText:spotsText,
     PRESETS:PRESETS, SITE_KEY:SITE_KEY, TURNSTILE_SCRIPT:TURNSTILE_SCRIPT, autoEnd:autoEnd, optionState:optionState, frozenLabel:frozenLabel, closedState:closedState, closesLine:closesLine, pollClosesLine:pollClosesLine, noneMsg:noneMsg,
     dayLines:dayLines, dayLine:dayLine, dayDateLabel:dayDateLabel, dayGames:dayGames, sugLeftLine:sugLeftLine, canSuggest:canSuggest, canVote:canVote, sugProblem:sugProblem,
-    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, WEEKLY_MSG:WEEKLY_MSG, weeklyLine:weeklyLine, canStopWeekly:canStopWeekly, weeklyStopped:weeklyStopped, stopReq:stopReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem,
+    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, WEEKLY_MSG:WEEKLY_MSG, weeklyLine:weeklyLine, canStopWeekly:canStopWeekly, weeklyStopped:weeklyStopped, stopReq:stopReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem, currentUrl:currentUrl, getJson:getJson, currentOf:currentOf, seriesNote:seriesNote, permKey:permKey, permUrl:permUrl,
     forecastKey:forecastKey, forecastGroups:forecastGroups, forecastUrl:forecastUrl, getForecast:getForecast, forecastLine:forecastLine, FX_COLD:FX_COLD, FX_RAIN:FX_RAIN, FX_COLD_ICO:FX_COLD_ICO, FX_RAIN_ICO:FX_RAIN_ICO };
 })();
 </script>
@@ -868,7 +918,11 @@ window.csPollDirections=function(loc){
   }
 
   var kind=K.linkKind(link);
-  if(kind==='bad'){ plain('Link not valid',K.MSG.invalid,true); return; }
+  if(kind==='bad'){ plain('Link not valid',link.k&&!link.p?K.MSG.badKey:K.MSG.invalid,true); return; }
+  // A permanent weekly link (?k=): the worker names this week's poll, then the page loads it
+  // as a ?p= link. The ?k= (and src) stay in the address bar.
+  var fromKey=kind==='series'?link.k:'';
+  var cur=null;
 
   // ── I can't make it ──
   if(kind==='cant'){
@@ -906,7 +960,7 @@ window.csPollDirections=function(loc){
   function showSignin(){
     CARDS.forEach(hide); hide('plain-card');
     $('hero-sub').textContent='Sign in to pick your times.';
-    $('signin-link').href=K.signInUrl(link.p);
+    $('signin-link').href=K.signInUrl(link.p, fromKey);
     show('signin-card');
   }
   var tsToken='', tsWidget=null;
@@ -954,7 +1008,8 @@ window.csPollDirections=function(loc){
     if(s==='offline'){ plain('Not connected',K.MSG.offline,false); return; }
     if(s==='invalid'){ plain('Link not valid',K.MSG.invalid,true); return; }
     if(s==='signin'){ showSignin(); return; }
-    if(s==='not_on_poll'){ plain('Invited players only',K.MSG.notOnPoll,true); return; }
+    // From a permanent link, the worker's own words (an invited-only weekly poll says so).
+    if(s==='not_on_poll'){ plain('Invited players only',fromKey&&res.j&&res.j.code==='not_on_poll'&&typeof res.j.error==='string'&&res.j.error?res.j.error:K.MSG.notOnPoll,true); return; }
     if(s==='error'){ plain('Something went wrong',(res.j&&res.j.error)||'Try again in a moment.',true); return; }
     view=res.j;
     // Times by date, then start time, whatever order they were entered in.
@@ -968,6 +1023,10 @@ window.csPollDirections=function(loc){
     $('poll-rule').textContent=K.ruleLine(view);
     $('poll-closes').textContent=K.pollClosesLine(view, s==='open');
     drawWeeklyLine();
+    var sn=K.seriesNote(cur, view);
+    $('poll-series-note').textContent=sn;
+    if(sn) show('poll-series-note'); else hide('poll-series-note');
+    drawPerm();
     // An ended poll (a game made or not) is read only: the heading says so and there is
     // nothing to vote on or decide.
     if(view.ended===true) $('hero-title').textContent='This poll has ended';
@@ -1195,6 +1254,21 @@ window.csPollDirections=function(loc){
       drawWeeklyLine();
     });
   }
+  // Permanent link for this weekly poll: copied (or shared on a phone) as the bare link.
+  function drawPerm(){
+    var key=K.permKey(view);
+    if(!key){ hide('perm-box'); return; }
+    show('perm-box');
+  }
+  $('perm-btn').addEventListener('click',function(){
+    var key=K.permKey(view);
+    if(!key) return;
+    var url=K.permUrl(location.origin,key);
+    K.shareLink(navigator,url,view.title).then(function(how){
+      $('perm-msg').textContent=how==='copied'?K.MSG.copied:how==='manual'?'Copy this link:':'';
+      $('perm-url').textContent=how==='manual'?url:'';
+    });
+  });
   function changeSession(){
     var ses=K.storedSession([localStorage,sessionStorage],Date.now());
     if(!ses){ $('org-msg').className='msg err'; $('org-msg').textContent='Sign in on the pickup page to change this poll.'; }
@@ -1423,11 +1497,23 @@ window.csPollDirections=function(loc){
     });
   });
 
-  if(!auth){
-    if(kind==='session'){ showSignin(); return; }
-    plain('Sign in to vote',K.MSG.signin,true); return;
+  function begin(){
+    auth=K.authBody(link,session);
+    if(!auth){
+      if(kind==='session'){ showSignin(); return; }
+      plain('Sign in to vote',K.MSG.signin,true); return;
+    }
+    K.post(fetch,K.infoReq(auth)).then(render);
   }
-  K.post(fetch,K.infoReq(auth)).then(render);
+  if(!fromKey){ begin(); return; }
+  K.getJson(fetch,K.currentUrl(fromKey)).then(function(res){
+    cur=K.currentOf(res);
+    if(cur.state==='offline'){ plain('Not connected',K.MSG.offline,false); return; }
+    if(cur.state==='limited'){ plain('Try again soon',K.MSG.limited,true); return; }
+    if(cur.state!=='ok'){ plain('Link not valid',K.MSG.badKey,true); return; }
+    link.p=cur.pollId; kind='session';
+    begin();
+  });
 })();
 </script>
 </body>
