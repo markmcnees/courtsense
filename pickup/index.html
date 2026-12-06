@@ -595,6 +595,10 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
           </div>
           <div class="evmeta" id="iv-rec-preview" style="margin-top:8px;font-weight:600;color:var(--primary);"></div>
           <div class="evmeta wk-only" id="iv-wk-remind" style="margin-top:4px;"></div>
+          <label class="wk-only" style="display:flex;align-items:flex-start;gap:10px;padding:10px 0 0;cursor:pointer;">
+            <input type="checkbox" id="iv-wk-join" style="width:18px;height:18px;margin-top:2px;">
+            <span><span style="font-size:14px;font-weight:600;">I'll join each week</span><span class="evmeta" style="display:block;">You won't count as a player on a week until you tap In on that game.</span></span>
+          </label>
         </div>
       </div>
     </div>
@@ -635,6 +639,11 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
           <div id="iv-min-slots-err" style="font-size:11px;color:#dc2626;font-weight:600;margin-top:4px;min-height:14px;"></div>
         </div>
       </div>
+      <!-- Editing a posted game: whether the host holds a spot on it. Hidden on a new game. -->
+      <label id="iv-host-play-row" style="display:none;align-items:center;gap:10px;padding:6px 0 10px;cursor:pointer;">
+        <input type="checkbox" id="iv-host-playing" style="width:18px;height:18px;">
+        <span style="font-size:14px;font-weight:600;">I'm playing</span>
+      </label>
       <div class="fg">
         <label class="lbl">Notes (optional)</label>
         <textarea class="inp" id="iv-desc" rows="3" placeholder="Bring water and sunscreen"></textarea>
@@ -4703,7 +4712,7 @@ function isMyGame(inv, myKey){
 // The label on a Your games card: Hosting, You're in, You're on the waitlist (#N), or
 // Invited (named in the include list, no answer yet).
 function yourGameLabel(i, myKey){
-  if(isLoggedInHost(i)) return 'Hosting';
+  if(isLoggedInHost(i)) return hostSeatOf(i) ? 'Hosting' : 'Hosting, not playing yet';
   const r = (i.rsvps || {})[myKey];
   if(r && r.status === 'confirmed') return "You're in";
   if(r && r.status === 'waitlist') return "You're on the waitlist (#" + (r.position || '?') + ')';
@@ -9389,6 +9398,8 @@ function startNewInvite(opts){
       if($('iv-cancel-offset')) $('iv-cancel-offset').value = '';
       $('iv-rec').checked = weekly;
       $('iv-rec-freq').value = 'weekly';
+      if($('iv-wk-join')) $('iv-wk-join').checked = false;
+      if($('iv-host-play-row')) $('iv-host-play-row').style.display = 'none';
       if($('iv-rec-ends')) $('iv-rec-ends').value = 'count';
       if($('iv-rec-end')) $('iv-rec-end').value = '';
       if($('iv-inc-search')) $('iv-inc-search').value = '';
@@ -9461,6 +9472,9 @@ function startEditInvite(id){
       $('iv-desc').value = i.description || '';
       $('iv-slots').value = i.slots || 6;
       $('iv-min-slots').value = i.minSlots || 4;
+      // I'm playing: whether the host holds a confirmed or waitlist spot on this game.
+      if($('iv-host-playing')) $('iv-host-playing').checked = !!hostSeatOf(i);
+      if($('iv-host-play-row')) $('iv-host-play-row').style.display = 'flex';
       if($('iv-min-slots-err')) $('iv-min-slots-err').textContent = '';
       // The saved deadline in local time (the field is datetime-local), never UTC.
       $('iv-deadline').value = i.rsvpDeadline ? localDateTimeValue(i.rsvpDeadline) : defaultDeadlineISO(i.date, i.startTime);
@@ -10306,9 +10320,11 @@ async function saveInvite(){
   const updates = {};
   const writtenIds = [];
   let firstId = null;
-  // The host is always in (create path only): each occurrence seats the host confirmed
-  // in the first spot, in the same write as the game, so the host counts toward slots
-  // and the minimum. The key and name come from the gameplay identity, falling back to
+  // The host is in (create path only): each occurrence seats the host confirmed in the
+  // first spot, in the same write as the game, so the host counts toward slots and the
+  // minimum. A weekly game posted with "I'll join each week" seats the host on no game: the
+  // host counts on a week only after tapping In there (no stored flag; the host is simply
+  // not in that game's rsvps). The key and name come from the gameplay identity, falling back to
   // the signed-in account's display name, so the host is never silently left out. The
   // Phase B eligibility gate does not apply: it is the host's own game.
   const hostAuth = CourtSenseAuth.currentPlayer();
@@ -10319,6 +10335,7 @@ async function saveInvite(){
   // (or typed exactly what it would say for the first date), each copy is titled from its
   // OWN date, so week five does not read "Pickup, <week one>". A title the host typed is
   // kept on every copy. A single game keeps whatever the form holds, exactly as before.
+  const hostJoinsWeekly = !!(recurring && planDates && $('iv-wk-join') && $('iv-wk-join').checked);
   const seriesAutoTitle = recurring && (!_userEditedTitle || base.name === autoTitle(base.date));
   // Later weeks close sign-ups as long before their start as the host chose for week one
   // (week one's start minus its deadline). With no readable week-one deadline, or one after
@@ -10360,7 +10377,7 @@ async function saveInvite(){
       createdAt: Date.now(),
       // The host, confirmed in the first spot. Shape matches optInInvite exactly:
       // { name, status, position, respondedAt, accountId }.
-      rsvps: { [hostRsvpKey]: { name: hostRsvpName, status: 'confirmed', position: 1, respondedAt: Date.now(), accountId: currentAccountId() || hostAuth.id } }
+      rsvps: hostJoinsWeekly ? {} : { [hostRsvpKey]: { name: hostRsvpName, status: 'confirmed', position: 1, respondedAt: Date.now(), accountId: currentAccountId() || hostAuth.id } }
     };
     // Belt and braces for the null case: the spread above cannot remove an inherited key,
     // so drop it explicitly rather than let occurrence 1's instant ride along.
@@ -10448,6 +10465,53 @@ function editSlots(gid, g, newSlots, put, hold){
   waiting.slice(w).forEach(([k], idx) => pos(k, idx + 1));
   return { floor: 0, held, promoted };
 }
+// I'm playing on an edit, for one game: on seats the host (confirmed while a slot is open,
+// else the end of the waitlist) at the host's own rsvps key; off takes the host out the way
+// declineRsvp does (declined, confirmed renumbered, the top of the waitlist promoted, the
+// waitlist renumbered). Works on the game's rsvps with this save's earlier writes laid over
+// them (a slot raise may already have promoted someone), and writes only child paths.
+function hostSeatEdit(gid, g, slots, host, updates, put, now){
+  const P = 'tally_kotb_pickup/invites/' + gid + '/rsvps/';
+  const view = {};
+  Object.entries((g && g.rsvps) || {}).forEach(([k, r]) => { if(r && typeof r === 'object') view[k] = Object.assign({}, r); });
+  Object.keys(updates).forEach(p => {
+    if(p.indexOf(P) !== 0) return;
+    const parts = p.slice(P.length).split('/');
+    if(parts.length === 2 && view[parts[0]]) view[parts[0]][parts[1]] = updates[p];
+  });
+  const isHost = (k) => (host.accountId && view[k].accountId === host.accountId) || k === host.key;
+  const mine = Object.keys(view).find(k => (view[k].status === 'confirmed' || view[k].status === 'waitlist') && isHost(k)) || '';
+  const out = { joined: null, left: false, promoted: [] };
+  if(host.on && !mine){
+    const conf = Object.values(view).filter(r => r.status === 'confirmed').length;
+    const wait = Object.values(view).filter(r => r.status === 'waitlist').length;
+    const status = conf < slots ? 'confirmed' : 'waitlist';
+    // An older declined RSVP of the host's is reused, so the host keeps one key.
+    const key = Object.keys(view).find(isHost) || host.key;
+    put(gid, 'rsvps/' + key, { name: host.name, status, position: status === 'confirmed' ? conf + 1 : wait + 1, respondedAt: now, accountId: host.accountId || null });
+    out.joined = status;
+    return out;
+  }
+  if(host.on || !mine) return out;
+  const byPos = (a, b) => (a[1].position || 0) - (b[1].position || 0);
+  const wasConfirmed = view[mine].status === 'confirmed';
+  const next = {};
+  Object.keys(view).forEach(k => { next[k] = Object.assign({}, view[k]); });
+  next[mine].status = 'declined'; next[mine].position = null; next[mine].respondedAt = now;
+  if(wasConfirmed){
+    const conf = Object.entries(next).filter(([k, r]) => r.status === 'confirmed').sort(byPos);
+    conf.forEach(([k], idx) => { next[k].position = idx + 1; });
+    const top = Object.entries(next).filter(([k, r]) => r.status === 'waitlist').sort(byPos)[0];
+    if(top){
+      next[top[0]].status = 'confirmed'; next[top[0]].position = conf.length + 1;
+      out.promoted.push({ name: next[top[0]].name, key: top[0], accountId: next[top[0]].accountId || null });
+    }
+  }
+  Object.entries(next).filter(([k, r]) => r.status === 'waitlist').sort(byPos).forEach(([k], idx) => { next[k].position = idx + 1; });
+  Object.keys(next).forEach(k => ['status', 'position', 'respondedAt'].forEach(f => { if(!sameVal(view[k][f], next[k][f])) put(gid, 'rsvps/' + k + '/' + f, next[k][f]); }));
+  out.left = wasConfirmed;
+  return out;
+}
 // The exact writes for a save, worked out from the cached games and the form (base). Pure:
 // nothing is written here. Returns { updates, ids, noticeIds, what, promo, err }.
 function editPlan(invites, id, base, scope, now, opts){
@@ -10485,6 +10549,18 @@ function editPlan(invites, id, base, scope, now, opts){
   const mine = editSlots(id, cur, base.slots, put, scope === 'later');
   if(mine.floor) return { err: mine.floor + ' players are already in. Slots can\'t go below ' + mine.floor + '.' };
   if(mine.promoted.length) promo[id] = mine.promoted;
+  // I'm playing, only when the host changed it (opts.host): applied to every game in scope.
+  const host = opts && opts.host;
+  const hostJoined = [], hostLeft = [];
+  const slotsAfter = (gid, g) => { const v = updates[P + gid + '/slots']; return typeof v === 'number' ? v : ((g && g.slots) || 6); };
+  const seatHost = (gid, g) => {
+    if(!host) return;
+    const r = hostSeatEdit(gid, g, slotsAfter(gid, g), host, updates, put, now);
+    if(r.joined) hostJoined.push({ id: gid, status: r.joined, series: !!(g && g.recurringGroupId) });
+    if(r.left) hostLeft.push(gid);
+    if(r.promoted.length) promo[gid] = (promo[gid] || []).concat(r.promoted);
+  };
+  seatHost(id, cur);
   let held = mine.held ? 1 : 0;
   const ids = [id];
   const noticeIds = (ch.time || ch.date || ch.place) ? [id] : [];
@@ -10529,6 +10605,7 @@ function editPlan(invites, id, base, scope, now, opts){
         added.forEach(n => { if(next.indexOf(n) < 0) next.push(n); });
         set('eligibility/' + f, own, next);
       });
+      seatHost(gid, g);
       if(Object.keys(updates).length > before) ids.push(gid);
       if(told) noticeIds.push(gid);
     }
@@ -10536,7 +10613,7 @@ function editPlan(invites, id, base, scope, now, opts){
   if(Object.keys(updates).length) ids.forEach(gid => put(gid, 'updatedAt', now));
   const timeish = ch.time || ch.date;
   const what = timeish && ch.place ? 'both' : timeish ? 'time' : 'place';
-  return { updates, ids, noticeIds, what, promo, held, err: '' };
+  return { updates, ids, noticeIds, what, promo, held, hostJoined, hostLeft, err: '' };
 }
 // "Just this game" or "This and all later games", for an edit or an invite. Closing it does
 // nothing.
@@ -10564,7 +10641,17 @@ async function saveInviteEdit(base, gameArea){
   const scope = inSeries ? _editScope : 'one';
   _editScope = null;
   const nameEl = $('iv-name');
-  const plan = editPlan(invites, id, base, scope, Date.now(), { autoName: !!nameEl && !String(nameEl.value || '').trim() });
+  // I'm playing: acted on only when the host changed it from this game's current state.
+  const hpEl = $('iv-host-playing');
+  let hostOpt = null;
+  if(hpEl && typeof hpEl.checked === 'boolean' && hpEl.checked !== !!hostSeatOf(cur)){
+    const hostAuth = (CourtSenseAuth.currentPlayer && CourtSenseAuth.currentPlayer()) || {};
+    const me = window.Identity ? Identity.getCurrent() : null;
+    const hname = ((me && me.name) || hostAuth.displayName || hostAuth.name || 'Host').trim();
+    const hkey = gameplayKey() || ((window.Identity && Identity.nameKey) ? Identity.nameKey(hname) : '') || hostAuth.id;
+    hostOpt = { on: !!hpEl.checked, key: hkey, name: hname, accountId: currentAccountId() || hostAuth.id || null };
+  }
+  const plan = editPlan(invites, id, base, scope, Date.now(), { autoName: !!nameEl && !String(nameEl.value || '').trim(), host: hostOpt });
   if(plan.err){ toast(plan.err); return; }
   const paths = Object.keys(plan.updates);
   inviteEditId = null;
@@ -10583,6 +10670,7 @@ async function saveInviteEdit(base, gameArea){
     } }))
   )));
   warnIfAnyNotEmailed(notes, 'Promoted, but no one was emailed.');
+  notifyHostSeat(plan);
   const n = plan.ids.length;
   toast((n > 1 ? 'Updated ' + n + ' games' : 'Saved') + (notes.length ? '. Promoted ' + notes.length + ' from the waitlist' : '')
     + (plan.held ? '. Kept ' + plan.held + ' game' + (plan.held === 1 ? '' : 's') + ' at their current player count.' : ''));
@@ -10590,6 +10678,16 @@ async function saveInviteEdit(base, gameArea){
   if(window.csCourtPage) csCourtPage.sendGameArea(plan.ids, gameArea.area, base.courtId);
   if(plan.noticeIds.length) sendChangeNotice(plan.noticeIds, plan.what);
   showView('invite-detail');
+}
+// The host's own seat changes from I'm playing, told to the worker the way a tap In or a
+// drop is (the host's session): joined records the spot (and a series regular when
+// confirmed); left lets the minimum check run. Fire and forget.
+function notifyHostSeat(plan){
+  (plan.hostJoined || []).forEach(j => {
+    if(j.status === 'confirmed' && j.series) notifyWorker('/pickup/series/joined', withNotifySession({ inviteId: j.id }));
+    notifyWorker('/pickup/game/joined', withNotifySession({ inviteId: j.id }));
+  });
+  (plan.hostLeft || []).forEach(gid => notifyWorker('/pickup/game/left', withNotifySession({ inviteId: gid })));
 }
 // A new start time or place: the worker emails the confirmed players once, from the records.
 function sendChangeNotice(ids, what){
@@ -10819,6 +10917,21 @@ function isLoggedInHost(inv){
   return false;
 }
 
+// The host's own RSVP key on a game when they hold a confirmed or waitlist spot there, else
+// ''. Matched by the account id on the RSVP or the host's gameplay key.
+function hostSeatOf(inv){
+  if(!inv) return '';
+  const aid = inv.hostId || currentAccountId() || '';
+  const gk = gameplayKey();
+  const rs = inv.rsvps || {};
+  for(const k of Object.keys(rs)){
+    const r = rs[k];
+    if(!r || (r.status !== 'confirmed' && r.status !== 'waitlist')) continue;
+    if((aid && r.accountId === aid) || (gk && k === gk)) return k;
+  }
+  return '';
+}
+
 function renderInviteDetail(){
   const cont = $('iv-detail-body'); if(!cont) return;
   const i = (D.invites||{})[activeInvite];
@@ -10920,7 +11033,7 @@ function renderInviteDetail(){
     actionHTML = `<div style="background:#fef3c7;color:#92400e;padding:12px;border-radius:10px;text-align:center;margin-bottom:10px;font-weight:700;">You're on the waitlist (#${myRsvp.position||'?'}).</div>
       <button class="btn btn-d btn-w" onclick="dropOutInvite()">Drop Out</button>`;
   } else {
-    if(deadlinePassed){
+    if(deadlinePassed && !isLoggedInHost(i)){
       actionHTML = '<div style="background:var(--gray-lighter);color:var(--gray);border-radius:10px;padding:12px;text-align:center;font-weight:700;">RSVP deadline has passed.</div>';
     } else if(isRatingGame(i) && !isLoggedInHost(i) && !jrEligible(i, myKey)){
       // Outside a rating game's circle: ask the host (jrActionHTML).
@@ -11317,13 +11430,16 @@ function optInInvite(){
   const me = window.Identity ? Identity.getCurrent() : null;
   if(!me){ toast('Pick your name first'); return; }
   if(i.status === 'cancelled'){ toast('Pickup is cancelled'); return; }
-  if(i.rsvpDeadline && i.rsvpDeadline < Date.now()){ toast('RSVP deadline passed'); return; }
+  // The host can always tap In on their own game: past the sign-up deadline and past the
+  // eligibility gate. A full game puts the host on the waitlist like anyone else.
+  const hostOwn = isLoggedInHost(i);
+  if(!hostOwn && i.rsvpDeadline && i.rsvpDeadline < Date.now()){ toast('RSVP deadline passed'); return; }
   // Phase B sign-up gate: only allow the RSVP if the selected player is in the
   // currently-active eligible circle (primary + activated widening tiers).
   // Gate the action only; the RSVP write path below is unchanged.
   // Gameplay key: RSVPs are keyed by nameKey (see gameplayKey), not the login id.
   const meKey = gameplayKey() || (me && Identity.nameKey(me.name));
-  if(!activeEligibleNames(i, Date.now()).some(n => Identity.nameKey(n) === meKey)){
+  if(!hostOwn && !activeEligibleNames(i, Date.now()).some(n => Identity.nameKey(n) === meKey)){
     toast('This pickup is not open to you yet');
     return;
   }
