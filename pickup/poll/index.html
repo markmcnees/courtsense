@@ -35,6 +35,10 @@
     --line:#E4DDCF;
     --err:#B3261E;
     --ok:#2E7D32;
+    /* Text on the selected (teal-soft) card and links: darker than the brand teal, green
+       and blue so each passes WCAG AA (4.5:1) on white, paper and teal-soft. */
+    --ok-ink:#1B5E20;
+    --link:#006F94;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;}
@@ -48,33 +52,42 @@
   .hero{background:var(--teal);color:var(--white);text-align:center;padding:28px 16px 24px;}
   .hero a{color:var(--white);text-decoration:none;font-family:'Bebas Neue',sans-serif;letter-spacing:3px;font-size:18px;opacity:.9;}
   .hero h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:40px;letter-spacing:2px;line-height:1.05;margin:8px 0 6px;}
-  .hero p{margin:0 auto;max-width:440px;color:#e2f2f2;}
+  .hero p{margin:0 auto;max-width:440px;color:var(--white);}
+  a{color:var(--link);}
   .page{max-width:480px;margin:0 auto;padding:20px 16px 32px;}
   .card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 3px rgba(8,42,79,.05);margin-bottom:14px;}
   .card h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:24px;letter-spacing:1px;color:var(--navy);margin:0 0 6px;}
   .meta{color:var(--slate);font-size:14px;margin:0 0 4px;}
   .opt{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--white);border:2px solid var(--line);border-radius:12px;padding:14px 14px 12px 48px;margin:0 0 10px;position:relative;cursor:pointer;min-height:64px;}
   .opt::before{content:'';position:absolute;left:14px;top:16px;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:var(--white);}
-  .opt.on{border-color:var(--teal);background:var(--teal-soft);}
-  .opt.on::before{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 4px var(--white);}
-  .opt:disabled{cursor:default;opacity:.75;}
+  .opt.on{border-color:var(--teal);background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal);}
+  .opt.on::before{background:var(--teal);border-color:var(--teal);}
+  .opt.on::after{content:'';position:absolute;left:22px;top:19px;width:6px;height:12px;border:solid var(--white);border-width:0 3px 3px 0;transform:rotate(45deg);}
+  .opt:disabled{cursor:default;}
   .opt .when{font-weight:700;font-size:16px;display:block;}
   .opt .where{color:var(--slate);font-size:14px;display:block;}
   .opt .count{font-size:13px;color:var(--slate);display:block;margin-top:4px;}
-  .opt .count.ready{color:var(--ok);font-weight:700;}
+  .opt .count.ready{color:var(--ok-ink);font-weight:700;}
+  /* The forecast for the time's start hour, and a mark (icon plus words) when the 3 hour
+     window would send a cold or rain heads-up. */
+  .opt .fx{font-size:14px;font-weight:600;color:var(--ink);display:block;margin-top:4px;}
+  .opt .fx-flag{display:inline-block;margin-left:8px;padding:0 6px;border:1px solid var(--navy);border-radius:5px;background:var(--white);color:var(--navy);font-size:13px;font-weight:700;line-height:1.5;}
+  .opt .fx-ico{margin-right:3px;}
   .opt.has-voters{margin-bottom:6px;}
   .voters{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0 2px;}
   .chip{font-size:13px;line-height:1.35;padding:3px 10px;border-radius:999px;background:var(--teal-soft);color:var(--ink);max-width:100%;overflow-wrap:anywhere;}
   .chip.org{font-weight:700;}
   .chip.pending{background:transparent;border:1px dashed var(--line);color:var(--slate);}
-  .chip-more{font:inherit;font-size:13px;font-weight:600;color:var(--teal);background:none;border:none;padding:3px 4px;min-height:24px;cursor:pointer;text-decoration:underline;}
+  .chip-more{font:inherit;font-size:13px;font-weight:600;color:var(--link);background:none;border:none;padding:3px 4px;min-height:24px;cursor:pointer;text-decoration:underline;}
   .btn{display:block;width:100%;border:none;border-radius:10px;padding:14px 18px;min-height:50px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.5px;cursor:pointer;text-align:center;text-decoration:none;}
   .btn-teal{background:var(--teal);color:var(--white);}
   .btn-navy{background:var(--navy);color:var(--white);}
   .btn-red{background:#B42318;color:var(--white);}
   .btn-ghost{background:transparent;border:2px solid var(--line);color:var(--slate);margin-top:10px;font-size:16px;}
-  .btn-ghost.on{border-color:var(--teal);color:var(--teal);background:var(--teal-soft);}
-  .btn:disabled{opacity:.5;cursor:default;}
+  .btn-ghost.on{border-color:var(--teal);color:var(--navy);background:var(--teal-soft);}
+  /* Disabled: solid slate with white text (no fading, which would drop below 4.5:1). */
+  .btn:disabled{cursor:default;background:var(--slate);color:var(--white);}
+  .btn-ghost:disabled{background:transparent;color:var(--slate);}
   .msg{font-size:15px;margin:12px 0 0;min-height:1em;}
   #vote-note{margin:0 0 12px;}
   #vote-note:empty{display:none;}
@@ -82,12 +95,14 @@
   .msg.err{color:var(--err);font-weight:600;}
   .note{font-size:13px;color:var(--slate);margin:10px 0 0;}
   .hidden{display:none !important;}
-  .opt.frozen{opacity:.7;cursor:default;}
-  .opt.closed{opacity:.55;background:#f1f1f1;border-color:#d8d8d8;}
+  .opt.frozen{cursor:default;}
+  .opt.closed{background:#F3F0EA;border-color:#D8D2C6;border-style:solid;}
+  .opt.closed::before{background:#F3F0EA;border-color:#D8D2C6;}
   .opt .closes{font-size:12px;color:var(--slate);display:block;margin-top:2px;}
   .opt .tag{display:inline-block;margin-top:6px;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;background:var(--navy);color:var(--white);padding:2px 8px;border-radius:5px;}
   .meta.day{color:var(--ink);font-weight:600;}
   .lbl{display:block;font-size:13px;font-weight:700;color:var(--slate);margin:10px 0 4px;}
+  .inp::placeholder{color:var(--slate);opacity:1;}
   .inp{display:block;width:100%;max-width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink);min-height:48px;}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .chk{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:600;min-height:44px;}
@@ -104,7 +119,7 @@
   .sug p{margin:0 0 8px;}
   #ts-box{margin:6px 0 12px;min-height:65px;}
   footer{text-align:center;color:var(--slate);font-size:13px;padding:0 16px 28px;}
-  footer a{color:var(--teal);}
+  footer a{color:var(--link);}
 </style>
 </head>
 <body>
@@ -726,6 +741,48 @@ window.csPollKit=(function(){
     if(!x.turnstileToken) return 'Complete the check first.';
     return '';
   }
+  // ── the forecast under each time (GET /pickup/forecast) ─────────────────────
+  // One request per place (area plus place name), with that place's start times (at most
+  // 10). The worker resolves the place to a court pin or the area center; this page never
+  // sends coordinates. A time with no area or place, or outside the forecast, shows nothing.
+  var AREA_RE=/^[a-z0-9-]{2,80}$/;
+  var HOUR_MS=3600000;
+  function forecastKey(view,o){
+    if(!o) return '';
+    var area=typeof o.areaKey==='string'?o.areaKey:'';
+    var place=String(o.location||(view&&view.locationMode==='fixed'?view.location:'')||'').trim();
+    if(!AREA_RE.test(area)||!place||place.length>150||typeof o.startMs!=='number'||!isFinite(o.startMs)) return '';
+    return area+'|'+place.toLowerCase();
+  }
+  function forecastGroups(view){
+    var out=[], idx={};
+    ((view&&view.options)||[]).forEach(function(o){
+      var k=forecastKey(view,o); if(!k) return;
+      if(!idx[k]){ idx[k]={key:k,area:o.areaKey,place:String(o.location||view.location||'').trim(),starts:[]}; out.push(idx[k]); }
+      if(idx[k].starts.length<10&&idx[k].starts.indexOf(o.startMs)<0) idx[k].starts.push(o.startMs);
+    });
+    return out;
+  }
+  function forecastUrl(g){ return WORKER+'/pickup/forecast?area='+encodeURIComponent(g.area)+'&place='+encodeURIComponent(g.place)+'&starts='+g.starts.join(','); }
+  // The answer, or null on any failure (quietly: no console output).
+  function getForecast(fetchFn,g){
+    try{
+      return Promise.resolve(fetchFn(forecastUrl(g),{method:'GET'})).then(function(r){
+        if(!r||r.status!==200) return null;
+        return r.json().then(function(j){ return j&&j.ok===true&&Array.isArray(j.hours)?j:null; },function(){ return null; });
+      }).catch(function(){ return null; });
+    }catch(e){ return Promise.resolve(null); }
+  }
+  var FX_COLD='Cold', FX_RAIN='Rain likely', FX_COLD_ICO='\u2744', FX_RAIN_ICO='\u2602';
+  // { text: '48°F · 10% rain', cold, rain } for the hour the time starts in, or null.
+  function forecastLine(ans,o){
+    if(!ans||!Array.isArray(ans.hours)||!o||typeof o.startMs!=='number') return null;
+    var h=null;
+    ans.hours.forEach(function(x){ if(!h&&x&&typeof x.startMs==='number'&&x.startMs<=o.startMs&&o.startMs<x.startMs+HOUR_MS) h=x; });
+    if(!h||typeof h.tempF!=='number'||!isFinite(h.tempF)||typeof h.rainPct!=='number'||!isFinite(h.rainPct)) return null;
+    var a=ans.alerts&&typeof ans.alerts==='object'?ans.alerts[String(o.startMs)]:null;
+    return { text:Math.round(h.tempF)+'\u00b0F \u00b7 '+Math.round(h.rainPct)+'% rain', cold:!!(a&&a.cold===true), rain:!!(a&&a.rain===true) };
+  }
   return { WORKER:WORKER, MSG:MSG, readLink:readLink, cleanSearch:cleanSearch, hasSecret:hasSecret, linkKind:linkKind, storedSession:storedSession,
     authBody:authBody, infoReq:infoReq, voteReq:voteReq, noneReq:noneReq, answersLine:answersLine, NAMES_SHOWN:NAMES_SHOWN, optionVoters:optionVoters,
     voterChips:voterChips, chipText:chipText, noneLine:noneLine, cantMakeReq:cantMakeReq, previewReq:previewReq, post:post, stateOf:stateOf, cantStateOf:cantStateOf,
@@ -733,7 +790,8 @@ window.csPollKit=(function(){
     whenWhere:whenWhere, previewView:previewView, spotsText:spotsText,
     PRESETS:PRESETS, SITE_KEY:SITE_KEY, TURNSTILE_SCRIPT:TURNSTILE_SCRIPT, autoEnd:autoEnd, optionState:optionState, frozenLabel:frozenLabel, closedState:closedState, closesLine:closesLine, pollClosesLine:pollClosesLine, noneMsg:noneMsg,
     dayLines:dayLines, dayGames:dayGames, sugLeftLine:sugLeftLine, canSuggest:canSuggest, canVote:canVote, sugProblem:sugProblem,
-    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem };
+    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem,
+    forecastKey:forecastKey, forecastGroups:forecastGroups, forecastUrl:forecastUrl, getForecast:getForecast, forecastLine:forecastLine, FX_COLD:FX_COLD, FX_RAIN:FX_RAIN, FX_COLD_ICO:FX_COLD_ICO, FX_RAIN_ICO:FX_RAIN_ICO };
 })();
 </script>
 
@@ -871,6 +929,7 @@ window.csPollDirections=function(loc){
     view=res.j;
     // Times by date, then start time, whatever order they were entered in.
     if(Array.isArray(view.options)) view.options=K.byStart(view.options);
+    loadForecast();
     $('poll-title').textContent=view.title;
     $('poll-org').textContent='From '+view.organizerName;
     $('poll-where').textContent=view.locationMode==='fixed'?'Where: '+view.location:'Each time has its own location.';
@@ -916,6 +975,31 @@ window.csPollDirections=function(loc){
     drawSuggest();
     if(view.myNone){ $('vote-msg').className='msg ok'; $('vote-msg').textContent=K.noneMsg(view); }
     show('vote-card');
+  }
+  // The forecast, asked for once per page load; each answer redraws the time cards.
+  var fx={}, fxAsked=false;
+  function loadForecast(){
+    if(fxAsked) return; fxAsked=true;
+    K.forecastGroups(view).forEach(function(g){
+      K.getForecast(fetch,g).then(function(ans){
+        if(!ans) return;
+        fx[g.key]=ans;
+        if(!$('vote-card').classList.contains('hidden')) drawOptions();
+      });
+    });
+  }
+  function drawForecast(b,o){
+    var f=K.forecastLine(fx[K.forecastKey(view,o)],o);
+    if(!f) return;
+    var line=document.createElement('span'); line.className='fx'; line.textContent=f.text;
+    [[f.cold,K.FX_COLD_ICO,K.FX_COLD],[f.rain,K.FX_RAIN_ICO,K.FX_RAIN]].forEach(function(m){
+      if(!m[0]) return;
+      var flag=document.createElement('span'); flag.className='fx-flag';
+      var ico=document.createElement('span'); ico.className='fx-ico'; ico.setAttribute('aria-hidden','true'); ico.textContent=m[1];
+      var t=document.createElement('span'); t.textContent=m[2];
+      flag.appendChild(ico); flag.appendChild(t); line.appendChild(flag);
+    });
+    b.appendChild(line);
   }
   function drawDays(){
     var box=$('poll-days'); box.textContent='';
@@ -988,6 +1072,7 @@ window.csPollDirections=function(loc){
       var w=document.createElement('span'); w.className='when'; w.textContent=view.locationMode==='voted'?o.label.replace(' at '+o.location,''):o.label;
       b.appendChild(w);
       if(view.locationMode==='voted'&&o.location){ var l=document.createElement('span'); l.className='where'; l.textContent=o.location; b.appendChild(l); }
+      drawForecast(b,o);
       var c=document.createElement('span'); c.className='count'+(o.ready?' ready':''); c.textContent=K.countLine(o,view.minPlayers); b.appendChild(c);
       var cl=K.closesLine(view,o);
       if(cl){ var ce=document.createElement('span'); ce.className='closes'; ce.textContent=cl; b.appendChild(ce); }
