@@ -134,6 +134,9 @@ function isNewClub(){
   return !!(SC&&SC.kind==='club'&&SC.club&&typeof SC.club==='object'&&!SC.demoMode&&m!=='grass_club_matches'&&m.indexOf('demo_')!==0);
 }
 function newClubFeat(k){ return isNewClub()&&!!(SC.club.features&&SC.club.features[k]===true); }
+// A new club's season line sport word (csClubSeasonLabel). Up here because the sign-in box is
+// built at load. coach-admin's csPreviewKit.SPORT_WORDS holds the same words (a check keeps them equal).
+const CLUB_SPORT_WORDS={beach:'Beach Volleyball', grass:'Grass Volleyball', indoor:'Volleyball'};
 // The club's squads from its config, each { key, label, bg, fg, blurb }. Only for new clubs: FSU
 // Grass keeps its own Gold and Garnet literals wherever they appear.
 function clubSquads(){
@@ -250,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.248';
+const APP_VERSION='1.1.249';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -8157,13 +8160,34 @@ function seasonLabelText(id){ return String(id||new Date().getFullYear())+' Beac
 // else: the public copy's meta.season) wins only when it is the default year or later. Until the
 // school's season reaches the label year, the label adds "Starts in January" and the fan page's
 // empty results say the season starts in January. Nothing here is written, and _currentSeasonId
-// (result stamps and the season filter) is not changed. The club and the demos keep their label.
+// (result stamps and the season filter) is not changed. FSU Grass and the demos keep their label;
+// a new club has its own (csClubSeasonLabel).
 var _schoolSeasonOwn=null, _schoolSeasonKnown=false;
 function csSeasonTz(){ var z=SC&&SC.timeZone; if(typeof z==='string'&&z){ try{ new Intl.DateTimeFormat('en-US',{timeZone:z}); return z; }catch(e){} } return 'America/New_York'; }
-function csSeasonDefault(now){
+// The year and month (1 to 12) now in the school's or club's time zone.
+function csSeasonYearMonth(now){
   var d=now||new Date(), y=d.getFullYear(), m=d.getMonth()+1;
   try{ new Intl.DateTimeFormat('en-US',{timeZone:csSeasonTz(),year:'numeric',month:'numeric'}).formatToParts(d).forEach(function(p){ if(p.type==='year') y=parseInt(p.value,10); if(p.type==='month') m=parseInt(p.value,10); }); }catch(e){}
+  return { y:y, m:m };
+}
+function csSeasonDefault(now){
+  var t=csSeasonYearMonth(now), y=t.y, m=t.m;
   return String(m>=6?y+1:y);
+}
+// A new club (isNewClub) labels the year its main season is played, with its sport word:
+// "2027 Volleyball Season". The club's own club.seasonYear (4 digits) wins; otherwise, in the
+// club's time zone, August 1 on is next year and January 1 through July 31 this year. It never
+// reads _currentSeasonId, so an exec signing in does not change it. FSU Grass and the demos are
+// not new clubs and keep the label below.
+function csClubSeasonYear(now){
+  var own=SC&&SC.club?SC.club.seasonYear:null;
+  if((typeof own==='string'||typeof own==='number')&&/^\d{4}$/.test(String(own))) return String(own);
+  var t=csSeasonYearMonth(now);
+  return String(t.m>=8?t.y+1:t.y);
+}
+function csClubSeasonLabel(now){
+  var s=SC&&SC.club?String(SC.club.sport||''):'';
+  return csClubSeasonYear(now)+' '+(Object.prototype.hasOwnProperty.call(CLUB_SPORT_WORDS,s)?CLUB_SPORT_WORDS[s]:'Volleyball')+' Season';
 }
 function csSeasonView(own,now){
   var def=csSeasonDefault(now), o=/^\d{4}$/.test(String(own==null?'':own))?String(own):null;
@@ -8175,6 +8199,7 @@ function csSeasonOwnSet(v){ _schoolSeasonOwn=(typeof v==='string'||typeof v==='n
 // flashes "Starts in January" while the read is on its way.
 function csSeasonPending(){ return HS_ACCOUNT_SIGNIN&&_schoolSeasonKnown&&csSeasonView(_schoolSeasonOwn).pending; }
 function csSeasonLabel(){
+  if(isNewClub()) return csClubSeasonLabel();
   // The page is built before the season variable exists; the current year until it does.
   if(!HS_ACCOUNT_SIGNIN){ var a; try{ a=_activeSeason(); }catch(e){ a=String(new Date().getFullYear()); } return seasonLabelText(a); }
   var v=csSeasonView(_schoolSeasonOwn);
