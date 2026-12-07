@@ -498,9 +498,9 @@ window.csColorKit=(function(){
 // palette the worker writes. The look follows app.js (.login-overlay, .login-box, .login-sub,
 // .login-toggle) as of 2026-12-07.
 window.csPreviewKit=(function(){
-  // The club season line's sport word. ONE place: indoor wording waits on Mark's pick.
+  // The club season line's sport word: the same words as app.js CLUB_SPORT_WORDS (a check keeps them equal).
   var SPORT_WORDS={beach:'Beach Volleyball', grass:'Grass Volleyball', indoor:'Volleyball'};
-  function clubSportWord(sport){ return SPORT_WORDS[sport]||'Volleyball'; }
+  function clubSportWord(sport){ var k=String(sport||''); return Object.prototype.hasOwnProperty.call(SPORT_WORDS,k)?SPORT_WORDS[k]:'Volleyball'; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function isClub(s){ return !!s&&s.orgType==='club'; }
   // Year and month in the submission's time zone (Eastern when it has none or it is unknown).
@@ -514,11 +514,12 @@ window.csPreviewKit=(function(){
     return {y:y, m:m};
   }
   // School: the app's high school rule (csSeasonDefault): June 1 on is next year's season. A new
-  // school has no season of its own yet, so the app adds "Starts in January". Club: the current
-  // year and the club's sport word.
+  // school has no season of its own yet, so the app adds "Starts in January". Club: the app's new
+  // club rule (csClubSeasonYear): August 1 on is next year, January 1 through July 31 this year,
+  // with the club's sport word. A submission has no club.seasonYear, so the rule alone applies.
   function seasonLine(s,now){
     var ym=yearMonth(s&&s.timeZone,now);
-    if(isClub(s)) return ym.y+' '+clubSportWord(s.sport)+' Season';
+    if(isClub(s)) return (ym.m>=8?ym.y+1:ym.y)+' '+clubSportWord(s.sport)+' Season';
     return (ym.m>=6?ym.y+1:ym.y)+' Beach Volleyball Season · Starts in January';
   }
   function tabs(s){ return isClub(s)?['Exec','Player']:['Coach','Player','Parent']; }
