@@ -40,6 +40,8 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px sol
 textarea:focus{outline:2px solid var(--blue);outline-offset:1px;}
 .chip{display:inline-block;background:#F2B22E;color:var(--ink);font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;margin-right:8px;white-space:nowrap;}
 .flag{margin:6px 0;}
+.dispute{margin:8px 0;padding:8px 10px;border-left:3px solid var(--blue, #0081AB);background:#F5F8FA;overflow-wrap:anywhere;}
+.dpairs label{display:inline-flex;align-items:center;gap:4px;margin:4px 14px 0 0;min-height:36px;font-weight:400;}
 .pair{border-top:1px solid var(--line);padding:12px 0 4px;}
 .pair:first-of-type{border-top:none;padding-top:4px;}
 .pair-n{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1.2px;color:var(--blue);margin-bottom:6px;}
@@ -163,6 +165,23 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     <button type="button" class="btn post" id="review-save">Save reason</button>
     <p class="msg" id="review-msg"></p>
     <p class="note" id="review-lock"></p>
+  </section>
+
+  <section id="dispute-card" class="card hidden">
+    <h2>Lineup disputes</h2>
+    <div id="dispute-list"></div>
+    <p class="note" id="dispute-note-line"></p>
+    <div id="dispute-form">
+      <p class="note" id="dispute-about"></p>
+      <p class="note">Pairs (optional)</p>
+      <div class="dpairs" id="dispute-pairs"></div>
+      <label for="dispute-text">Your note (up to 500 characters)</label>
+      <textarea id="dispute-text" maxlength="500"></textarea>
+      <p class="notice" id="dispute-health">Please do not include health or medical details.</p>
+      <button type="button" class="btn post" id="dispute-save">File dispute</button>
+    </div>
+    <p class="msg" id="dispute-msg"></p>
+    <p class="note" id="dispute-lock"></p>
   </section>
 
   <section id="pairs-card" class="card hidden">
@@ -297,13 +316,21 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     // Movement flags (worker src/movement.ts): one line per player, never a ruling.
     flagLine:function(f){ return 'Pair '+f.toCourt+': '+(f.name||'A player')+', last posted on Pair '+f.fromCourt; },
     reviewLock:function(m){ return !m?'':m.locked?'The time to add a reason has passed.':'You can add or change the reason until '+m.lockLabel+'.'; },
+    // Lineup disputes (worker src/disputes.ts): one per side per dual, about the other lineup.
+    // CourtSense records and shares them; it never rules.
+    disputeLine:function(x){ return (x.mine?'Your team':x.school)+' filed a lineup dispute about '+(x.mine?x.about+"'s lineup":'your lineup')+(x.atLabel?' on '+x.atLabel:'')+'.'; },
+    disputePairs:function(x){ return x.pairs&&x.pairs.length?(x.pairs.length===1?'Pair ':'Pairs ')+x.pairs.join(', '):''; },
+    disputeLock:function(d){ return !d?'':d.filed?'':d.locked?'The time to file a dispute has passed.':d.canFile?'One dispute per team, until '+d.lockLabel+'. Filing emails their coach and CourtSense.':''; },
+    showDispute:function(d){ return !!d&&((d.items&&d.items.length>0)||!!d.canFile); },
+    disputeErr:function(code){ return ({ too_long:'Keep the note to 500 characters.', empty_note:'Add a short note about the dispute.', bad_pairs:'Pick pair numbers from the list.', already_filed:'Your team already filed a dispute for this dual.', dispute_locked:'The time to file a dispute has passed.', not_revealed:'You can file a dispute once both lineups are revealed.', nothing_posted:'The other team did not post a lineup for this dual.', busy:'Something changed just now. Try again.' })[code]||this.errText(code); },
     // Hidden test schools (ids start zz_test_). ?test=1 shows them in the claim search; a test
     // school's opponent search shows test schools only. Visibility only: the worker decides who
     // may claim, and refuses any exchange that mixes a test school with a real one.
     isTest:function(id){ return typeof id==='string'&&id.indexOf('zz_test_')===0; },
     testView:function(search){ return /[?&]test=1(&|$)/.test(search||''); },
     searchPath:function(q,mode,testView,mySchool){ return '/lineups/schools?q='+encodeURIComponent(q)+((mode==='claim'&&testView)||(mode==='opp'&&this.isTest(mySchool))?'&test=1':''); },
-    keepRows:function(rows,mode,mySchool){ var t=this; return mode==='opp'&&t.isTest(mySchool)?rows.filter(function(r){ return t.isTest(r.id); }):rows; }
+    // The opponent search never offers the coach's own school.
+    keepRows:function(rows,mode,mySchool){ var t=this; if(mode==='opp') rows=rows.filter(function(r){ return r.id!==mySchool; }); return mode==='opp'&&t.isTest(mySchool)?rows.filter(function(r){ return t.isTest(r.id); }):rows; }
   };
   window.__lineupStartK=K;
 
@@ -372,7 +399,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   }
 
   // ── Screens ─────────────────────────────────────────────────────────────────
-  var CARDS=['loading','signin','claim','home','new-card','dual-card','revealed-card','review-card','pairs-card','invite-card','back-btn'];
+  var CARDS=['loading','signin','claim','home','new-card','dual-card','revealed-card','review-card','dispute-card','pairs-card','invite-card','back-btn'];
   function only(ids){ CARDS.forEach(function(c){ $(c).classList.toggle('hidden',ids.indexOf(c)===-1); }); if(ids.indexOf('pairs-card')===-1&&ids.indexOf('invite-card')===-1) needCheck(false); }
   function signedOut(){ token=''; only(['signin']); }
   function start(){
@@ -444,6 +471,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
     state=j; key=j.key||key;
     var d=j.dual||{};
     only(j.revealed?(j.movement?['dual-card','revealed-card','review-card','back-btn']:['dual-card','revealed-card','back-btn']):['dual-card','pairs-card','invite-card','back-btn']);
+    if(j.revealed&&K.showDispute(j.disputes)) show('dispute-card');
     needCheck(false);
     $('d-title').textContent=(d.mySchool||d.school||'')+' vs '+(d.opponentSchool||d.opponent||'');
     $('d-when').textContent=K.when(d);
@@ -454,6 +482,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       var hr=el('tr'); hr.appendChild(el('th',{'class':'n'},'')); hr.appendChild(el('th',null,(d.mySchool||d.school)?'You ('+(d.mySchool||d.school)+')':'You')); hr.appendChild(el('th',null,d.opponentSchool||d.opponent||'Them')); tb.appendChild(hr);
       K.pairs(j.mine&&j.mine.courts,j.opponent&&j.opponent.courts).forEach(function(p){ var tr=el('tr'); tr.appendChild(el('td',{'class':'n'},'P'+p[0])); tr.appendChild(el('td',null,p[1])); tr.appendChild(el('td',null,p[2])); tb.appendChild(tr); });
       if(j.movement) drawReview(j.movement,true);
+      if(K.showDispute(j.disputes)) drawDispute(j.disputes,redraw);
       return;
     }
     if(redraw) drawPairs((j.mine&&j.mine.courts)||[]);
@@ -479,6 +508,40 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       if(state) state.movement=res.j.movement;
       if(res.j.movement) drawReview(res.j.movement,true);
       say('review-msg','ok','Saved.');
+    });
+  }
+  // Lineup disputes: every dispute on this dual (both sides), then the form while this side may file.
+  function drawDispute(d,fill){
+    var list=$('dispute-list'); list.textContent='';
+    (d.items||[]).forEach(function(x){
+      var row=el('div',{'class':'dispute'}); row.appendChild(el('div',null,K.disputeLine(x)));
+      var p=K.disputePairs(x); if(p) row.appendChild(el('div',null,p));
+      row.appendChild(el('div',null,'"'+(x.note||'')+'"')); list.appendChild(row);
+    });
+    $('dispute-note-line').textContent=d.note||'';
+    $('dispute-form').classList.toggle('hidden',!d.canFile);
+    if(d.canFile){
+      $('dispute-about').textContent='File a dispute about '+(((state&&state.dual)||{}).opponentSchool||((state&&state.dual)||{}).opponent||'the other team')+"'s lineup.";
+      var box=$('dispute-pairs');
+      if(fill||box.getAttribute('data-k')!==key){
+        box.textContent=''; box.setAttribute('data-k',key);
+        for(var n=1;n<=(d.pairMax||8);n++){ var lb=el('label'); var cb=el('input',{type:'checkbox',value:String(n),'class':'dpair'}); lb.appendChild(cb); lb.appendChild(document.createTextNode(String(n))); box.appendChild(lb); }
+        $('dispute-text').value='';
+      }
+    }
+    $('dispute-lock').textContent=K.disputeLock(d);
+  }
+  function saveDispute(){
+    if(busy||!key) return;
+    var pairs=[]; Array.prototype.forEach.call(document.querySelectorAll('#dispute-pairs input.dpair'),function(cb){ if(cb.checked) pairs.push(+cb.value); });
+    busy=true; $('dispute-save').disabled=true; say('dispute-msg','','Filing...');
+    post('/lineups/exchange/dispute',{ sessionToken:token, key:key, schoolId:mySchool, pairs:pairs, note:$('dispute-text').value.slice(0,500) }).then(function(res){
+      busy=false; $('dispute-save').disabled=false;
+      if(res.status===401){ signedOut(); return; }
+      if(res.status!==200||res.j.ok!==true){ say('dispute-msg','err',K.disputeErr(res.j.code)); return; }
+      if(state) state.disputes=res.j.disputes;
+      if(res.j.disputes) drawDispute(res.j.disputes,true);
+      say('dispute-msg','ok','Filed. Their coach and CourtSense have it.');
     });
   }
   function drawPairs(courts){
@@ -649,6 +712,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   $('my-school').addEventListener('change',function(){ mySchool=this.value; start(); });
   $('back-btn').addEventListener('click',function(){ setKey(''); start(); });
   $('review-save').addEventListener('click',saveReason);
+  $('dispute-save').addEventListener('click',saveDispute);
   $('post-btn').addEventListener('click',function(){ save(true); });
   $('draft-btn').addEventListener('click',function(){ save(false); });
   $('form-btn').addEventListener('click',function(){ $('form-file').click(); });

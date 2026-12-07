@@ -268,6 +268,17 @@
       <div id="lx-claims-list"></div>
     </div>
   </div>
+  <div class="card lx-card" id="lx-disputes-card">
+    <div class="card-top"><div class="card-head">
+      <div class="card-school">Lineup disputes</div>
+      <div class="card-sub">Every dispute a coach filed about the other side's revealed lineup, newest first. Read only. CourtSense records and shares disputes; the district or the FHSAA makes any ruling.</div>
+    </div></div>
+    <div class="lx-body">
+      <div class="lx-row"><button type="button" class="btn lx-btn" id="lx-disputes-load">Load disputes</button></div>
+      <div class="lx-msg" id="lx-disputes-msg"></div>
+      <div id="lx-disputes-list"></div>
+    </div>
+  </div>
   <div class="card lx-card" id="lx-test-card">
     <div class="card-top"><div class="card-head">
       <div class="card-school">Test schools</div>
@@ -1655,6 +1666,27 @@ window.csPreviewKit=(function(){
   $('lx-test-create').addEventListener('click',function(){ testRun('/admin/lineups/test-schools',true); });
   $('lx-test-clean-dry').addEventListener('click',function(){ testRun('/admin/lineups/test-cleanup',false); });
   $('lx-test-clean').addEventListener('click',function(){ testRun('/admin/lineups/test-cleanup',true); });
+
+  // ---- lineup disputes (worker src/disputes.ts): read only ----
+  function disputeRow(d){
+    var box=el('div','lx-claim');
+    box.appendChild(el('div','lx-claim-line',(d.test?'[test] ':'')+d.by+' disputed '+d.about+"'s lineup, dual "+d.date));
+    box.appendChild(el('div','lx-claim-line','Filed '+(d.atLabel||when(d.at))+(d.pairs&&d.pairs.length?', pairs '+d.pairs.join(', '):'')));
+    box.appendChild(el('div','lx-claim-line','"'+(d.note||'')+'"'));
+    return box;
+  }
+  function loadDisputes(){
+    var k=key(); if(!k){ msg('lx-disputes-msg','Admin key needed.'); return; }
+    msg('lx-disputes-msg','Loading...');
+    post('/admin/lineups/disputes',{adminKey:k}).then(function(r){
+      if(r.status===403){ localStorage.removeItem('courtsenseAdminKey'); msg('lx-disputes-msg','That admin key was refused.'); return; }
+      if(!r.j||!r.j.ok){ msg('lx-disputes-msg',(r.j&&r.j.error)||'Could not load disputes.'); return; }
+      var list=$('lx-disputes-list'); list.textContent='';
+      msg('lx-disputes-msg',r.j.disputes.length?(r.j.disputes.length+(r.j.disputes.length===1?' dispute':' disputes')):'No disputes.');
+      r.j.disputes.forEach(function(d){ list.appendChild(disputeRow(d)); });
+    }).catch(function(){ msg('lx-disputes-msg','Could not reach the worker.'); });
+  }
+  $('lx-disputes-load').addEventListener('click',loadDisputes);
 
   // ---- directory import: dry run first, then Write for that exact text ----
   var dryText=null;
