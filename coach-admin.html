@@ -152,6 +152,7 @@
     padding:9px 18px;cursor:pointer;letter-spacing:.3px;
   }
   .btn.approve{background:var(--teal);color:var(--white);}
+  .btn.preview{background:var(--white);color:var(--navy);border:1px solid var(--line);}
   .btn.approve:hover{background:#1a6666;}
   .btn.reject{background:var(--white);color:var(--err);border:1px solid #e0c4c1;}
   .btn.reject:hover{background:#fbeeed;}
@@ -213,6 +214,23 @@
   .lx-snap{margin-top:10px;white-space:normal;}
 
   footer{text-align:center;color:var(--slate);font-size:12px;padding:20px;}
+
+  /* Sign-in preview modal (csPreviewKit). A static copy of the app's sign-in box. */
+  .pv-modal{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:1000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:30px 12px;}
+  .pv-dialog{background:var(--white);border-radius:12px;width:100%;max-width:480px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden;}
+  .pv-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-weight:700;color:var(--navy);border-bottom:1px solid var(--line);}
+  .pv-close{font-family:inherit;font-size:13px;font-weight:600;background:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer;}
+  .pv-stage{padding:28px 18px;display:flex;justify-content:center;}
+  .pv-box{background:#fff;border-radius:16px;padding:28px 22px;width:100%;max-width:340px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25);}
+  .pv-logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:4px;}
+  .pv-name{font-size:26px;font-weight:800;letter-spacing:2px;text-transform:uppercase;line-height:1.1;overflow-wrap:anywhere;}
+  .pv-season{font-size:13px;color:#6b7785;margin-bottom:18px;letter-spacing:.5px;}
+  .pv-tabs{display:flex;gap:2px;background:#e7ebf0;border-radius:8px;padding:2px;margin-bottom:16px;}
+  .pv-tab{flex:1;padding:9px 4px;font-size:13px;font-weight:700;letter-spacing:1.2px;color:#6b7785;border-radius:6px;}
+  .pv-field{border:2px solid #e7ebf0;border-radius:8px;padding:11px 12px;text-align:left;color:#9aa5b1;font-size:14px;margin-bottom:8px;}
+  .pv-btn{color:#fff;border-radius:8px;padding:12px;font-weight:800;letter-spacing:2px;margin-top:6px;}
+  .pv-join{margin-top:14px;font-weight:700;text-decoration:underline;}
+  .pv-note{font-size:12px;color:var(--slate);margin:0;padding:10px 14px 14px;}
 </style>
 </head>
 <body>
@@ -473,6 +491,66 @@ window.csColorKit=(function(){
 })();
 </script>
 <script>
+// Preview kit: a static copy of the app's sign-in box for a PENDING submission, built only from
+// the submission row, so Mark sees the name, colors, logo, season line and tabs before Approve.
+// Pure helpers; nothing here fetches or writes. The page fetches the uploaded logo (the existing
+// read-only /onboard/admin-logo) and passes it in. Colors come from csColorKit.palette, the same
+// palette the worker writes. The look follows app.js (.login-overlay, .login-box, .login-sub,
+// .login-toggle) as of 2026-12-07.
+window.csPreviewKit=(function(){
+  // The club season line's sport word. ONE place: indoor wording waits on Mark's pick.
+  var SPORT_WORDS={beach:'Beach Volleyball', grass:'Grass Volleyball', indoor:'Volleyball'};
+  function clubSportWord(sport){ return SPORT_WORDS[sport]||'Volleyball'; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function isClub(s){ return !!s&&s.orgType==='club'; }
+  // Year and month in the submission's time zone (Eastern when it has none or it is unknown).
+  function yearMonth(tz,now){
+    var d=now||new Date(), y=d.getFullYear(), m=d.getMonth()+1;
+    try{
+      new Intl.DateTimeFormat('en-US',{timeZone:tz||'America/New_York',year:'numeric',month:'numeric'}).formatToParts(d).forEach(function(p){
+        if(p.type==='year') y=parseInt(p.value,10); if(p.type==='month') m=parseInt(p.value,10);
+      });
+    }catch(e){}
+    return {y:y, m:m};
+  }
+  // School: the app's high school rule (csSeasonDefault): June 1 on is next year's season. A new
+  // school has no season of its own yet, so the app adds "Starts in January". Club: the current
+  // year and the club's sport word.
+  function seasonLine(s,now){
+    var ym=yearMonth(s&&s.timeZone,now);
+    if(isClub(s)) return ym.y+' '+clubSportWord(s.sport)+' Season';
+    return (ym.m>=6?ym.y+1:ym.y)+' Beach Volleyball Season · Starts in January';
+  }
+  function tabs(s){ return isClub(s)?['Exec','Player']:['Coach','Player','Parent']; }
+  function displayName(s){ return isClub(s)?(s.clubName||s.schoolName||''):(s.schoolName||''); }
+  // The modal body. opts: {logoUrl (a PNG data URL or ''), emoji, now, note}.
+  function html(s,opts){
+    opts=opts||{};
+    var pal=window.csColorKit?window.csColorKit.palette(s.color1,s.color2):{primary:'#0081AB', primaryDark:'#00678a', primaryDeeper:'#00506a'};
+    var logo=(typeof opts.logoUrl==='string'&&opts.logoUrl.indexOf('data:image/png;base64,')===0)
+      ? '<img class="pv-logo-img" src="'+esc(opts.logoUrl)+'" alt="" style="height:64px;width:auto;">'
+      : '<span class="pv-logo-emoji" style="font-size:52px;line-height:1.2;">'+esc(opts.emoji||'🏐')+'</span>';
+    var t=tabs(s);
+    var tabRow='<div class="pv-tabs">'+t.map(function(x,i){
+      return '<span class="pv-tab'+(i===0?' on':'')+'"'+(i===0?' style="background:'+esc(pal.primary)+';color:#fff;"':'')+'>'+esc(x.toUpperCase())+'</span>';
+    }).join('')+'</div>';
+    var join=isClub(s)?'<div class="pv-join" style="color:'+esc(pal.primary)+';">Join '+esc(displayName(s))+'</div>':'';
+    return '<div class="pv-stage" style="background:linear-gradient(135deg,'+esc(pal.primaryDeeper)+' 0%,'+esc(pal.primary)+' 50%,'+esc(pal.primaryDark)+' 100%);">'+
+      '<div class="pv-box">'+
+        '<div class="pv-logo">'+logo+'<span class="pv-name" style="color:'+esc(pal.primary)+';">'+esc(displayName(s))+'</span></div>'+
+        '<div class="pv-season">'+esc(seasonLine(s,opts.now))+'</div>'+
+        tabRow+
+        '<div class="pv-field">Email</div><div class="pv-field">Password</div>'+
+        '<div class="pv-btn" style="background:'+esc(pal.primary)+';">SIGN IN'+(isClub(s)?' AS EXEC':'')+'</div>'+
+        join+
+      '</div>'+
+    '</div>'+
+    '<p class="pv-note">'+esc(isClub(s)?'Club sign-in':'School sign-in')+'. Preview only: nothing is created or saved.'+(opts.note?' '+esc(opts.note):'')+'</p>';
+  }
+  return {SPORT_WORDS:SPORT_WORDS, clubSportWord:clubSportWord, seasonLine:seasonLine, tabs:tabs, displayName:displayName, html:html};
+})();
+</script>
+<script>
 (function(){
   var $=function(id){return document.getElementById(id);};
   var AUTH_WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
@@ -599,6 +677,74 @@ window.csColorKit=(function(){
       say('Could not reach the worker. Try again.', false);
     });
   }
+  // Preview modal for a pending card. Opens at once with the team emoji, then swaps in the
+  // uploaded logo when the submission has one (the read-only /onboard/admin-logo). No writes.
+  function openPreview(sub, card){
+    if(!sub||!window.csPreviewKit) return;
+    var old=document.getElementById('pv-modal'); if(old) old.remove();
+    var em=card&&card.querySelector('.f-emoji');
+    var emoji=(em&&em.value||'').trim()||'🏐';
+    var modal=document.createElement('div');
+    modal.id='pv-modal'; modal.className='pv-modal';
+    modal.innerHTML='<div class="pv-dialog" role="dialog" aria-modal="true" aria-label="Sign-in preview">'+
+      '<div class="pv-head"><span>Sign-in preview</span><button type="button" class="pv-close" aria-label="Close">Close</button></div>'+
+      '<div class="pv-content"></div></div>';
+    document.body.appendChild(modal);
+    var content=modal.querySelector('.pv-content');
+    function draw(logoUrl,note){ content.innerHTML=csPreviewKit.html(sub,{logoUrl:logoUrl, emoji:emoji, note:note}); }
+    function close(){ modal.remove(); document.removeEventListener('keydown',onKey); }
+    function onKey(e){ if(e.key==='Escape') close(); }
+    modal.querySelector('.pv-close').addEventListener('click',close);
+    modal.addEventListener('click',function(e){ if(e.target===modal) close(); });
+    document.addEventListener('keydown',onKey);
+    draw('', (sub.hasLogo||sub.logoIncluded)?'Loading the logo...':'');
+    if(!(sub.hasLogo||sub.logoIncluded)) return;
+    var key=ensureAdminKey();
+    if(!key){ draw('', 'The logo needs the admin key.'); return; }
+    fetch(AUTH_WORKER+'/onboard/admin-logo',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({adminKey:key,id:sub.id})
+    }).then(function(r){ return r.json().then(function(j){ return {status:r.status,j:j}; },function(){ return {status:r.status,j:null}; }); })
+      .then(function(o){
+        if(!document.body.contains(modal)) return;
+        if(o.status===403&&o.j&&o.j.code==='forbidden'){ clearAdminKey(); draw('', 'Admin key rejected, so the logo did not load.'); return; }
+        if(o.j&&o.j.ok&&o.j.logoDataUrl) draw(o.j.logoDataUrl,'');
+        else draw('', 'The logo did not load, so the team emoji shows.');
+      },function(){ if(document.body.contains(modal)) draw('', 'Could not reach the worker for the logo.'); });
+  }
+  // The club welcome again, for a created club (/onboard/admin-resend-club-welcome). An owner
+  // with no password gets a fresh 48 hour set-password link; the answer never carries it.
+  function resendClubWelcome(id, btn, outEl){
+    var key=ensureAdminKey();
+    if(!key) return;
+    if(!window.confirm('Send the owner the club welcome email again? If they have not set a password yet, it carries a new set-password link and the older link stops working.')) return;
+    var orig=btn.textContent;
+    btn.disabled=true; btn.textContent='Sending...';
+    function say(text, good){
+      if(outEl){ outEl.innerHTML='<p class="fnote" style="margin-top:8px;color:'+(good?'#2e7d32':'var(--err)')+';">'+esc(text)+'</p>'; }
+      else showStatus(text,'info');
+    }
+    fetch(AUTH_WORKER+'/onboard/admin-resend-club-welcome',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({adminKey:key,id:id})
+    }).then(function(r){
+      return r.json().then(function(res){ return {status:r.status,res:res}; }, function(){ return {status:r.status,res:null}; });
+    }).then(function(o){
+      btn.disabled=false; btn.textContent=orig;
+      if(o.status===403 && o.res && o.res.code==='forbidden'){ clearAdminKey(); say('Admin key rejected. Click Refresh to re-enter it.', false); return; }
+      if(!o.res || !o.res.ok){ say((o.res&&o.res.error)||('Could not resend (HTTP '+o.status+').'), false); return; }
+      if(o.res.sent){
+        say('Welcome email sent to the owner. '+(o.res.setLinkIncluded
+          ? 'It carries a new set-password link.'
+          : 'They already have a password, so it has the sign-in link only.'), true);
+      }else{
+        say('The email did not go out yet; it will retry on the hourly run.', false);
+      }
+    }).catch(function(){
+      btn.disabled=false; btn.textContent=orig;
+      say('Could not reach the worker. Try again.', false);
+    });
+  }
 
   // ---- render ----
   function fieldRow(k,v,full){
@@ -697,9 +843,11 @@ window.csColorKit=(function(){
         '<label class="email-coach"><input type="checkbox" class="f-email-coach"> Email the owner</label>'+
         '<button class="btn reject">Reject</button>'+
         '<button type="button" class="club-edit-slug" style="background:none;border:none;color:var(--teal);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Edit slug</button>'+
+        '<button class="btn preview" type="button">Preview</button>'+
         '<button class="btn club-approve" style="background:var(--teal);color:var(--white);">Approve as '+esc(slugGuess)+'</button>';
     }else{
       actions='<button class="expand">Details</button><div class="spacer"></div>'+
+        (s.status==='approved'&&s.provisionedSlug?'<button class="btn resend-club-welcome" type="button">Resend welcome email</button>':'')+
         '<span class="reviewed-note">'+esc(s.status)+(s.reviewedAt?' &middot; '+esc(s.reviewedAt.slice(0,10)):'')+'</span>';
     }
     return '<div class="card club-card" data-id="'+esc(s.id)+'">'+
@@ -792,6 +940,7 @@ window.csColorKit=(function(){
       actions='<button class="expand">Details</button><div class="spacer"></div>'+
         '<label class="email-coach"><input type="checkbox" class="f-email-coach"> Email the coach</label>'+
         '<button class="btn reject">Reject</button>'+
+        '<button class="btn preview" type="button">Preview</button>'+
         '<button class="btn approve">Approve</button>';
     }else{
       actions='<button class="expand">Details</button><div class="spacer"></div>'+
@@ -855,6 +1004,11 @@ window.csColorKit=(function(){
       });
       var rc=card.querySelector('.btn.resend-claim');
       if(rc) rc.addEventListener('click',function(){ resendClaim(id, rc); });
+      var rcw=card.querySelector('.card-actions .btn.resend-club-welcome');
+      if(rcw) rcw.addEventListener('click',function(){ resendClubWelcome(id, rcw); });
+      // Preview: the sign-in box as it will look, from this row only. Reads, never writes.
+      var pv=card.querySelector('.btn.preview');
+      if(pv) pv.addEventListener('click',function(){ openPreview(sub, card); });
       // Generate config inside the finish panel
       var gen=card.querySelector('.genbtn');
       if(gen) gen.addEventListener('click',function(){
@@ -1312,19 +1466,30 @@ window.csColorKit=(function(){
       for(var i=0;i<SUBS.length;i++){ if(SUBS[i].id===id){ SUBS[i].status='approved'; SUBS[i].provisionedSlug=slug; break; } }
       var url=o.res.url||('https://courtsense.app/'+slug+'/');
       var finish=card.querySelector('.finish');
+      // A club answers welcomeSent (and welcomeEmailSent since 2026-12-07); a school answers
+      // welcomeEmailSent. Either one true means the email went out.
+      var isClub=sub.orgType==='club';
+      var welcomeOut=!!(o.res.welcomeEmailSent||o.res.welcomeSent);
       if(finish){
         finish.innerHTML=
-          '<h4>School provisioned.</h4>'+
+          '<h4>'+(isClub?'Club created.':'School provisioned.')+'</h4>'+
           '<div class="grid" style="margin-top:6px;">'+
             '<div class="row full"><div class="k">Live URL</div><div class="v"><a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a></div></div>'+
           '</div>'+
-          (o.res.welcomeEmailSent
-            ? '<p class="fnote" style="margin-top:10px;color:#2e7d32;">PIN link sent to the coach.</p>'
-            : '<p class="fnote" style="margin-top:10px;color:var(--err);">The welcome email did not go out yet. Use Resend PIN link.</p>')+
-          '<button class="btn resend-claim" type="button" style="margin-top:6px;">Resend PIN link</button>'+
+          (isClub
+            ? (welcomeOut
+              ? '<p class="fnote" style="margin-top:10px;color:#2e7d32;">Welcome email sent to the owner.</p>'
+              : '<p class="fnote" style="margin-top:10px;color:var(--err);">The welcome email did not go out yet. Use Resend welcome email.</p>')+
+              '<button class="btn resend-club-welcome" type="button" style="margin-top:6px;">Resend welcome email</button>'
+            : (welcomeOut
+              ? '<p class="fnote" style="margin-top:10px;color:#2e7d32;">PIN link sent to the coach.</p>'
+              : '<p class="fnote" style="margin-top:10px;color:var(--err);">The welcome email did not go out yet. Use Resend PIN link.</p>')+
+              '<button class="btn resend-claim" type="button" style="margin-top:6px;">Resend PIN link</button>')+
           '<div class="resend-out"></div>';
         var rcb=finish.querySelector('.btn.resend-claim');
         if(rcb) rcb.addEventListener('click',function(){ resendClaim(id, rcb, finish.querySelector('.resend-out')); });
+        var rwb=finish.querySelector('.btn.resend-club-welcome');
+        if(rwb) rwb.addEventListener('click',function(){ resendClubWelcome(id, rwb, finish.querySelector('.resend-out')); });
       }
       var badge=card.querySelector('.badge');
       if(badge){ badge.className='badge approved'; badge.textContent='approved'; }
