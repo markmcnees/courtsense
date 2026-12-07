@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Partners">
 <meta name="theme-color" content="#082A4F">
-<script src="/signup-source.js?v=a1f469b3"></script>
+<script src="/signup-source.js?v=432bd540"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
 <script>try{localStorage.setItem('cs_last_door','/partners/');}catch(e){}</script>
 <title>Find a Tournament Partner | CourtSense</title>
 <meta name="description" content="Need a partner for a beach volleyball tournament? Find Florida tournaments by date, division and distance, post yourself, or find a player already looking.">
@@ -145,6 +146,7 @@ footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;dis
   <h1>Find a tournament partner</h1>
   <p class="lead">See who is looking for a team at upcoming events. Sign in free to reach out or post yourself.</p>
   <p class="browse"><a href="/tournaments/">Browse all Florida tournaments</a></p>
+  <div id="cs-ss-partners" hidden></div>
   <div id="panel"></div>
   <div id="finder" class="finder"></div>
   <div id="board"><div class="status">Loading tournaments...</div></div>
@@ -1038,6 +1040,10 @@ footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;dis
   }
   load();
 })();
+</script>
+<script>
+// Back from signing up (the sign-in box on /pickup/ set the flag): the success card, once.
+if(window.csSignupSuccess) csSignupSuccess.showOnce(document.getElementById('cs-ss-partners'), 'partners', 'unknown');
 </script>
 <script>window.COURTSENSE_NAV = { render: false };</script>
 <script src="/nav.js?v=478a7a31"></script>

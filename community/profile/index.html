@@ -21,7 +21,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 <script src="/ratings.js?v=58a1af90"></script>
-<script src="/auth.js?v=72a7b39c"></script>
+<script src="/auth.js?v=26504e7a"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
 <script src="/push.js?v=fcbf37e8"></script>
 <!-- Shared site nav: three links only; page keeps its own Log Out (authControl:false). -->
 <script>window.COURTSENSE_NAV = { variant: 'full', authControl: false };</script>
@@ -204,6 +205,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
   <section class="welcome" id="welcome" style="display:none;">
     <h2>Welcome to CourtSense.</h2>
     <p>Tell us a bit about yourself to get matched into the right games and partners. All fields are optional and you can update them anytime.</p>
+    <div id="cs-ss-signup" hidden></div>
     <div class="skip-row">
       <button class="btn btn-g btn-w" id="skip-btn" onclick="doSkip()">Skip for now</button>
     </div>
@@ -673,6 +675,8 @@ function maybeShowWelcome(){
     return;
   }
   $('welcome').style.display = 'block';
+  // The sign-up success card (signup-success.js): a new account's first welcome only.
+  if(window.csSignupSuccess) csSignupSuccess.render($('cs-ss-signup'), { page: 'signup', age: 'unknown' });
   stripFirstTimeParam();
 }
 

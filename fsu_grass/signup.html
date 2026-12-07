@@ -454,16 +454,18 @@
         <p id="confirm-claim-note" style="display:none;"></p>
         <p id="confirm-sms-note" style="display:none;">Choose which texts you get <a href="/community/profile/?tab=settings#sms-card">on your profile</a>.</p>
         <p class="muted" id="confirm-muted">Your CourtSense login works across the club, leagues, and pickup with the email and password on your account.</p>
+        <div id="cs-ss-fsu-grass" hidden></div>
       </div>
     </div>
   </div>
 
   <footer class="site-foot"><a href="/privacy/">Privacy</a> · <a href="/sms-terms/">Text Terms</a></footer>
 
-<script src="/signup-source.js?v=a1f469b3"></script>
+<script src="/signup-source.js?v=432bd540"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="/auth.js?v=72a7b39c"></script>
+<script src="/auth.js?v=26504e7a"></script>
 <script>
 // FSU Grass Club signup. Branches on whether the entered email already has a
 // CourtSense account (resolved via /auth/lookup):
@@ -821,6 +823,8 @@ function showConfirm(){
     // release it now that the check-in has landed; otherwise their next login would re-stamp it.
     try { localStorage.removeItem('csPendingTryout_' + CLUB_ROOT); } catch(e){}
   }
+  // The sign-up success card: the 18 or older box means adult; unchecked is unknown.
+  if(window.csSignupSuccess) csSignupSuccess.render($('cs-ss-fsu-grass'), { page: 'fsu-grass', age: $('adult') && $('adult').checked ? 'adult' : 'unknown' });
   $('signup-card').style.display = 'none';
   $('confirm-card').style.display = 'block';
   window.scrollTo({ top:0, behavior:'smooth' });

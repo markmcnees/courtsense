@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
 <style>
 :root{
   --navy:#082A4F;--gold:#F2B22E;--teal:#217F7F;--red:#B3261E;
@@ -130,6 +131,7 @@ footer a{margin:0 6px;text-decoration:none;}
     <p>Next, we've emailed your parent or guardian a link to confirm your sign-up. Ask them to check their inbox (and spam folder).</p>
     <p>Once they confirm, your coaches will see your sign-up. We sent you a short email too.</p>
     <a class="btn" id="done-team" href="https://courtsense.app/">Go to your team</a>
+    <div id="cs-ss-hs-signup" hidden></div>
   </div>
 </main>
 
@@ -292,6 +294,8 @@ footer a{margin:0 6px;text-decoration:none;}
           $('done-thanks').textContent='Thanks, '+f.firstName+'. Your sign-up is in.';
           $('done-team').setAttribute('href',K.teamUrl(slug));
           $('done-team').textContent=K.teamLabel(teamName);
+          // The sign-up success card: a high school player gets the minor version.
+          if(window.csSignupSuccess) csSignupSuccess.render($('cs-ss-hs-signup'), { page: 'hs-signup', age: 'minor' });
           window.scrollTo(0,0);
           return;
         }

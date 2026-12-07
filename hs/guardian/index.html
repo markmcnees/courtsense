@@ -13,7 +13,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="/auth.js?v=72a7b39c"></script>
+<script src="/auth.js?v=26504e7a"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
 <style>
 :root{
   --navy:#082A4F;--gold:#F2B22E;--teal:#217F7F;--red:#B3261E;
@@ -114,6 +115,7 @@ footer a{margin:0 6px;text-decoration:none;}
     <p class="hidden" id="done-created">Your account is ready. Sign in any time with this email address and the password you just set.</p>
     <p>We sent you a short confirmation email.</p>
     <a class="btn hidden" id="done-team" href="https://courtsense.app/">Go to your team</a>
+    <div id="cs-ss-guardian" hidden></div>
   </div>
 
   <p class="sub">Questions? Email <a href="mailto:hello@courtsense.app">hello@courtsense.app</a>. Read our <a href="/privacy/">Privacy Policy</a>.</p>
@@ -244,6 +246,8 @@ footer a{margin:0 6px;text-decoration:none;}
     hide('main'); $('done-title').textContent=K.doneTitle(info.playerFirstName);
     if(created) show('done-created');
     showTeam('done-team',info.schoolName);
+    // The sign-up success card: a parent or guardian is an adult.
+    if(window.csSignupSuccess) csSignupSuccess.render($('cs-ss-guardian'), { page: 'guardian', age: 'adult' });
     show('done'); window.scrollTo(0,0);
   }
   function handleResult(res,msgId,btnId){

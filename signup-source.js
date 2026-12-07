@@ -33,7 +33,10 @@
     try { search = location.search || ''; src = new URLSearchParams(search).get('src'); } catch(e){ return; }
     if(src === null) return;
     var now = Date.now();
-    if(RE.test(src) && !stored(now)){
+    // success- tags come from the sign-up success card's Find a game button: the person
+    // already has an account, so the tag is never kept as a source (it would credit a later
+    // sign-up in this browser to it). share- tags, from Invite a friend, are kept.
+    if(RE.test(src) && src.indexOf('success-') !== 0 && !stored(now)){
       try { localStorage.setItem(KEY, JSON.stringify({ src: src, at: now })); } catch(e){}
     }
     try { history.replaceState(history.state, '', location.pathname + withoutSrc(search) + location.hash); } catch(e){}

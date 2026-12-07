@@ -21,8 +21,9 @@
 <meta name="twitter:image" content="https://courtsense.app/og-image.png">
 <link rel="icon" type="image/png" href="/favicon_large.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap">
-<script src="/signup-source.js?v=a1f469b3"></script>
-<script src="/auth.js?v=72a7b39c"></script>
+<script src="/signup-source.js?v=432bd540"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
+<script src="/auth.js?v=26504e7a"></script>
 <style>
   :root{
     --navy:#082A4F;
@@ -227,6 +228,9 @@
     <p class="note">We will email you a link to confirm your address. Your picks count once you confirm it.</p>
     <button class="btn btn-ghost" id="quick-back" type="button">Back</button>
   </div>
+
+  <!-- The sign-up success card after a quick account (signup-success.js). -->
+  <div class="hidden" id="q-success"></div>
 
   <div class="card hidden" id="game-card">
     <h2>Game on</h2>
@@ -999,6 +1003,8 @@ window.csPollDirections=function(loc){
       session=K.storedSession([localStorage,sessionStorage],Date.now())||r.sessionToken||'';
       auth={p:link.p,sessionToken:session};
       hide('quick-card');
+      // The sign-up success card: the 18 or older answer picks the version.
+      if(window.csSignupSuccess) csSignupSuccess.render($('q-success'), { page: 'poll', age: x.adult === true ? 'adult' : x.adult === false ? 'minor' : 'unknown' });
       K.post(fetch,K.infoReq(auth)).then(render);
     });
   });

@@ -357,6 +357,12 @@
       // City and skillLevel are required by createPlayer's validators; the minimal
       // signup form doesn't ask for them, so pass sensible placeholders that pass
       // validation. A profile screen can let players edit these later.
+      // The sign-up success card (signup-success.js): flag this tab as just signed up
+      // BEFORE createPlayer, because createPlayer fires onLogin, and the page's onLogin
+      // (pickup, or the partner board it returns to) shows the card once. A failed
+      // sign-up takes the flag back.
+      const ss = window.csSignupSuccess;
+      if(ss && ss.markJustSignedUp) ss.markJustSignedUp();
       const res = await createPlayer({
         email: emailEl.value,
         password: pwEl.value,
@@ -366,6 +372,7 @@
         keepSignedIn: !!(keepEl && keepEl.checked)
       });
       if(!res.ok){
+        if(ss && ss.takeJustSignedUp) ss.takeJustSignedUp();
         errEl.textContent = res.error || 'Could not create account';
         return;
       }

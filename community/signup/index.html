@@ -12,10 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<script src="/signup-source.js?v=a1f469b3"></script>
+<script src="/signup-source.js?v=432bd540"></script>
+<script src="/signup-success.js?v=5b94a62b"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="/auth.js?v=72a7b39c"></script>
+<script src="/auth.js?v=26504e7a"></script>
 <!-- Shared site nav: home-only escape hatch for this mid-flow page. -->
 <script>window.COURTSENSE_NAV = { variant: 'home-only' };</script>
 <script src="/nav.js?v=478a7a31"></script>
@@ -353,6 +354,9 @@ async function doSubmit(e){
 
     if(res && res.ok){
       var _next = safeNext();
+      // Sent on to another page (a pickup game): that page shows the success card once.
+      // With no next page, the profile's first welcome shows it.
+      if(_next && window.csSignupSuccess) csSignupSuccess.markJustSignedUp();
       window.location.href = _next ? _next : '/community/profile?firstTime=1';
       return false;
     }

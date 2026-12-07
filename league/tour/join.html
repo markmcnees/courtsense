@@ -172,6 +172,7 @@ a{color:inherit;}
       <p>Your info is on its way to Mark, and he will follow up personally about getting your program set up.</p>
       <p>Built for the sand, not the spreadsheet.</p>
       <a class="home" href="https://courtsense.app">Back to CourtSense</a>
+      <div id="cs-ss-league-tour" hidden></div>
     </div>
   </div>
 </div>
@@ -182,6 +183,7 @@ a{color:inherit;}
 </div>
 
 
+<script src="/signup-success.js?v=5b94a62b"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 <script>
@@ -320,6 +322,8 @@ document.addEventListener('DOMContentLoaded', function(){
     setTimeout(function(){
       document.getElementById('formCard').style.display = 'none';
       document.getElementById('successCard').style.display = 'block';
+      // The sign-up success card: a program director is an adult.
+      if(window.csSignupSuccess) csSignupSuccess.render(document.getElementById('cs-ss-league-tour'), { page: 'league-tour', age: 'adult' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 650);
   });
