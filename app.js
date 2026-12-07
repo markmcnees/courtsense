@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.249';
+const APP_VERSION='1.1.250';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2881,7 +2881,7 @@ const LINEUP_ERR={
 // The dual the panel is on, for every lineup route.
 function lineupDual(extra){ return Object.assign({opponent:_lineup.opp,date:_lineup.date,guest:true},extra||{}); }
 // True while the coach is typing the invite email, so a poll does not wipe what they typed.
-function lineupTyping(){ const a=document.activeElement; return !!(a&&(a.id==='lineup-invite-email'||a.id==='lineup-reason-text')); }
+function lineupTyping(){ const a=document.activeElement; return !!(a&&(a.id==='lineup-invite-email'||a.id==='lineup-reason-text'||a.id==='lineup-dispute-note')); }
 function lineupEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function lineupErrMsg(code){ return Object.prototype.hasOwnProperty.call(LINEUP_ERR,code)?LINEUP_ERR[code]:"Couldn't save right now. Try again."; }
 function lineupMaps(opp){ return !!(opp&&Object.prototype.hasOwnProperty.call(SCHOOL_KEY_MAP,opp)); }
@@ -3017,6 +3017,7 @@ function lineupRender(){
   }else if(st.revealed){
     h+=`<div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:8px;">Revealed. Lineups are locked.</div>`+lineupTable(st);
     if(st.movement)h+=lineupReviewHtml(st.movement);
+    if(st.disputes)h+=lineupDisputeHtml(st.disputes);
   }else{
     if(mine&&mine.released){
       h+=`<div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:8px;">Posted. Waiting for ${O}.</div>`;
@@ -3072,6 +3073,60 @@ async function lineupReasonSave(){
   if(_lineup.aid!==aid)return;
   if(j.ok){ if(_lineup.state)_lineup.state.movement=j.movement||null; _lineup.reasonDraft=null; toast('Reason saved ✓'); lineupRender(); return; }
   _lineup.msg=lineupErrMsg(j.code);
+  lineupRender();
+}
+// Lineup disputes (worker src/disputes.ts): after the reveal, each side may file one dispute
+// about the other side's lineup until the same lock as the reason. CourtSense records it and
+// shares it with both coaches; it never rules. Everything shown is escaped.
+const LINEUP_DISPUTE_ERR={
+  too_long:'Keep the note to 500 characters.',
+  empty_note:'Add a short note about the dispute.',
+  bad_pairs:'Pick pair numbers from the list.',
+  already_filed:'Your team already filed a dispute for this dual.',
+  dispute_locked:'The time to file a dispute has passed.',
+  not_revealed:'You can file a dispute once both lineups are revealed.',
+  nothing_posted:'The other team did not post a lineup for this dual.',
+  busy:'Something changed just now. Try again.'
+};
+function lineupDisputeLine(x){ return (x.mine?'Your team':x.school)+' filed a lineup dispute about '+(x.mine?x.about+"'s lineup":'your lineup')+(x.atLabel?' on '+x.atLabel:'')+'.'; }
+function lineupDisputeHtml(d){
+  const items=(d&&d.items)||[];
+  if(!items.length&&!(d&&d.canFile))return '';
+  let h='<div id="lineup-dispute" style="margin-top:12px;padding:10px;background:var(--off-white);border:1px solid var(--gray-lighter);border-radius:8px;">';
+  h+='<div style="font-size:13px;font-weight:700;margin-bottom:4px;">Lineup disputes</div>';
+  items.forEach(x=>{
+    h+='<div style="font-size:13px;margin:6px 0;word-break:break-word;">'+lineupEsc(lineupDisputeLine(x));
+    if(x.pairs&&x.pairs.length)h+='<br>'+lineupEsc((x.pairs.length===1?'Pair ':'Pairs ')+x.pairs.join(', '));
+    h+='<br>'+lineupEsc('"'+(x.note||'')+'"')+'</div>';
+  });
+  h+='<div style="font-size:12px;color:var(--gray);margin:6px 0;">'+lineupEsc(d.note||'')+'</div>';
+  if(!d.canFile)return h+'</div>';
+  const sel=_lineup.disputePairs||[], max=d.pairMax||8;
+  h+='<div style="font-size:13px;font-weight:600;margin-top:8px;word-break:break-word;">'+lineupEsc('File a dispute about '+_lineup.opp+"'s lineup")+'</div>';
+  h+='<div style="font-size:12px;color:var(--gray);margin-top:4px;">Pairs (optional)</div><div>';
+  for(let n=1;n<=max;n++)h+='<label style="display:inline-flex;align-items:center;gap:4px;margin:4px 12px 0 0;font-size:14px;min-height:32px;"><input type="checkbox"'+(sel.indexOf(n)!==-1?' checked':'')+' onchange="lineupDisputePair('+n+',this.checked)">'+n+'</label>';
+  h+='</div>';
+  const draft=_lineup.disputeDraft==null?'':_lineup.disputeDraft;
+  h+='<label for="lineup-dispute-note" style="display:block;font-size:13px;font-weight:600;margin-top:8px;">Your note (up to 500 characters)</label>';
+  h+='<textarea id="lineup-dispute-note" class="form-input" maxlength="500" oninput="_lineup.disputeDraft=this.value" style="width:100%;min-height:72px;font-size:16px;padding:8px;">'+lineupEsc(draft)+'</textarea>';
+  h+='<div id="lineup-dispute-health" style="font-size:12px;color:var(--charcoal);margin:2px 0 6px;">Please do not include health or medical details.</div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">'+lineupBtn('lineupDisputeSave()','File Dispute','var(--charcoal)')+'</div>';
+  h+='<div style="font-size:12px;color:var(--gray);margin-top:6px;">'+lineupEsc('One dispute per team, until '+d.lockLabel+'. Filing emails their coach and CourtSense.')+'</div>';
+  return h+'</div>';
+}
+function lineupDisputePair(n,on){ const s=(_lineup.disputePairs||[]).filter(x=>x!==n); if(on)s.push(n); _lineup.disputePairs=s.sort((a,b)=>a-b); }
+async function lineupDisputeSave(){
+  if(_lineup.busy||!_lineup.aid)return;
+  const inp=document.getElementById('lineup-dispute-note');
+  const note=String(inp?inp.value:(_lineup.disputeDraft||'')).slice(0,500);
+  const pairs=(_lineup.disputePairs||[]).slice();
+  _lineup.busy=true; _lineup.msg=''; lineupRender();
+  const aid=_lineup.aid;
+  const j=await lineupCall('/lineup/dispute',lineupDual({note,pairs}));
+  _lineup.busy=false;
+  if(_lineup.aid!==aid)return;
+  if(j.ok){ if(_lineup.state)_lineup.state.disputes=j.disputes||null; _lineup.disputeDraft=null; _lineup.disputePairs=[]; toast('Dispute filed'); lineupRender(); return; }
+  _lineup.msg=Object.prototype.hasOwnProperty.call(LINEUP_DISPUTE_ERR,j.code)?LINEUP_DISPUTE_ERR[j.code]:lineupErrMsg(j.code);
   lineupRender();
 }
 // The poster's own on-time line, from the worker's postedMinutesBeforeStart and late. Never
@@ -5650,7 +5705,8 @@ function schedOppInput(){
   if(q.length<2){ box.innerHTML=''; return; }
   _schedOpp.timer=setTimeout(async()=>{
     let rows=[];
-    try{ const r=await fetch(AUTH_WORKER+'/lineups/schools?q='+encodeURIComponent(q)); const j=await r.json(); rows=(j&&Array.isArray(j.schools))?j.schools.slice(0,8):[]; }catch(e){ rows=[]; }
+    // not= leaves this school out: a coach never picks their own school as the opponent.
+    try{ const r=await fetch(AUTH_WORKER+'/lineups/schools?q='+encodeURIComponent(q)+'&not='+encodeURIComponent(DB_ROOT)); const j=await r.json(); rows=(j&&Array.isArray(j.schools))?j.schools.slice(0,8):[]; }catch(e){ rows=[]; }
     if(inp.value.trim()!==q)return;
     _schedOpp.rows=rows;
     let h='';
@@ -5688,6 +5744,7 @@ function addScheduleGame(){
   const opp=document.getElementById('sched-opp').value.trim();
   if(!date||!opp){toast('Enter date and opponent');return;}
   if(!schedOppOk(opp)){toast('Pick the opponent from the list, or tap Not listed');return;}
+  if(lineupMaps(opp)&&SCHOOL_KEY_MAP[opp]===DB_ROOT){toast("That's your own team. Pick the opponent.");return;}
   const loc=document.getElementById('sched-loc').value;
   // The time picker gives 24-hour HH:MM (startTime, used for the lineup reminder and the
   // on-time record). time keeps a readable label so every older display still shows it.
