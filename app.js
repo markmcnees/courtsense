@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.250';
+const APP_VERSION='1.1.251';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2885,16 +2885,21 @@ function lineupTyping(){ const a=document.activeElement; return !!(a&&(a.id==='l
 function lineupEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function lineupErrMsg(code){ return Object.prototype.hasOwnProperty.call(LINEUP_ERR,code)?LINEUP_ERR[code]:"Couldn't save right now. Try again."; }
 function lineupMaps(opp){ return !!(opp&&Object.prototype.hasOwnProperty.call(SCHOOL_KEY_MAP,opp)); }
-// The courts to send: court 1 to 8, one entry per court, pids only. The worker adds names.
+// The courts to send: Pairs 1 to 6 (1 to 5 score, 6 is optional), one entry per court, pids
+// only. The worker adds names and refuses Pair 7 and up.
+const LINEUP_PAIR_MAX=6;
+const LINEUP_PAIR_NOTE='Pairs 1 to 6 only. Pair 7 and up were not shared.';
 function lineupCourtsFrom(courts){
   const out=[], seen={};
   (courts||[]).forEach(c=>{
     const n=parseInt(c&&c.court,10);
-    if(!(n>=1&&n<=8)||c.subCourt||seen[n]||(!c.p1&&!c.p2))return;
+    if(!(n>=1&&n<=LINEUP_PAIR_MAX)||c.subCourt||seen[n]||(!c.p1&&!c.p2))return;
     seen[n]=1; out.push({court:n,pid1:c.p1||'',pid2:c.p2||''});
   });
   return out;
 }
+// True when the dual has players on Pair 7 or higher (those are left out of the swap).
+function lineupCourtsOver(courts){ return (courts||[]).some(c=>{ const n=parseInt(c&&c.court,10); return n>LINEUP_PAIR_MAX&&!(c&&c.subCourt)&&!!(c.p1||c.p2); }); }
 // One worker call with the coach session. Resolves the answer only when it is a 200 with
 // ok:true; anything else is { ok:false, code }.
 async function lineupCall(path, body){
@@ -2958,6 +2963,7 @@ async function lineupPost(release){
   if(j.ok){
     _lineup.state=j; _lineup.err=null;
     toast(release?'Lineup posted ✓':'Draft saved ✓');
+    if(lineupCourtsOver(a&&a.courts))_lineup.msg=LINEUP_PAIR_NOTE;
     lineupRender();
     if(j.revealed){ lineupStop(); if(!was)lineupRevealed(); }
     else if(!_lineup.timer)_lineup.timer=setInterval(lineupTick,LINEUP_POLL_MS);
@@ -3101,7 +3107,7 @@ function lineupDisputeHtml(d){
   });
   h+='<div style="font-size:12px;color:var(--gray);margin:6px 0;">'+lineupEsc(d.note||'')+'</div>';
   if(!d.canFile)return h+'</div>';
-  const sel=_lineup.disputePairs||[], max=d.pairMax||8;
+  const sel=_lineup.disputePairs||[], max=d.pairMax||6;
   h+='<div style="font-size:13px;font-weight:600;margin-top:8px;word-break:break-word;">'+lineupEsc('File a dispute about '+_lineup.opp+"'s lineup")+'</div>';
   h+='<div style="font-size:12px;color:var(--gray);margin-top:4px;">Pairs (optional)</div><div>';
   for(let n=1;n<=max;n++)h+='<label style="display:inline-flex;align-items:center;gap:4px;margin:4px 12px 0 0;font-size:14px;min-height:32px;"><input type="checkbox"'+(sel.indexOf(n)!==-1?' checked':'')+' onchange="lineupDisputePair('+n+',this.checked)">'+n+'</label>';
@@ -3349,7 +3355,7 @@ async function lineupPromptPost(){
   _lineupPromptBusy=false;
   if(j.ok){
     lineupPromptClose();
-    toast('Lineup posted ✓');
+    toast(lineupCourtsOver(p.courts)?'Lineup posted ✓ (Pairs 1 to 6 only)':'Lineup posted ✓');
     if(_lineup.aid&&_lineup.date===p.date&&_lineup.opp===p.opp){ _lineup.state=j; lineupRender(); }
     return;
   }
