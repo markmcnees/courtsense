@@ -271,7 +271,7 @@
   <div class="card lx-card" id="lx-disputes-card">
     <div class="card-top"><div class="card-head">
       <div class="card-school">Lineup disputes</div>
-      <div class="card-sub">Every dispute a coach filed about the other side's revealed lineup, newest first. Read only. CourtSense records and shares disputes; the district or the FHSAA makes any ruling.</div>
+      <div class="card-sub">Every dispute a coach filed about the other side's revealed lineup, newest first, with how each email send went. Resend sends one dispute's emails again (at most once a minute). CourtSense records and shares disputes; the district or the FHSAA makes any ruling.</div>
     </div></div>
     <div class="lx-body">
       <div class="lx-row"><button type="button" class="btn lx-btn" id="lx-disputes-load">Load disputes</button></div>
@@ -1667,12 +1667,49 @@ window.csPreviewKit=(function(){
   $('lx-test-clean-dry').addEventListener('click',function(){ testRun('/admin/lineups/test-cleanup',false); });
   $('lx-test-clean').addEventListener('click',function(){ testRun('/admin/lineups/test-cleanup',true); });
 
-  // ---- lineup disputes (worker src/disputes.ts): read only ----
+  // ---- lineup disputes (worker src/disputes.ts): the list, the send result, Resend ----
+  // An ISO time as "Dec 8, 12:03 PM ET".
+  function etWhen(iso){
+    var t=Date.parse(iso||''); if(!isFinite(t)) return '';
+    try{ return new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET'; }catch(e){ return ''; }
+  }
+  // "Emailed 2, failed 0, Dec 8, 12:03 PM ET", or "Not recorded" for disputes filed before the
+  // send result was kept. Red when any send failed.
+  function sendText(d){
+    if(typeof d.emailed!=='number'||typeof d.emailFailed!=='number') return 'Emails: Not recorded';
+    var t='Emailed '+d.emailed+', failed '+d.emailFailed+(d.emailedAt?', '+etWhen(d.emailedAt):'');
+    return t+(d.resends?' (resent '+d.resends+(d.resends===1?' time)':' times)'):'');
+  }
+  function paintSend(line,d){
+    line.textContent=sendText(d);
+    line.style.color=(typeof d.emailFailed==='number'&&d.emailFailed>0)?'var(--err)':'';
+  }
+  function resendDispute(d,line,btn,out){
+    if(!window.confirm('Send the emails for this dispute again? The disputed side and CourtSense each get one, the same as at filing.')){ out.textContent='Cancelled. Nothing was sent.'; return; }
+    var k=key(); if(!k){ out.textContent='Admin key needed.'; return; }
+    btn.disabled=true; out.textContent='Sending...';
+    post('/admin/lineups/disputes/resend',{adminKey:k,key:d.key,id:d.id}).then(function(r){
+      btn.disabled=false;
+      if(r.status===403){ localStorage.removeItem('courtsenseAdminKey'); out.textContent='That admin key was refused.'; return; }
+      if(r.status===429){ out.textContent='Wait a minute before sending again.'; return; }
+      if(!r.j||!r.j.ok){ out.textContent=(r.j&&r.j.error)||'Could not resend.'; return; }
+      d.emailed=r.j.emailed; d.emailFailed=r.j.emailFailed; d.emailedAt=r.j.emailedAt; d.resends=r.j.resends; d.lastResendAt=r.j.lastResendAt;
+      paintSend(line,d);
+      out.textContent='Sent '+r.j.emailed+', failed '+r.j.emailFailed;
+    }).catch(function(){ btn.disabled=false; out.textContent='Could not reach the worker.'; });
+  }
   function disputeRow(d){
     var box=el('div','lx-claim');
     box.appendChild(el('div','lx-claim-line',(d.test?'[test] ':'')+d.by+' disputed '+d.about+"'s lineup, dual "+d.date));
     box.appendChild(el('div','lx-claim-line','Filed '+(d.atLabel||when(d.at))+(d.pairs&&d.pairs.length?', pairs '+d.pairs.join(', '):'')));
     box.appendChild(el('div','lx-claim-line','"'+(d.note||'')+'"'));
+    var line=el('div','lx-claim-line lx-dispute-send'); paintSend(line,d); box.appendChild(line);
+    if(d.id&&d.key){
+      var row=el('div','lx-row'), btn=el('button','btn lx-btn','Resend'), out=el('div','lx-msg');
+      btn.type='button';
+      btn.addEventListener('click',function(){ resendDispute(d,line,btn,out); });
+      row.appendChild(btn); box.appendChild(row); box.appendChild(out);
+    }
     return box;
   }
   function loadDisputes(){

@@ -525,7 +525,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       var box=$('dispute-pairs');
       if(fill||box.getAttribute('data-k')!==key){
         box.textContent=''; box.setAttribute('data-k',key);
-        for(var n=1;n<=(d.pairMax||8);n++){ var lb=el('label'); var cb=el('input',{type:'checkbox',value:String(n),'class':'dpair'}); lb.appendChild(cb); lb.appendChild(document.createTextNode(String(n))); box.appendChild(lb); }
+        for(var n=1;n<=(d.pairMax||6);n++){ var lb=el('label'); var cb=el('input',{type:'checkbox',value:String(n),'class':'dpair'}); lb.appendChild(cb); lb.appendChild(document.createTextNode(String(n))); box.appendChild(lb); }
         $('dispute-text').value='';
       }
     }
