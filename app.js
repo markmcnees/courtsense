@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.251';
+const APP_VERSION='1.1.252';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -3048,12 +3048,12 @@ function lineupRender(){
   if(st)lineupFormsSync(st);
 }
 // For review (worker src/movement.ts): this side's players who moved two or more lines from
-// their last posted line. Never a ruling. The coach may add one reason (no health or medical
-// detail) for the public lineup record until the lock. Everything shown is escaped.
+// their last scoring line (Pairs 1 to 5; Pair 6 is an alternate). Never a ruling. The coach may
+// add one reason (no health or medical detail) for the public lineup record until the lock. Everything shown is escaped.
 function lineupReviewHtml(m){
   const chip='<span style="display:inline-block;background:#F2B22E;color:#13243A;font-weight:700;font-size:12px;border-radius:999px;padding:1px 8px;margin-right:6px;">For review</span>';
   let h=`<div id="lineup-review" style="margin-top:12px;padding:10px;background:#FFF8E6;border:1px solid #F2D58A;border-radius:8px;">`;
-  (m.flags||[]).forEach(f=>{ h+=`<div style="font-size:13px;margin:4px 0;word-break:break-word;">${chip}${lineupEsc('Pair '+f.toCourt+': '+(f.name||'A player')+', last posted on Pair '+f.fromCourt)}</div>`; });
+  (m.flags||[]).forEach(f=>{ h+=`<div style="font-size:13px;margin:4px 0;word-break:break-word;">${chip}${lineupEsc('Pair '+f.toCourt+': '+(f.name||'A player')+', last scoring line: Pair '+f.fromCourt)}</div>`; });
   h+=`<div style="font-size:12px;color:var(--gray);margin:6px 0;">${lineupEsc(m.note||'')}</div>`;
   if(m.locked){
     if(m.reason)h+=`<div style="font-size:13px;margin-top:6px;word-break:break-word;"><b>Your reason:</b> ${lineupEsc(m.reason)}</div>`;
@@ -11278,12 +11278,13 @@ function confirmCAAssignment(){
     const pastDuals=Object.values(D.assignments||{})
       .filter(a=>a.type==='gameday'&&a.date<date&&(a.courts||[]).length>0)
       .sort((a,b)=>b.date.localeCompare(a.date));
-    const prevAssign=pastDuals[0];
-    if(prevAssign){
+    if(pastDuals.length){
       const violations=[];
-      slots.forEach(slot=>{
+      // Pairs 1 to 5 are lines. Pair 6 is an alternate: never checked, and the search looks past it.
+      const lineOf=(a,pid)=>{const c=(a.courts||[]).find(c=>c&&c.court>=1&&c.court<=5&&(c.p1===pid||c.p2===pid));return c?c.court:0;};
+      slots.filter(slot=>slot.court<=5).forEach(slot=>{
         [slot.p1,slot.p2].filter(Boolean).forEach(pid=>{
-          const prevCourt=(prevAssign.courts||[]).findIndex(c=>c.p1===pid||c.p2===pid)+1;
+          const prevCourt=pastDuals.map(a=>lineOf(a,pid)).find(Boolean)||0;
           if(prevCourt>0&&Math.abs(slot.court-prevCourt)>1){
             const p=gP(pid);
             violations.push({pid,name:p?p.firstName+' '+p.lastName:'Player',from:prevCourt,to:slot.court});
