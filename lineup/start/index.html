@@ -314,7 +314,7 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
       })[code]||"Couldn't save right now. Try again.";
     },
     // Movement flags (worker src/movement.ts): one line per player, never a ruling.
-    flagLine:function(f){ return 'Pair '+f.toCourt+': '+(f.name||'A player')+', last posted on Pair '+f.fromCourt; },
+    flagLine:function(f){ return 'Pair '+f.toCourt+': '+(f.name||'A player')+', last scoring line: Pair '+f.fromCourt; },
     reviewLock:function(m){ return !m?'':m.locked?'The time to add a reason has passed.':'You can add or change the reason until '+m.lockLabel+'.'; },
     // Lineup disputes (worker src/disputes.ts): one per side per dual, about the other lineup.
     // CourtSense records and shares them; it never rules.
