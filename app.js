@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.252';
+const APP_VERSION='1.1.253';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -3387,62 +3387,78 @@ async function hsNoticeSave(){
 }
 // ── end HS shared lineups
 
-// ── MOVEMENT RESTRICTION MODAL ─────────────────────────────
-// Move reasons never carry health information: the assignments node is readable by anyone
-// with the school link. Coach discretion is the neutral default.
-const MOVE_REASONS=['Performance-based move','Strategic adjustment','Player request','Coach discretion'];
-const MOVE_REASON_DEFAULT='Coach discretion';
+// ── BEFORE A DUAL IS SAVED: LIKELY MARKED FOR REVIEW ───────
+// Reasons picked in the old save prompt stay on their assignments and still show on the dual
+// sheet. Nothing new is stored there.
 const MOVE_REASON_HEALTH_RE=/injur|sick|\bill(ness)?\b|concuss|medic|health|clearance|doctor|\bpain|\bhurt|physical/i;
 // A stored reason as it may be shown: an older health-like value reads as Other.
 function moveReasonShown(r){ return MOVE_REASON_HEALTH_RE.test(String(r||''))?'Other':String(r||''); }
-function showMovementModal(violations){
-  const names=violations.map(v=>`${v.name} (Pair ${v.from} → Pair ${v.to})`).join(', ');
-  const modal=document.getElementById('movement-reason-modal');
-  if(!modal){
-    // Create modal
-    const m=document.createElement('div');
-    m.id='movement-reason-modal';
-    m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
-    m.innerHTML=`<div style="background:var(--white);border-radius:12px;padding:20px;max-width:400px;width:100%;box-shadow:var(--shadow-lg);">
-      <div style="font-family:'Bebas Neue';font-size:18px;letter-spacing:1px;color:var(--red);margin-bottom:8px;">⚠️ MOVEMENT EXCEEDS 1 PAIR</div>
-      <div style="font-size:13px;color:var(--charcoal);margin-bottom:12px;" id="mvr-names"></div>
-      <div style="font-size:12px;font-weight:700;color:var(--gray);margin-bottom:8px;">REASON FOR MOVEMENT</div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;" id="mvr-choices">
-        ${MOVE_REASONS.map(r=>`<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="radio" name="mvr" value="${r}" ${r===MOVE_REASON_DEFAULT?'checked':''}> ${r}</label>`).join('')}
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn btn-primary" style="flex:1;" onclick="saveWithMovementReason()">Save with Reason</button>
-        <button class="btn btn-secondary" onclick="document.getElementById('movement-reason-modal').remove()">Cancel</button>
+// Every dual save (Planner, Edit, AI pairings, photo) asks here first. A player who moves two
+// or more lines from her last scoring line is likely to be marked For review after the reveal.
+// The worker answers with each player's last scoring line from the school's own revealed,
+// verified duals, the same lookup its flag uses (POST /lineup/last-lines, src/movement.ts).
+// Pairs 1 to 5 are lines; Pair 6 is an alternate, never warned and never compared. High
+// schools only, and only a Dual with an opponent. If the history can't load in time, the save
+// goes ahead with no warning: this never blocks a coach.
+const MOVE_WARN_LINES=2, MOVE_WARN_MS=3000;
+let _moveCheckBusy=false;
+// The moves to warn about in one lineup: { pid, from, to }. Courts are read the way they are posted.
+function lineupMoves(courts, lines){
+  const out=[];
+  lineupCourtsFrom(courts).filter(c=>c.court<=5).forEach(c=>{
+    [c.pid1,c.pid2].filter(Boolean).forEach(pid=>{
+      const from=Object.prototype.hasOwnProperty.call(lines,pid)?Number(lines[pid]):0;
+      if(from>=1&&from<=5&&Math.abs(c.court-from)>=MOVE_WARN_LINES)out.push({pid,from,to:c.court});
+    });
+  });
+  return out;
+}
+// True to save, false to stop and leave the form as it is. lineups is a list of courts lists
+// (AI pairings can save more than one round).
+async function confirmDualMoves(type, opp, date, lineups){
+  if(!HS_ACCOUNT_SIGNIN||type!=='gameday'||!String(opp||'').trim()||!date)return true;
+  if(_moveCheckBusy)return false;
+  _moveCheckBusy=true;
+  // Covers the page while it checks, so the form can't change or be saved twice.
+  const shield=document.createElement('div');
+  shield.style.cssText='position:fixed;inset:0;z-index:9999;';
+  document.body.appendChild(shield);
+  let timer=null;
+  try{
+    const j=await Promise.race([lineupCall('/lineup/last-lines',{date}),new Promise(r=>{timer=setTimeout(()=>r(null),MOVE_WARN_MS);})]);
+    if(!j||!j.ok||!j.lines||typeof j.lines!=='object')return true;
+    const seen={}, moves=[];
+    lineups.forEach(courts=>lineupMoves(courts,j.lines).forEach(m=>{ const k=m.pid+'>'+m.to; if(!seen[k]){ seen[k]=1; moves.push(m); } }));
+    return moves.length?await dualMovePrompt(moves):true;
+  }catch(e){ return true; }
+  finally{ if(timer)clearTimeout(timer); shield.remove(); _moveCheckBusy=false; }
+}
+function dualMoveLine(m){
+  const p=gP(m.pid), last=String((p&&p.lastName)||'').trim();
+  return ((p&&p.firstName)||'Player')+(last?' '+last.charAt(0).toUpperCase()+'.':'')+': Pair '+m.from+' to Pair '+m.to+' (last scoring line)';
+}
+// Resolves true for Save anyway, false for Cancel.
+function dualMovePrompt(moves){
+  return new Promise(resolve=>{
+    const modal=document.createElement('div');
+    modal.id='dual-move-modal';
+    modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true'); modal.setAttribute('aria-labelledby','dual-move-title');
+    modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML=`<div style="background:var(--white);border-radius:12px;padding:20px;max-width:400px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);">
+      <div id="dual-move-title" style="font-size:17px;font-weight:700;color:var(--charcoal);margin-bottom:8px;">Likely marked For review</div>
+      ${moves.map(m=>`<div style="font-size:14px;color:var(--charcoal);margin:4px 0;word-break:break-word;">${lineupEsc(dualMoveLine(m))}</div>`).join('')}
+      <div style="font-size:13px;color:var(--gray);margin:10px 0 14px;">You can add a reason after lineups are revealed.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="dual-move-save" style="flex:1;min-height:44px;">Save anyway</button>
+        <button type="button" class="btn btn-secondary" id="dual-move-cancel" style="min-height:44px;">Cancel</button>
       </div>
     </div>`;
-    document.body.appendChild(m);
-  } else {
-    modal.style.display='flex';
-  }
-  const nameEl=document.getElementById('mvr-names');
-  if(nameEl)nameEl.textContent='Moving: '+names;
-}
-
-function saveWithMovementReason(){
-  const modal=document.getElementById('movement-reason-modal');
-  const selected=document.querySelector('input[name="mvr"]:checked');
-  const reason=(selected&&MOVE_REASONS.indexOf(selected.value)>=0)?selected.value:MOVE_REASON_DEFAULT;
-  const{existingAssign,id,date,type,opp,slots}=window._pendingAssignment||{};
-  if(!slots){if(modal)modal.remove();return;}
-  if(existingAssign){fbRemove('assignments/'+existingAssign.id);}
-  const assignData={id,date,type,opponent:opp||null,courts:slots,
-    movementReason:reason,
-    movementViolations:(window._pendingViolations||[]).map(v=>({name:v.name,from:v.from,to:v.to})),
-    notes:null,createdAt:new Date().toISOString()};
-  fbSet('assignments/'+id,assignData);
-  notifyLineup(assignData);
-  toast('Assignment saved; movement reason logged ✓');
-  window._pendingAssignment=null;
-  window._pendingViolations=null;
-  if(modal)modal.remove();
-  renderAssignments();
-  // Offer to post the lineup (live high schools)
-  promptLineupRelease(date, opp, slots);
+    document.body.appendChild(modal);
+    const done=v=>{ modal.remove(); resolve(v); };
+    document.getElementById('dual-move-save').onclick=()=>done(true);
+    document.getElementById('dual-move-cancel').onclick=()=>done(false);
+    document.getElementById('dual-move-cancel').focus();
+  });
 }
 
 // ── LINEUP HISTORY SEARCH ──────────────────────────────────
@@ -11253,7 +11269,7 @@ Rules:
   e.target.value='';
 });
 
-function confirmCAAssignment(){
+async function confirmCAAssignment(){
   const{count,existingAssign}=window._caData||{};
   if(!count){toast('No data to save');return;}
   const date=document.getElementById('ca-date').value||td();
@@ -11272,33 +11288,7 @@ function confirmCAAssignment(){
     slots.push(slot);
   }
   if(!slots.length){toast('No valid courts to save');return;}
-  // If existing assignment for this date, delete it first then save updated version
-  // ── MOVEMENT RESTRICTION (duals only) ──────────────────────
-  if(type==='gameday'){
-    const pastDuals=Object.values(D.assignments||{})
-      .filter(a=>a.type==='gameday'&&a.date<date&&(a.courts||[]).length>0)
-      .sort((a,b)=>b.date.localeCompare(a.date));
-    if(pastDuals.length){
-      const violations=[];
-      // Pairs 1 to 5 are lines. Pair 6 is an alternate: never checked, and the search looks past it.
-      const lineOf=(a,pid)=>{const c=(a.courts||[]).find(c=>c&&c.court>=1&&c.court<=5&&(c.p1===pid||c.p2===pid));return c?c.court:0;};
-      slots.filter(slot=>slot.court<=5).forEach(slot=>{
-        [slot.p1,slot.p2].filter(Boolean).forEach(pid=>{
-          const prevCourt=pastDuals.map(a=>lineOf(a,pid)).find(Boolean)||0;
-          if(prevCourt>0&&Math.abs(slot.court-prevCourt)>1){
-            const p=gP(pid);
-            violations.push({pid,name:p?p.firstName+' '+p.lastName:'Player',from:prevCourt,to:slot.court});
-          }
-        });
-      });
-      if(violations.length>0){
-        window._pendingAssignment={id:gi('asgn'),date,type,opp,slots};
-        window._pendingViolations=violations;
-        showMovementModal(violations);
-        return;
-      }
-    }
-  }
+  if(!(await confirmDualMoves(type,opp,date,[slots])))return;
   // ── SAVE ────────────────────────────────────────────────────
   const id=gi('asgn');
   const assignData={id,date,type,opponent:opp||null,courts:slots,notes:null,createdAt:new Date().toISOString()};
@@ -11673,7 +11663,7 @@ function buildAssignSlots(){
   document.getElementById('assign-notes-section').innerHTML=nh;
 }
 
-function saveAssignment(){
+async function saveAssignment(){
   const date=document.getElementById('assign-date').value;
   if(!date){toast('Select a date');return;}
   const type=document.getElementById('assign-type').value;
@@ -11692,6 +11682,7 @@ function saveAssignment(){
   }
   if(!courts.length){toast('Assign at least one court');return;}
   const notes=document.getElementById('assign-notes')?.value.trim()||'';
+  if(!(await confirmDualMoves(type,opp,date,[courts])))return;
   const id=gi('asgn');
   fbSet('assignments/'+id,{id,date,type,opponent:opp||null,courts,scorers,notes:notes||null,createdAt:td()});
   toast('Assignment saved!');
@@ -12316,7 +12307,7 @@ function addAssignEditCourt(){
   window._editAssignCourtCount=i+1;
   toast('Court '+nextCt+' added');
 }
-function saveAssignEdit(){
+async function saveAssignEdit(){
   const id=window._editAssignId;if(!id)return;
   const a=D.assignments[id];if(!a)return;
   const date=document.getElementById('ae-date')?.value;
@@ -12340,7 +12331,11 @@ function saveAssignEdit(){
     if(s1)scorers[ct]={primary:s1,secondary:s2||null};
   }
   if(!courts.length){toast('At least one court required');return;}
-  fbSet('assignments/'+id,{...a,date,type,opponent:opp,location:loc,time:atime,courts,scorers});
+  if(!(await confirmDualMoves(type,opp,date,[courts])))return;
+  // Read again: it may have changed or been deleted while the prompt was up.
+  const cur=D.assignments[id];
+  if(!cur){toast('That assignment was deleted');return;}
+  fbSet('assignments/'+id,{...cur,date,type,opponent:opp,location:loc,time:atime,courts,scorers});
   closeAssignEditModal();
   toast('Assignment updated!');
   renderLiveAssignmentList();
@@ -26469,7 +26464,7 @@ function editAIPairings(){
   container.innerHTML=h;
 }
 
-function saveAIAssignment(btnEl){
+async function saveAIAssignment(btnEl){
   const data=window._aiPairingData;
   if(!data){toast('No pairings to save');return;}
   // Prevent double-save
@@ -26490,7 +26485,8 @@ function saveAIAssignment(btnEl){
   // Helper: deterministic ID prevents duplicates if saved twice
   function assignId(rnd){return 'asgn_'+date+'_'+type+'_r'+rnd;}
 
-  let totalSaved=0;
+  // Every round is built first, then checked, then saved.
+  const recs=[];
 
   if(hasForm){
     // ── Save from edit form ──────────────────────────────────────
@@ -26517,9 +26513,8 @@ function saveAIAssignment(btnEl){
       Object.entries(roundCourts).forEach(([rnd,courts])=>{
         if(!courts.length)return;
         const id=assignId(rnd);
-        fbSet('assignments/'+id,{id,date,type,location:loc,time:atime,opponent:opp,courts,
+        recs.push({id,date,type,location:loc,time:atime,opponent:opp,courts,
           notes:'Round '+rnd+' of '+numRounds,round:parseInt(rnd),totalRounds:numRounds,createdAt:td()});
-        totalSaved++;
       });
     }else{
       const courts=[];
@@ -26544,8 +26539,7 @@ function saveAIAssignment(btnEl){
         return;
       }
       const id=assignId(1);
-      fbSet('assignments/'+id,{id,date,type,location:loc,time:atime,opponent:opp,courts,createdAt:td()});
-      totalSaved=1;
+      recs.push({id,date,type,location:loc,time:atime,opponent:opp,courts,createdAt:td()});
     }
   }else{
     // ── Save directly from parsed AI data (no edit form open) ───
@@ -26569,9 +26563,8 @@ function saveAIAssignment(btnEl){
       Object.entries(roundCourts).forEach(([rnd,courts])=>{
         if(!courts.length)return;
         const id=assignId(rnd);
-        fbSet('assignments/'+id,{id,date,type,location:loc,time:atime,opponent:opp,courts,
+        recs.push({id,date,type,location:loc,time:atime,opponent:opp,courts,
           notes:'Round '+rnd+' of '+numRounds,round:parseInt(rnd),totalRounds:numRounds,createdAt:td()});
-        totalSaved++;
       });
     }else{
       const courts=[];
@@ -26594,12 +26587,17 @@ function saveAIAssignment(btnEl){
         return;
       }
       const id=assignId(1);
-      fbSet('assignments/'+id,{id,date,type,location:loc,time:atime,opponent:opp,courts,createdAt:td()});
-      totalSaved=1;
+      recs.push({id,date,type,location:loc,time:atime,opponent:opp,courts,createdAt:td()});
     }
   }
 
+  const totalSaved=recs.length;
   if(!totalSaved){toast('Nothing to save. Check player selections');if(saveBtn){saveBtn.disabled=false;saveBtn.textContent='💾 Save to Live Score Entry';}return;}
+  if(!(await confirmDualMoves(type,opp,date,recs.map(r=>r.courts)))){
+    if(saveBtn){saveBtn.disabled=false;saveBtn.textContent='💾 Save to Live Score Entry';}
+    return;
+  }
+  recs.forEach(r=>fbSet('assignments/'+r.id,r));
 
   // Show confirmation in the result container
   const container=document.getElementById('ai-pairings-result');
