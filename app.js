@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.254';
+const APP_VERSION='1.1.255';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -26754,17 +26754,25 @@ function hideFans(){
 
 function hideLeonFans(){hideFans();}
 
-// ?fans (the coach welcome email's "Share your fan page" link): read once and cleaned from
-// the address bar like ?view=chat. The fan page opens once the first data is in, from the
-// same spot autoLogin runs, so the overlay paints with real results.
+// ?fan=1 (QR flyers, and where /{school}/fan/ lands) or ?fans (the coach welcome email's "Share
+// your fan page" link): read once and cleaned from the address bar like ?view=chat. A src tag on
+// the link (?fan=1&src=qr-fan-south-walton) goes to the site's own signup-source.js, which keeps
+// the first one for 30 days so a new CourtSense account made in this browser counts for that
+// flyer. The fan page opens once the first data is in, from the same spot autoLogin runs, so the
+// overlay paints with real results.
 let _openFansOnBoot=false;
 try{
   const _fq=new URLSearchParams(location.search);
-  if(_fq.has('fans')){
+  if(_fq.has('fans')||_fq.get('fan')==='1'){
     _openFansOnBoot=true;
-    _fq.delete('fans');
+    _fq.delete('fans'); _fq.delete('fan');
     const _rest=_fq.toString();
     history.replaceState(null,'',location.pathname+(_rest?'?'+_rest:'')+location.hash);
+    if(_fq.has('src')){
+      const _ss=document.createElement('script');
+      _ss.src='/signup-source.js';
+      document.head.appendChild(_ss);
+    }
   }
 }catch(e){}
 function fansDeepLinkOpen(){
@@ -27236,7 +27244,7 @@ function _renderFansLegacy(){
   // ── ROSTER ──
   var rostEl=document.getElementById('lf-roster');
   if(rostEl&&!ROSTER.length&&_rosterLoaded&&!SC.demoMode){
-    rostEl.innerHTML='<div style="font-size:14px;color:'+RED+';text-align:center;padding:12px;">Roster coming soon.</div>';
+    rostEl.innerHTML='<div style="font-size:14px;color:var(--on-red-muted);text-align:center;padding:12px;">Roster coming soon.</div>';
   }else if(rostEl){
     rostEl.innerHTML=ROSTER.map(function(p){
       return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#ffffff;border:1px solid rgba(0,0,0,0.08);border-radius:8px;margin-bottom:5px;">'
@@ -27495,7 +27503,7 @@ function renderFans(){
   if(rostEl){
     var ro=m.roster||[];
     if(loading) rostEl.innerHTML='';
-    else if(!ro.length) rostEl.innerHTML='<div style="font-size:14px;color:'+RED+';text-align:center;padding:12px;">Roster coming soon.</div>';
+    else if(!ro.length) rostEl.innerHTML='<div style="font-size:14px;color:var(--on-red-muted);text-align:center;padding:12px;">Roster coming soon.</div>';
     else rostEl.innerHTML=ro.map(function(p){
       return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#ffffff;border:1px solid rgba(0,0,0,0.08);border-radius:8px;margin-bottom:5px;"><span style="'+BN+';font-size:18px;color:'+DARK_RED+';min-width:26px;text-align:right;">'+E(p.j)+'</span>'
         +'<div><div style="font-size:14px;font-weight:700;color:'+DARK_RED+';">'+E(p.f+(p.l?' '+p.l+'.':''))+'</div><div style="font-size:11px;color:'+RED+';">'+E(p.c)+'</div></div></div>';
