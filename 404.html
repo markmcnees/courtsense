@@ -70,7 +70,9 @@
 
    Two paths off the same config read:
      /<slug>/          -> boot the school app (unchanged)
-     /<slug>/signup/   -> render a branded coming-soon page (no app.js) */
+     /<slug>/signup/   -> render a branded coming-soon page (no app.js)
+   /<slug>/fan/ (any school, folder or not) goes to /<slug>/?fan=1, the school's fan page,
+   with every other query parameter kept. */
 (function(){
   // Shared Firebase project config, identical across every school (copied from the
   // per-school shells). This is the ONLY thing needed to connect and read the
@@ -168,6 +170,10 @@
     var slug=(parts[0]||'').toLowerCase();
     var isSignup=(parts[1]||'').toLowerCase()==='signup';
     if(!slug){ notFound(); return; }
+    if(parts.length===2&&parts[1].toLowerCase()==='fan'&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(slug)){
+      location.replace('/'+slug+'/?fan=1'+(location.search.length>1?'&'+location.search.slice(1):'')+location.hash);
+      return;
+    }
 
     firebase.initializeApp(FB_CONFIG);
     firebase.database().ref('courtsense_school_configs/'+slug).once('value').then(function(snap){
