@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.253';
+const APP_VERSION='1.1.254';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2688,7 +2688,7 @@ ${HS_ACCOUNT_SIGNIN?'<div class="pv" id="parent-view" style="display:none;"></di
     ${(HS_ACCOUNT_SIGNIN&&hsSignupSlug())?`
     <div id="lf-alerts" style="margin-top:24px;background:rgba(var(--on-red-rgb),var(--on-red-card));border:1px solid rgba(var(--on-red-rgb),0.2);border-radius:14px;padding:18px;box-sizing:border-box;max-width:100%;">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--on-red);margin-bottom:4px;">Stay Updated</div>
-      <div style="font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red-soft);margin-bottom:14px;line-height:1.4;">Get final results and schedule changes by email. Text alerts are coming soon.</div>
+      <div style="font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red-soft);margin-bottom:14px;line-height:1.4;">Get schedule changes and final results by email, text or both.</div>
       <div id="lf-alerts-done" style="display:none;font-family:'Barlow',sans-serif;font-size:14px;color:var(--on-red);line-height:1.5;text-align:center;padding:6px 0;"></div>
       <form id="lf-alerts-form" onsubmit="return false;" novalidate>
         <label for="lf-alerts-email" style="display:block;font-family:'Barlow',sans-serif;font-size:12px;font-weight:600;color:var(--on-red-soft);margin-bottom:4px;">Email</label>
@@ -2700,6 +2700,11 @@ ${HS_ACCOUNT_SIGNIN?'<div class="pv" id="parent-view" style="display:none;"></di
           <label style="display:flex;align-items:center;gap:6px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red);cursor:pointer;"><input type="checkbox" id="lf-alerts-schedule" checked style="width:16px;height:16px;accent-color:var(--on-red);"> Schedule changes</label>
         </div>
         <label id="lf-alerts-consent-row" style="display:none;align-items:flex-start;gap:8px;font-family:'Barlow',sans-serif;font-size:12px;color:var(--on-red);line-height:1.45;margin:0 0 12px;cursor:pointer;"><input type="checkbox" id="lf-alerts-consent" style="width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--on-red);"><span id="lf-alerts-consent-text"></span></label>
+        <div id="lf-alerts-age-row" role="radiogroup" aria-label="Your age" style="display:none;margin:0 0 12px;">
+          <label style="display:flex;align-items:flex-start;gap:8px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red);line-height:1.45;margin:0 0 8px;cursor:pointer;"><input type="radio" name="lf-alerts-age" id="lf-alerts-age-adult" value="adult" style="width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--on-red);"><span>I'm 18 or older</span></label>
+          <label style="display:flex;align-items:flex-start;gap:8px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red);line-height:1.45;margin:0 0 8px;cursor:pointer;"><input type="radio" name="lf-alerts-age" id="lf-alerts-age-teen" value="teen" style="width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--on-red);"><span>I'm 13 to 17 and my parent or guardian is OK with me getting these texts</span></label>
+          <div style="font-family:'Barlow',sans-serif;font-size:12px;color:var(--on-red-soft);line-height:1.45;">Texts are for ages 13 and up.</div>
+        </div>
         <div id="lf-alerts-ts" style="margin:4px 0 12px;min-height:65px;max-width:100%;overflow:hidden;"></div>
         <button type="button" id="lf-alerts-send" onclick="fanFormSubmit()" style="width:100%;box-sizing:border-box;padding:12px;background:var(--on-red);color:var(--on-ink-text);font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;border:none;border-radius:10px;cursor:pointer;">Sign Me Up</button>
         <div id="lf-alerts-msg" role="status" aria-live="polite" style="font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red);margin-top:8px;text-align:center;min-height:1.2em;"></div>
@@ -15270,8 +15275,8 @@ function hsSignupCopy(){
 // Copied word for word from FAN_SMS_CONSENT_TEXT in courtsense-email-worker/src/fans-store.ts;
 // the fan form check proves the two match. {School} is the school's name.
 const FAN_SMS_CONSENT_TEXT =
-  "I'm 18 or older and agree to receive {School} beach volleyball alerts from CourtSense by text: " +
-  'game results and schedule changes. Up to 3 messages a week in season. Message and data rates may apply. ' +
+  'I agree to receive {School} beach volleyball updates from CourtSense by text: ' +
+  'schedule changes and results. Msg frequency varies. Msg and data rates may apply. ' +
   'Reply HELP for help, STOP to cancel. Consent is not required to follow the team.';
 var FAN_TS_SITE_KEY='0x4AAAAAAFkHEY06nnevuhhM';
 var FAN_TS_SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -15303,13 +15308,17 @@ function fanFormInit(){
   document.head.appendChild(sc);
 }
 function fanTsReset(){ _fanTs.token=''; try{ if(window.turnstile&&_fanTs.widget!==null) window.turnstile.reset(_fanTs.widget); }catch(e){} }
-// The consent box shows only while Mobile has a value, and starts unchecked every time it appears.
+// The consent box and the age choice show only while Mobile has a value, and start unchecked
+// every time they appear.
 function fanFormPhoneChanged(){
   var ph=document.getElementById('lf-alerts-phone'), row=document.getElementById('lf-alerts-consent-row'), box=document.getElementById('lf-alerts-consent');
   if(!ph||!row||!box) return;
   var has=!!ph.value.trim();
   if(!has) box.checked=false;
   row.style.display=has?'flex':'none';
+  var ages=document.getElementById('lf-alerts-age-row');
+  if(ages) ages.style.display=has?'block':'none';
+  if(!has) ['adult','teen'].forEach(function(k){ var r=document.getElementById('lf-alerts-age-'+k); if(r) r.checked=false; });
 }
 // The first problem with the form, or '' when it can be sent.
 function fanFormProblem(f){
@@ -15318,6 +15327,7 @@ function fanFormProblem(f){
   if(f.phone&&!_validPhone(f.phone)) return 'Check the mobile number.';
   if(!f.results&&!f.schedule) return 'Choose game results, schedule changes or both.';
   if(f.phone&&f.smsConsent!==true) return 'Check the box to agree to texts, or clear the mobile number.';
+  if(f.phone&&f.ageBand!=='adult'&&f.ageBand!=='teen') return 'Choose your age to get texts, or clear the mobile number.';
   if(!f.turnstileToken) return 'Complete the check first.';
   return '';
 }
@@ -15326,7 +15336,18 @@ function fanFormRead(){
   var c=function(id){ var el=document.getElementById(id); return !!(el&&el.checked); };
   var phone=g('lf-alerts-phone');
   return { email:g('lf-alerts-email').toLowerCase(), phone:phone, results:c('lf-alerts-results'), schedule:c('lf-alerts-schedule'),
-    smsConsent:phone?c('lf-alerts-consent'):false, turnstileToken:_fanTs.token };
+    smsConsent:phone?c('lf-alerts-consent'):false,
+    ageBand:!phone?'':c('lf-alerts-age-adult')?'adult':c('lf-alerts-age-teen')?'teen':'', turnstileToken:_fanTs.token };
+}
+// The lines shown after a sign-up. Everyone who gives a number sees the same line, whatever
+// happened to it, so the page never says whether a number belongs to a player. The second line
+// depends only on the age the fan chose: the worker sends texts while texts for 13 to 17 wait.
+function fanFormDoneText(f,texts){
+  var lines=[];
+  if(f.phone) lines.push("You're signed up. If texts are available for your number, you'll get a text from CourtSense to confirm.");
+  if(f.phone&&f.ageBand==='teen'&&texts) lines.push("Texts for ages 13 to 17 haven't started yet. Sign up again later to get them.");
+  if(f.email) lines.push('Check your email to confirm.');
+  return lines.join(' ');
 }
 function fanFormSubmit(){
   if(!fanFormOn()||_fanTs.busy) return;
@@ -15336,19 +15357,17 @@ function fanFormSubmit(){
   if(p){ if(msg) msg.textContent=p; return; }
   _fanTs.busy=true; if(btn) btn.disabled=true; if(msg) msg.textContent='Sending...';
   var body={ slug:hsSignupSlug(), email:f.email, phone:f.phone, results:f.results, schedule:f.schedule, smsConsent:f.smsConsent, turnstileToken:f.turnstileToken };
+  if(f.phone) body.ageBand=f.ageBand;
   fetch(AUTH_WORKER+'/fans/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ return {status:r.status,j:j}; }); })
     .catch(function(){ return {status:0,j:null}; })
     .then(function(res){
       _fanTs.busy=false; if(btn) btn.disabled=false;
       if(res.status===200&&res.j&&res.j.ok===true){
-        var lines=[];
-        if(f.email) lines.push('Check your email to confirm.');
-        if(f.phone) lines.push("Text alerts are coming soon. We saved your mobile number for when they start.");
         var form=document.getElementById('lf-alerts-form'), done=document.getElementById('lf-alerts-done');
         if(form){ form.reset(); form.style.display='none'; }
         fanFormPhoneChanged();
-        if(done){ done.textContent=lines.join(' '); done.style.display='block'; }
+        if(done){ done.textContent=fanFormDoneText(f,res.j.texts); done.style.display='block'; }
         return;
       }
       if(msg) msg.textContent=(res.status===429)?"We're busy right now. Try again in a minute.":'Something went wrong. Try again.';
