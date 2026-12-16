@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.255';
+const APP_VERSION='1.1.256';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1452,8 +1452,18 @@ body.demo .login-error{margin-top:4px;min-height:14px;}
 .pv-btn-navy{background:#082A4F;color:#fff;border:none;}
 .pv-btn-ghost{background:#fff;color:#082A4F;border:1.5px solid #C9BFAC;}
 .pv-link{background:none;border:none;color:#082A4F;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:44px;}
-.pv-radio{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;}
-.pv-radio input{width:20px;height:20px;}
+.pv-field{display:block;margin-top:8px;font-weight:600;}
+.pv-field input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:4px;padding:0 12px;border:1.5px solid #C9BFAC;border-radius:10px;background:#fff;color:#13243A;font-family:'Barlow',sans-serif;font-size:16px;}
+.pv-agree{display:flex;align-items:flex-start;gap:10px;min-height:44px;margin-top:12px;font-size:14px;cursor:pointer;}
+.pv-agree input{width:22px;height:22px;flex:none;margin:0;}
+.pv-terms{display:inline-flex;align-items:center;min-height:44px;color:#082A4F;}
+.pv-tgl-row{border-top:1px solid #EFE8DA;margin-top:14px;padding-top:12px;}
+.pv-tgl-line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600;}
+.pv-tgl{flex:none;width:56px;height:44px;padding:0;background:none;border:none;cursor:pointer;display:flex;align-items:center;}
+.pv-tgl span{display:block;width:56px;height:32px;border-radius:999px;background:#5C6B7A;position:relative;}
+.pv-tgl span::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;}
+.pv-tgl[aria-checked="true"] span{background:#217F7F;}
+.pv-tgl[aria-checked="true"] span::after{left:28px;}
 .pv-saved{font-size:13px;color:#217F7F;margin-top:4px;}
 .pv-steps{margin:0;padding-left:20px;}
 .pv-steps li{margin:6px 0;}
@@ -7779,7 +7789,7 @@ function hsClearDeviceSignin(){
 // {token, dbRoot}; a stored session is never trusted until /hs/parent/children confirms it.
 var PARENT_SESSION_KEY='csParentSession';
 var PV_TOKEN_RE=/^[a-f0-9]{64}$/;
-var parentState=null;      // { token, keep, children, here, others, active, view, team, child, prefs, prefMsg }
+var parentState=null;      // { token, keep, children, here, others, active, view, team, child, prefs, prefMsg, txt }
 var _hsParentOffer=null;   // { token, keep } while the Player side offers the parent view
 var _parentBusy=false;
 function pvEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
@@ -7854,7 +7864,7 @@ async function parentEnter(token,keep,opts){
   var route=parentRouteFor(res.children);
   parentState={ token:token, keep:!!keep, children:res.children,
     here:res.children.filter(function(c){ return c.dbRoot===DB_ROOT; }), others:res.children.filter(function(c){ return c.dbRoot!==DB_ROOT; }),
-    active:route.active, view:route.view, team:null, child:{}, prefs:{}, prefMsg:{} };
+    active:route.active, view:route.view, team:null, child:{}, prefs:{}, prefMsg:{}, txt:{} };
   currentRole='parent';
   if(typeof hsListenRole==='function')hsListenRole(); // a parent keeps no school listener (HS lockdown L3)
   if(typeof fbPassSoon==='function')fbPassSoon(); // quiet Firebase pass for this parent's account session (HS lockdown P1)
@@ -7992,30 +8002,66 @@ async function pvLoadChild(key){
   s.child[key]=(r.j&&r.j.ok===true&&r.j.child&&typeof r.j.child==='object')?r.j.child:{ failed:true };
   if(s.view==='child') pvRender();
 }
+// One child's settings from the worker's answer: whether the player's texts are on (every
+// parent counted), whether another parent's off is what holds them off, this parent's own
+// number for that school, and whether team texts have started. null when it does not read right.
+function pvPrefsOf(j){
+  if(!j||j.ok!==true||typeof j.playerTexts!=='boolean'||!j.myTexts||typeof j.myTexts!=='object') return null;
+  var st=j.myTexts.status;
+  return { player:j.playerTexts, otherOff:j.otherOff===true, started:j.teamTexts==='approved',
+    my:{ status:['pending','confirmed','stopped'].indexOf(st)>=0?st:'off', last4:/^\d{4}$/.test(j.myTexts.last4)?j.myTexts.last4:'',
+      cellOf:(Array.isArray(j.myTexts.cellOf)?j.myTexts.cellOf:[]).filter(function(n){ return typeof n==='string'&&n; }) } };
+}
+function pvKey(c){ return c.dbRoot+'/'+c.childKey; }
 async function pvLoadPrefs(){
   var s=parentState; if(!s) return;
-  var todo=s.children.filter(function(c){ return !s.prefs[c.dbRoot+'/'+c.childKey]; });
+  var todo=s.children.filter(function(c){ var p=s.prefs[pvKey(c)]; return !p||p.failed; });
   await Promise.all(todo.map(async function(c){
     var r=await pvPost('/hs/parent/prefs',{sessionToken:s.token,dbRoot:c.dbRoot,childKey:c.childKey,action:'get'});
     if(r.status===401){ s.expired=true; return; }
-    s.prefs[c.dbRoot+'/'+c.childKey]=(r.j&&r.j.ok===true&&['all','team','none'].indexOf(r.j.textChoice)>=0)?r.j.textChoice:'?';
+    s.prefs[pvKey(c)]=pvPrefsOf(r.j)||{ failed:true };
   }));
   if(parentState!==s) return;
   if(s.expired) return pvExpired();
   if(s.view==='settings') pvRender();
 }
-async function pvSetPref(i,choice){
-  var s=parentState; if(!s) return;
-  var c=s.children[i]; if(!c||['all','team','none'].indexOf(choice)<0) return;
-  var k=c.dbRoot+'/'+c.childKey;
-  s.prefMsg[k]='Saving...'; pvRender();
-  var r=await pvPost('/hs/parent/prefs',{sessionToken:s.token,dbRoot:c.dbRoot,childKey:c.childKey,action:'set',textChoice:choice});
+// Saves one setting for one child (or, for the parent's own number, that child's school) and
+// shows what the worker says is now true.
+async function pvSavePref(c,change,msgKey,done){
+  var s=parentState; if(!s||s.saving) return;
+  s.saving=true; s.prefMsg[msgKey]='Saving...'; pvRender();
+  var r=await pvPost('/hs/parent/prefs',Object.assign({sessionToken:s.token,dbRoot:c.dbRoot,childKey:c.childKey,action:'set'},change));
+  s.saving=false;
   if(parentState!==s) return;
   if(r.status===401) return pvExpired();
-  if(r.j&&r.j.ok===true&&r.j.textChoice===choice){ s.prefs[k]=choice; s.prefMsg[k]='Saved.'; }
-  else s.prefMsg[k]='Could not save. Try again.';
+  var p=pvPrefsOf(r.j);
+  if(p){
+    s.prefs[pvKey(c)]=p;
+    s.children.forEach(function(o){ var q=s.prefs[pvKey(o)]; if(o.dbRoot===c.dbRoot&&q&&!q.failed) q.my=p.my; });
+    s.prefMsg[msgKey]='Saved.';
+    if(done) done(p);
+  }else{
+    var code=r.j&&r.j.code;
+    s.prefMsg[msgKey]=code==='bad_mobile'?"That mobile number doesn't look right.":r.status===429?'Too many changes for now. Try again later.':'Could not save. Try again.';
+  }
   if(s.view==='settings') pvRender();
 }
+// The player's schedule and result texts. Any one parent's off keeps them off.
+function pvSetPlayerTexts(i){
+  var s=parentState, c=s&&s.children[i], p=c&&s.prefs[pvKey(c)]; if(!p||p.failed) return;
+  pvSavePref(c,{ playerTexts:!p.player },pvKey(c));
+}
+// The parent's own texts. What is typed lives in s.txt by school, so a redraw never loses it.
+function pvTxt(dbRoot){ var s=parentState; return s.txt[dbRoot]||(s.txt[dbRoot]={ open:false, mobile:'', agree:false }); }
+function pvTxtOpen(i,open){ var s=parentState, c=s&&s.children[i]; if(!c) return; s.txt[c.dbRoot]={ open:!!open, mobile:'', agree:false }; delete s.prefMsg[c.dbRoot]; pvRender(); }
+function pvTxtSave(i){
+  var s=parentState, c=s&&s.children[i]; if(!c) return;
+  var t=pvTxt(c.dbRoot), digits=t.mobile.replace(/\D/g,'');
+  var problem=(digits.length!==10&&!(digits.length===11&&digits.charAt(0)==='1'))?'Enter your 10 digit mobile number.':t.agree!==true?'Check the box to agree to texts.':'';
+  if(problem){ s.prefMsg[c.dbRoot]=problem; pvRender(); return; }
+  pvSavePref(c,{ myTexts:{ on:true, mobile:t.mobile, smsConsent:true } },c.dbRoot,function(){ s.txt[c.dbRoot]=null; });
+}
+function pvTxtOff(i){ var s=parentState, c=s&&s.children[i]; if(c) pvSavePref(c,{ myTexts:{ on:false } },c.dbRoot,function(){ s.txt[c.dbRoot]=null; }); }
 function pvRender(){
   var s=parentState, el=document.getElementById('parent-view'); if(!s||!el) return;
   var a=pvActive(), inChild=!!a&&(s.view==='team'||s.view==='child'||s.view==='settings');
@@ -8168,19 +8214,56 @@ function pvSkillsHtml(c,first){
   if(!any) h+='<div class="pv-muted">'+first+'\'s skills check has not been recorded yet.</div>';
   return h+'</div>';
 }
+// The consent line beside the parent's box: the same words the worker stores the version of
+// (PARENT_SMS_CONSENT_TEXT in hs-parent-store.ts). Change both together.
+var PV_SMS_CONSENT='Text me {School} team announcements, schedule changes and results from CourtSense. Msg frequency varies. Msg and data rates may apply. Reply HELP for help, STOP to cancel.';
+// The parent's own number for one school; i is any of their children there.
+function pvMyTextsHtml(s,i,p){
+  var c=s.children[i], t=pvTxt(c.dbRoot), st=p.my.status, end=p.my.last4?' the number ending in '+pvEsc(p.my.last4):' your number';
+  var h='<div class="pv-big">Text me team updates</div>';
+  if(st!=='off'&&!t.open){
+    h+='<p id="pv-mytexts-'+i+'">'+(st==='confirmed'?'On for'+end+'.':st==='stopped'?'Stopped for'+end+'. Text START to any CourtSense text to turn them back on.'
+      :'Saved for'+end+'.'+(p.started?" If texts are available for your number, you'll get a text from CourtSense to confirm. Reply YES to start.":''))+'</p>';
+    // The parent's number is also their own player's roster cell: the parent's choice decides.
+    if(st!=='stopped'&&p.my.cellOf.length) h+='<p id="pv-mytexts-cell-'+i+'">This number is also listed as '+p.my.cellOf.map(function(n){ return pvEsc(n)+'\'s'; }).join(' and ')+' cell. Team texts, including announcements, come here.</p>';
+    h+='<button class="pv-link" id="pv-mytexts-change-'+i+'" onclick="pvTxtOpen('+i+',true)">Change number</button>';
+    if(st!=='stopped') h+=' <button class="pv-link" id="pv-mytexts-off-'+i+'" onclick="pvTxtOff('+i+')">Turn off</button>';
+  }else{
+    h+='<label class="pv-field">Your mobile<input type="tel" autocomplete="tel" inputmode="tel" maxlength="20" id="pv-mobile-'+i+'" value="'+pvEsc(t.mobile)+'" oninput="pvTxt(\''+c.dbRoot+'\').mobile=this.value"></label>';
+    h+='<label class="pv-agree"><input type="checkbox" id="pv-agree-'+i+'"'+(t.agree?' checked':'')+' onchange="pvTxt(\''+c.dbRoot+'\').agree=this.checked"><span>'+pvEsc(PV_SMS_CONSENT.split('{School}').join(c.schoolName))+'</span></label>';
+    h+='<div class="pv-muted"><a class="pv-terms" href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> · <a class="pv-terms" href="/privacy/" target="_blank" rel="noopener">Privacy</a></div>';
+    h+='<button class="pv-btn pv-btn-navy" id="pv-mytexts-save-'+i+'" onclick="pvTxtSave('+i+')"'+(s.saving?' disabled':'')+'>Turn on my texts</button>';
+    if(st!=='off') h+='<button class="pv-link" onclick="pvTxtOpen('+i+',false)">Keep my current number</button>';
+  }
+  if(s.prefMsg[c.dbRoot]) h+='<div class="pv-saved" role="status" id="pv-mytexts-msg-'+i+'">'+pvEsc(s.prefMsg[c.dbRoot])+'</div>';
+  return h;
+}
 function pvSettingsHtml(s,inChild){
   var h='<h1 class="pv-h1">Text and email settings</h1>';
-  h+='<div class="pv-card"><p>Coach announcements always come to your email.</p><p class="pv-muted">Texting turns on later this season. Your choice is saved now, so it\'s ready when it does.</p></div>';
-  var opts=[['all','All CourtSense texts'],['team','Team texts only'],['none','No texts']];
-  s.children.forEach(function(c,i){
-    var k=c.dbRoot+'/'+c.childKey, cur=s.prefs[k];
-    h+='<div class="pv-card"><div class="pv-label">'+pvEsc(pvName(c))+' · '+pvEsc(c.schoolName)+'</div>';
-    if(!cur) h+='<div class="pv-muted">Loading...</div>';
-    else opts.forEach(function(o){
-      h+='<label class="pv-radio"><input type="radio" name="pv-tc-'+i+'" value="'+o[0]+'"'+(cur===o[0]?' checked':'')+' onchange="pvSetPref('+i+',\''+o[0]+'\')"> '+o[1]+'</label>';
+  h+='<div class="pv-card">Coach announcements always come to your email.</div>';
+  // One Texts card per school: the parent's own number, then a switch for each player there.
+  var schools=[]; s.children.forEach(function(c){ if(schools.indexOf(c.dbRoot)<0) schools.push(c.dbRoot); });
+  schools.forEach(function(root){
+    var mine=s.children.map(function(c,i){ return i; }).filter(function(i){ return s.children[i].dbRoot===root; });
+    var ready=mine.filter(function(i){ var p=s.prefs[pvKey(s.children[i])]; return p&&!p.failed; });
+    h+='<div class="pv-card"><div class="pv-label">Texts'+(schools.length>1?' · '+pvEsc(s.children[mine[0]].schoolName):'')+'</div>';
+    if(ready.length){
+      if(!s.prefs[pvKey(s.children[ready[0]])].started) h+='<p class="pv-muted">Team texts start in January.</p>';
+      h+=pvMyTextsHtml(s,ready[0],s.prefs[pvKey(s.children[ready[0]])]);
+    }
+    mine.forEach(function(i){
+      var c=s.children[i], k=pvKey(c), p=s.prefs[k];
+      h+='<div class="pv-tgl-row">';
+      if(!p) h+='<div class="pv-muted">Loading...</div>';
+      else if(p.failed) h+='<div class="pv-muted">Could not load the text settings for '+pvEsc(pvName(c))+'. Open this page again to retry.</div>';
+      else{
+        h+='<div class="pv-tgl-line"><span id="pv-tgl-l-'+i+'">'+pvEsc(pvName(c))+' can get schedule and result texts</span><button type="button" class="pv-tgl" role="switch" aria-checked="'+p.player+'" aria-labelledby="pv-tgl-l-'+i+'" id="pv-tgl-'+i+'" onclick="pvSetPlayerTexts('+i+')"'+(s.saving?' disabled':'')+'><span></span></button></div>';
+        if(p.otherOff) h+='<div class="pv-card-note" id="pv-tgl-other-'+i+'">Another parent turned these off, so they stay off.</div>';
+        h+='<div class="pv-muted">Parents are always in control. You can turn this off any time.</div>';
+      }
+      if(s.prefMsg[k]) h+='<div class="pv-saved" role="status" id="pv-tgl-msg-'+i+'">'+pvEsc(s.prefMsg[k])+'</div>';
+      h+='</div>';
     });
-    if(cur==='?') h+='<div class="pv-muted">Could not load this choice. Pick one to save it.</div>';
-    if(s.prefMsg[k]) h+='<div class="pv-saved" id="pv-tc-msg-'+i+'">'+pvEsc(s.prefMsg[k])+'</div>';
     h+='</div>';
   });
   if(!inChild) h+='<button class="pv-btn pv-btn-ghost" id="pv-back-players" onclick="pvShow(\''+(s.children.length?'players':'nolink')+'\')">Back to your players</button>';
@@ -15349,6 +15432,8 @@ function fanFormDoneText(f,texts){
   if(f.email) lines.push('Check your email to confirm.');
   return lines.join(' ');
 }
+// The src tag on the link that opened this page (?fan=1&src=qr-fan-leon), set at boot.
+var _fanSrc='';
 function fanFormSubmit(){
   if(!fanFormOn()||_fanTs.busy) return;
   var msg=document.getElementById('lf-alerts-msg'), btn=document.getElementById('lf-alerts-send');
@@ -15358,6 +15443,7 @@ function fanFormSubmit(){
   _fanTs.busy=true; if(btn) btn.disabled=true; if(msg) msg.textContent='Sending...';
   var body={ slug:hsSignupSlug(), email:f.email, phone:f.phone, results:f.results, schedule:f.schedule, smsConsent:f.smsConsent, turnstileToken:f.turnstileToken };
   if(f.phone) body.ageBand=f.ageBand;
+  if(_fanSrc) body.src=_fanSrc;
   fetch(AUTH_WORKER+'/fans/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ return {status:r.status,j:j}; }); })
     .catch(function(){ return {status:0,j:null}; })
@@ -26769,6 +26855,7 @@ try{
     const _rest=_fq.toString();
     history.replaceState(null,'',location.pathname+(_rest?'?'+_rest:'')+location.hash);
     if(_fq.has('src')){
+      _fanSrc=String(_fq.get('src')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
       const _ss=document.createElement('script');
       _ss.src='/signup-source.js';
       document.head.appendChild(_ss);
