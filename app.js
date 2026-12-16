@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.256';
+const APP_VERSION='1.1.257';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1464,6 +1464,13 @@ body.demo .login-error{margin-top:4px;min-height:14px;}
 .pv-tgl span::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;}
 .pv-tgl[aria-checked="true"] span{background:#217F7F;}
 .pv-tgl[aria-checked="true"] span::after{left:28px;}
+.pv-grid{width:100%;border-collapse:collapse;}
+.pv-grid th{font-weight:600;text-align:left;padding:4px 8px 4px 0;}
+.pv-grid thead th{font-size:13px;color:#5C6B7A;}
+.pv-grid thead th+th,.pv-grid td{width:64px;text-align:center;padding:4px 0;}
+.pv-grid tbody tr{border-top:1px solid #EFE8DA;}
+.pv-grid .pv-tgl{margin:0 auto;}
+.pv-grid .pv-off,.pv-grid .pv-off .pv-tgl{opacity:0.45;cursor:default;}
 .pv-saved{font-size:13px;color:#217F7F;margin-top:4px;}
 .pv-steps{margin:0;padding-left:20px;}
 .pv-steps li{margin:6px 0;}
@@ -2182,7 +2189,16 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
         <button class="filter-btn" onclick="setHsBcAudience('parents',this)" style="flex:1;text-align:center;">Parents only</button>
       </div>
       <input type="text" class="form-input" id="hs-bc-subject" placeholder="Subject" style="margin-bottom:8px;">
-      <textarea class="form-input" id="hs-bc-body" rows="4" placeholder="Your announcement..." style="margin-bottom:8px;resize:vertical;"></textarea>
+      <textarea class="form-input" id="hs-bc-body" rows="4" oninput="hsBcTextSync()" placeholder="Your announcement..." style="margin-bottom:8px;resize:vertical;"></textarea>
+      ${HS_ACCOUNT_SIGNIN?`<div id="hs-bc-text" style="margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:14px;color:var(--charcoal);font-weight:600;"><input type="checkbox" id="hs-bc-sendtext" onchange="hsBcTextSync()" disabled style="width:20px;height:20px;flex:none;"> <span id="hs-bc-text-label">Also send as a text to parents who chose texts</span></label>
+        <div id="hs-bc-text-note" style="font-size:13px;color:var(--gray);"></div>
+        <div id="hs-bc-text-more" style="display:none;">
+          <label style="display:block;font-size:13px;color:var(--charcoal);font-weight:600;margin-top:6px;">Your last name, for the text<input type="text" class="form-input" id="hs-bc-lastname" maxlength="30" autocomplete="family-name" oninput="hsBcTextSync()" style="margin-top:4px;"></label>
+          <div style="font-size:13px;color:var(--charcoal);font-weight:600;margin-top:8px;">The text parents get</div>
+          <div id="hs-bc-text-preview" aria-live="polite" style="font-size:14px;color:var(--charcoal);border:1px solid var(--gray-lighter);border-radius:10px;padding:10px 12px;margin-top:4px;overflow-wrap:anywhere;"></div>
+        </div>
+      </div>`:''}
       <button class="btn btn-small" style="background:#082A4F;color:#fff;border:none;" onclick="sendHsBroadcast()">Send</button>
       <div id="hs-bc-status" style="font-size:13px;margin-top:8px;"></div>
       <div style="font-family:'Bebas Neue';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin:16px 0 6px;">Recent announcements</div>
@@ -8004,11 +8020,17 @@ async function pvLoadChild(key){
 }
 // One child's settings from the worker's answer: whether the player's texts are on (every
 // parent counted), whether another parent's off is what holds them off, this parent's own
-// number for that school, and whether team texts have started. null when it does not read right.
+// number for that school, what they get by email and text there (grid, null from a worker that
+// does not send it), and whether team texts have started. null when it does not read right.
+var PV_NOTIFY=[['announcements','Team announcements'],['schedule','Schedule changes'],['results','Final results']];
 function pvPrefsOf(j){
   if(!j||j.ok!==true||typeof j.playerTexts!=='boolean'||!j.myTexts||typeof j.myTexts!=='object') return null;
-  var st=j.myTexts.status;
-  return { player:j.playerTexts, otherOff:j.otherOff===true, started:j.teamTexts==='approved',
+  var st=j.myTexts.status, grid=null;
+  if(j.notify&&typeof j.notify==='object'){
+    grid={};
+    PV_NOTIFY.forEach(function(t){ var r=j.notify[t[0]]||{}; grid[t[0]]={ email:r.email===true, text:r.text===true }; });
+  }
+  return { player:j.playerTexts, grid:grid, otherOff:j.otherOff===true, started:j.teamTexts==='approved',
     my:{ status:['pending','confirmed','stopped'].indexOf(st)>=0?st:'off', last4:/^\d{4}$/.test(j.myTexts.last4)?j.myTexts.last4:'',
       cellOf:(Array.isArray(j.myTexts.cellOf)?j.myTexts.cellOf:[]).filter(function(n){ return typeof n==='string'&&n; }) } };
 }
@@ -8037,7 +8059,7 @@ async function pvSavePref(c,change,msgKey,done){
   var p=pvPrefsOf(r.j);
   if(p){
     s.prefs[pvKey(c)]=p;
-    s.children.forEach(function(o){ var q=s.prefs[pvKey(o)]; if(o.dbRoot===c.dbRoot&&q&&!q.failed) q.my=p.my; });
+    s.children.forEach(function(o){ var q=s.prefs[pvKey(o)]; if(o.dbRoot===c.dbRoot&&q&&!q.failed){ q.my=p.my; q.grid=p.grid; } });
     s.prefMsg[msgKey]='Saved.';
     if(done) done(p);
   }else{
@@ -8050,6 +8072,12 @@ async function pvSavePref(c,change,msgKey,done){
 function pvSetPlayerTexts(i){
   var s=parentState, c=s&&s.children[i], p=c&&s.prefs[pvKey(c)]; if(!p||p.failed) return;
   pvSavePref(c,{ playerTexts:!p.player },pvKey(c));
+}
+// One box of the Notifications grid: what this parent gets from that school, by email or text.
+function pvSetNotify(i,type,channel){
+  var s=parentState, c=s&&s.children[i], p=c&&s.prefs[pvKey(c)]; if(!p||p.failed||!p.grid||!p.grid[type]) return;
+  if(channel==='text'&&p.my.status!=='confirmed') return;
+  pvSavePref(c,{ notify:{ type:type, channel:channel, on:!p.grid[type][channel] } },c.dbRoot+'/grid');
 }
 // The parent's own texts. What is typed lives in s.txt by school, so a redraw never loses it.
 function pvTxt(dbRoot){ var s=parentState; return s.txt[dbRoot]||(s.txt[dbRoot]={ open:false, mobile:'', agree:false }); }
@@ -8217,6 +8245,21 @@ function pvSkillsHtml(c,first){
 // The consent line beside the parent's box: the same words the worker stores the version of
 // (PARENT_SMS_CONSENT_TEXT in hs-parent-store.ts). Change both together.
 var PV_SMS_CONSENT='Text me {School} team announcements, schedule changes and results from CourtSense. Msg frequency varies. Msg and data rates may apply. Reply HELP for help, STOP to cancel.';
+// What comes to this parent from one school: three kinds of news by email and by text. The Text
+// column waits for their number, the consent box and a YES.
+function pvNotifyHtml(s,i,p){
+  var ready=p.my.status==='confirmed', msg=s.prefMsg[s.children[i].dbRoot+'/grid'];
+  var cell=function(t,ch,label){
+    var off=ch==='text'&&!ready;
+    return '<td'+(off?' class="pv-off"':'')+'><button type="button" class="pv-tgl" role="switch" aria-checked="'+(!off&&p.grid[t][ch])+'" aria-label="'+label+' by '+ch+'" id="pv-n-'+t+'-'+ch+'-'+i+'" onclick="pvSetNotify('+i+',\''+t+'\',\''+ch+'\')"'+(off||s.saving?' disabled':'')+'><span></span></button></td>';
+  };
+  var h='<table class="pv-grid"><thead><tr><th scope="col"><span class="pv-muted">What you get</span></th><th scope="col">Email</th><th scope="col"'+(ready?'':' class="pv-off"')+'>Text</th></tr></thead><tbody>';
+  PV_NOTIFY.forEach(function(t){ h+='<tr><th scope="row">'+t[1]+'</th>'+cell(t[0],'email',t[1])+cell(t[0],'text',t[1])+'</tr>'; });
+  h+='</tbody></table>';
+  if(!ready) h+='<p class="pv-muted" id="pv-n-hint-'+i+'">'+(p.my.status==='stopped'?'Texts are stopped for your number.':p.my.status==='pending'?'Texts turn on after you reply YES to our text.':'Add your mobile to turn on texts')+'</p>';
+  if(msg) h+='<div class="pv-saved" role="status" id="pv-n-msg-'+i+'">'+pvEsc(msg)+'</div>';
+  return h;
+}
 // The parent's own number for one school; i is any of their children there.
 function pvMyTextsHtml(s,i,p){
   var c=s.children[i], t=pvTxt(c.dbRoot), st=p.my.status, end=p.my.last4?' the number ending in '+pvEsc(p.my.last4):' your number';
@@ -8240,22 +8283,25 @@ function pvMyTextsHtml(s,i,p){
 }
 function pvSettingsHtml(s,inChild){
   var h='<h1 class="pv-h1">Text and email settings</h1>';
-  h+='<div class="pv-card">Coach announcements always come to your email.</div>';
-  // One Texts card per school: the parent's own number, then a switch for each player there.
+  // One Notifications card per school: what the parent gets by email and text, their own number,
+  // then a switch for each player there.
   var schools=[]; s.children.forEach(function(c){ if(schools.indexOf(c.dbRoot)<0) schools.push(c.dbRoot); });
   schools.forEach(function(root){
     var mine=s.children.map(function(c,i){ return i; }).filter(function(i){ return s.children[i].dbRoot===root; });
     var ready=mine.filter(function(i){ var p=s.prefs[pvKey(s.children[i])]; return p&&!p.failed; });
-    h+='<div class="pv-card"><div class="pv-label">Texts'+(schools.length>1?' · '+pvEsc(s.children[mine[0]].schoolName):'')+'</div>';
+    h+='<div class="pv-card"><div class="pv-label">Notifications'+(schools.length>1?' · '+pvEsc(s.children[mine[0]].schoolName):'')+'</div>';
     if(ready.length){
-      if(!s.prefs[pvKey(s.children[ready[0]])].started) h+='<p class="pv-muted">Team texts start in January.</p>';
-      h+=pvMyTextsHtml(s,ready[0],s.prefs[pvKey(s.children[ready[0]])]);
+      var first=ready[0], mp=s.prefs[pvKey(s.children[first])];
+      if(mp.grid) h+=pvNotifyHtml(s,first,mp);
+      h+='<div'+(mp.grid?' class="pv-tgl-row"':'')+'>';
+      if(!mp.started) h+='<p class="pv-muted">Team texts start in January.</p>';
+      h+=pvMyTextsHtml(s,first,mp)+'</div>';
     }
     mine.forEach(function(i){
       var c=s.children[i], k=pvKey(c), p=s.prefs[k];
       h+='<div class="pv-tgl-row">';
       if(!p) h+='<div class="pv-muted">Loading...</div>';
-      else if(p.failed) h+='<div class="pv-muted">Could not load the text settings for '+pvEsc(pvName(c))+'. Open this page again to retry.</div>';
+      else if(p.failed) h+='<div class="pv-muted">Could not load the settings for '+pvEsc(pvName(c))+'. Open this page again to retry.</div>';
       else{
         h+='<div class="pv-tgl-line"><span id="pv-tgl-l-'+i+'">'+pvEsc(pvName(c))+' can get schedule and result texts</span><button type="button" class="pv-tgl" role="switch" aria-checked="'+p.player+'" aria-labelledby="pv-tgl-l-'+i+'" id="pv-tgl-'+i+'" onclick="pvSetPlayerTexts('+i+')"'+(s.saving?' disabled':'')+'><span></span></button></div>';
         if(p.otherOff) h+='<div class="pv-card-note" id="pv-tgl-other-'+i+'">Another parent turned these off, so they stay off.</div>';
@@ -14208,8 +14254,55 @@ function setHsBcAudience(a,btn){
   hsBcAudience=a;
   document.querySelectorAll('#hs-bc-audience .filter-btn').forEach(b=>b.classList.remove('active'));
   if(btn)btn.classList.add('active');
+  hsBcCountsLoad();
 }
-function renderHsCommunicate(){ renderHsBroadcastList(); if(typeof hsParentSkillsSync==='function')hsParentSkillsSync(); if(HS_ACCOUNT_SIGNIN)hsNoticeLoad(); if(typeof hsPrivacyLoad==='function')hsPrivacyLoad(); }
+// ── Also send as a text ── The coach's choice for each announcement, never ticked by default.
+// The worker counts who would get it (parents who chose texts, parents by email) and writes the
+// exact text; nothing is sent by asking. Live high schools only.
+let hsBcInfo=null; // { texts, emails, started } for the audience picked, null until it is known
+let hsBcTextTimer=null, hsBcAsk=0, hsBcCountAsk=0;
+function hsBcSession(){ let s=null; try{s=JSON.parse(sessionStorage.getItem('csCoachSession'));}catch(e){} return (s&&s.token&&s.dbRoot===DB_ROOT)?s:null; }
+function hsBcEl(id){ return document.getElementById('hs-bc-'+id); }
+async function hsBcPreview(more){
+  const s=hsBcSession(); if(!s) return null;
+  try{
+    const r=await fetch(AUTH_WORKER+'/hs/broadcast',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.assign({dbRoot:DB_ROOT,token:s.token,audience:hsBcAudience,preview:true},more))});
+    const j=await r.json(); return (j&&j.ok===true&&j.preview===true)?j:null;
+  }catch(e){ return null; }
+}
+async function hsBcCountsLoad(){
+  if(!HS_ACCOUNT_SIGNIN||!hsBcEl('text')) return;
+  const ask=++hsBcCountAsk;
+  hsBcInfo=null; hsBcTextSync();
+  if(hsBcAudience==='players') return;
+  const j=await hsBcPreview({});
+  if(ask!==hsBcCountAsk) return;
+  if(j&&j.texts&&j.emails) hsBcInfo={ texts:Number(j.texts.parents)||0, emails:Number(j.emails.parents)||0, started:j.teamTexts==='approved' };
+  hsBcTextSync();
+}
+function hsBcLastName(){ const el=hsBcEl('lastname'); return (el?el.value:'').trim(); }
+// Draws the box from what is known. It can be ticked only once texts have started and at least
+// one parent would get it.
+function hsBcTextSync(){
+  const wrap=hsBcEl('text'), box=hsBcEl('sendtext'); if(!wrap||!box) return;
+  wrap.style.display=hsBcAudience==='players'?'none':'';
+  const i=hsBcInfo, can=!!i&&i.started&&i.texts>0&&hsBcAudience!=='players', n=(x)=>x+(x===1?' parent':' parents');
+  box.disabled=!can; if(!can) box.checked=false;
+  hsBcEl('text-label').textContent='Also send as a text to parents who chose texts'+(i?' ('+n(i.texts)+')':'');
+  hsBcEl('text-note').textContent=i?((i.started?'':'Team texts start in January. ')+'This goes to '+n(i.emails)+' by email.'):'';
+  hsBcEl('text-more').style.display=box.checked?'':'none';
+  if(hsBcTextTimer){ clearTimeout(hsBcTextTimer); hsBcTextTimer=null; }
+  const ask=++hsBcAsk; if(!box.checked) return;
+  const name=hsBcEl('lastname'), out=hsBcEl('text-preview'), body=(hsBcEl('body').value||'').trim();
+  if(!name.value&&document.activeElement!==name){ try{ name.value=localStorage.getItem('csCoachLastName_'+DB_ROOT)||''; }catch(e){} }
+  if(!hsBcLastName()||!body){ out.textContent=!body?'Write your announcement to see the text.':'Add your last name to see the text.'; return; }
+  hsBcTextTimer=setTimeout(async function(){
+    const j=await hsBcPreview({counts:false,body:body,coachLastName:hsBcLastName()});
+    if(ask===hsBcAsk) out.textContent=j&&j.text?j.text:'Could not load the preview.';
+  },500);
+}
+function renderHsCommunicate(){ renderHsBroadcastList(); hsBcCountsLoad(); if(typeof hsParentSkillsSync==='function')hsParentSkillsSync(); if(HS_ACCOUNT_SIGNIN)hsNoticeLoad(); if(typeof hsPrivacyLoad==='function')hsPrivacyLoad(); }
 function renderHsBroadcastList(){
   const el=document.getElementById('hs-bc-list'); if(!el)return;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14232,6 +14325,9 @@ function sendHsBroadcast(){
   let session=null; try{session=JSON.parse(sessionStorage.getItem('csCoachSession'));}catch(e){}
   if(!session||!session.token||session.dbRoot!==DB_ROOT){setStatus('Coach session expired. Log in again.',false);return;}
   const coachName=SC.coachLabel||'Coach';
+  const textBox=hsBcEl('sendtext'), sendText=!!(textBox&&textBox.checked&&!textBox.disabled&&hsBcAudience!=='players'), lastName=hsBcLastName();
+  if(sendText&&!lastName){setStatus('Add your last name for the text.',false);return;}
+  if(sendText){ try{ localStorage.setItem('csCoachLastName_'+DB_ROOT,lastName); }catch(e){} }
   // Post to the app first so players always see it, but only ONCE. If a previous
   // attempt already posted this exact text and only the email failed, reuse that
   // post and just retry the email. Changing subject, body, or audience makes it new.
@@ -14244,13 +14340,23 @@ function sendHsBroadcast(){
   setStatus('Sending...',true);
   fetch(AUTH_WORKER+'/hs/broadcast',{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({dbRoot:DB_ROOT,token:session.token,audience:hsBcAudience,subject:subject,body:body,coachName:coachName})
+    body:JSON.stringify(Object.assign({dbRoot:DB_ROOT,token:session.token,audience:hsBcAudience,subject:subject,body:body,coachName:coachName},sendText?{sendText:true,coachLastName:lastName,broadcastId:hsBcPending.id}:{}))
   }).then(r=>r.json().then(j=>({status:r.status,j:j}))).then(o=>{
     if(o.j&&o.j.ok){
       const n=o.j.recipients||0;
-      setStatus('Sent to '+n+' '+(n===1?'person':'people')+'.',true);
+      const t=o.j.texts, num=(x)=>Number(x)||0;
+      let msg='Sent to '+n+' '+(n===1?'person':'people')+(t?' by email':'')+'.';
+      if(t&&t.error) msg+=' The texts could not be sent.';
+      else if(t){
+        const skipped=Object.keys(t.skipped||{}).reduce((a,k)=>a+num(t.skipped[k]),0);
+        msg+=' Texted '+num(t.sent)+' '+(num(t.sent)===1?'parent':'parents')+'.';
+        if(num(t.held)) msg+=' '+num(t.held)+' more '+(num(t.held)===1?'text goes':'texts go')+' out soon, between 9 AM and 9 PM.';
+        if(skipped) msg+=' '+skipped+' not texted (texts off, stopped or not confirmed).';
+      }
+      setStatus(msg,!(t&&t.error));
       hsBcPending=null;
       if(subEl)subEl.value=''; if(bodyEl)bodyEl.value='';
+      if(textBox){ textBox.checked=false; hsBcTextSync(); }
     }else{
       setStatus('Posted in the app, but the email could not be sent. Try again to send the email.',false);
     }
