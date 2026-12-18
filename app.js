@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.260';
+const APP_VERSION='1.1.261';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1100,12 +1100,12 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .card-title .bar{width:5px;height:22px;border-radius:2px;background:var(--red);display:inline-block;}
 .card-title.blue{color:var(--blue);}.card-title.blue .bar{background:var(--blue);}
 .card-title.gold{color:var(--gold);}.card-title.gold .bar{background:var(--gold);}
-.dual-card{background:var(--white);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);border-left:4px solid var(--gold);position:relative;}
+.dual-card{background:var(--white);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);border:2px solid #1a1a1a;border-left:6px solid var(--gold);position:relative;}
 .dual-card.win{border-left-color:var(--green);}.dual-card.loss{border-left-color:var(--loss-red);}
 .dual-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
 .dual-result-badge{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:1px;line-height:1;}
 .dual-result-badge.win{color:var(--green);}.dual-result-badge.loss{color:var(--loss-red);}
-.dual-court-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(0,0,0,0.04);font-size:13px;}
+.dual-court-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,0.12);font-size:16px;}
 .dual-court-row:last-child{border-bottom:none;}
 .dual-review-block{background:var(--off-white);border-radius:10px;padding:14px;margin-bottom:14px;}
 .card-title.purple{color:var(--purple);}.card-title.purple .bar{background:var(--purple);}
@@ -1114,17 +1114,17 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .stat-box{text-align:center;padding:14px 8px;border-radius:8px;background:var(--off-white);border:1px solid var(--gray-lighter);}
 .stat-number{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red);line-height:1;}
 .stat-number.green{color:var(--green);}.stat-number.blue{color:var(--blue);}.stat-number.purple{color:var(--purple);}
-.stat-label{font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.8px;margin-top:4px;}
-.court-badge{display:inline-block;font-family:'Bebas Neue',sans-serif;font-size:11px;padding:2px 8px;border-radius:4px;letter-spacing:1px;}
+.stat-label{font-size:13px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.8px;margin-top:4px;}
+.court-badge{display:inline-block;font-family:'Bebas Neue',sans-serif;font-size:14px;padding:3px 9px;border-radius:4px;letter-spacing:1px;}
 .court-1{background:#fde2e8;color:var(--red-dark);}.court-2{background:#e0e7ff;color:#3730a3;}.court-3{background:#fef3c7;color:#92400e;}.court-4{background:#d1fae5;color:#065f46;}.court-5{background:#f3e8ff;color:#6b21a8;}.court-6{background:#fce7f3;color:#9d174d;}.court-7{background:#ecfdf5;color:#065f46;}.court-8{background:#fffbeb;color:#92400e;}
 /* LIVE SCORING */
-.live-court-card{background:var(--white);border-radius:var(--radius);padding:14px;margin-bottom:10px;box-shadow:var(--shadow);border-left:4px solid var(--blue);}
+.live-court-card{background:var(--white);border-radius:var(--radius);padding:14px;margin-bottom:14px;box-shadow:var(--shadow);border:2px solid #1a1a1a;border-left:6px solid var(--blue);}
 .live-court-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
-.live-pair-name{font-weight:700;font-size:14px;color:var(--black);}
-.live-opp-name{font-size:12px;color:var(--gray);margin-top:2px;}
+.live-pair-name{font-weight:800;font-size:18px;color:var(--black);}
+.live-opp-name{font-size:15px;color:var(--gray);margin-top:2px;}
 .live-score-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:8px;}
 .live-score-col{text-align:center;}
-.live-score-label{font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:1px;color:var(--gray);margin-bottom:3px;}
+.live-score-label{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:#1a1a1a;margin-bottom:3px;}
 .live-score-input{width:100%;padding:12px 4px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:28px;text-align:center;color:var(--black);background:var(--white);}
 .live-score-input:focus{outline:none;border-color:var(--blue);}
 .ls-counter{display:flex;flex-direction:column;align-items:center;gap:4px;}
@@ -1138,8 +1138,8 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .ls-btn-plus:active{background:#1d4ed8;}
 .ls-btn-minus{background:var(--gray-lighter);color:var(--charcoal);}
 .ls-btn-minus:active{background:#d1d5db;}
-.live-set-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;font-family:'Bebas Neue',sans-serif;font-size:13px;margin:2px;}
-.live-set-chip.win{background:var(--green-bg);color:var(--green);}.live-set-chip.loss{background:#fee2e2;color:var(--loss-red);}
+.live-set-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:14px;font-family:'Bebas Neue',sans-serif;font-size:16px;margin:3px;}
+.live-set-chip.win{background:var(--green-bg);color:#166534;}.live-set-chip.loss{background:#fee2e2;color:var(--loss-red);}
 /* COACH NOTES */
 .cnote-tabs{display:flex;gap:4px;margin-bottom:12px;}
 .cnote-tab{flex:1;padding:8px 4px;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:1px;border:2px solid var(--gray-lighter);border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;transition:all 0.15s;}
@@ -1174,7 +1174,7 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .pgd-notes-area{width:100%;padding:12px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:14px;resize:vertical;min-height:80px;box-sizing:border-box;}
 .pgd-notes-area:focus{outline:none;border-color:var(--blue);}
 /* PLAYER OPTIONAL STATS */
-.pgd-stats-toggle{width:100%;background:none;border:2px dashed var(--gray-lighter);border-radius:8px;padding:10px;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;color:var(--gray);cursor:pointer;margin-top:10px;transition:all 0.2s;}
+.pgd-stats-toggle{width:100%;background:none;border:2px dashed var(--gray-lighter);border-radius:8px;padding:10px;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;color:#1a1a1a;cursor:pointer;margin-top:10px;transition:all 0.2s;border-style:solid;border-color:#4b5563;min-height:46px;}
 .pgd-stats-toggle:hover,.pgd-stats-toggle.open{border-color:var(--blue);color:var(--blue);background:#dbeafe;}
 .pgd-stats-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px;}
 .pgd-stat-col{text-align:center;}
@@ -1254,6 +1254,8 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .btn-danger{background:var(--red-bg);color:var(--loss-red);font-size:13px;padding:8px 14px;}.btn-danger:hover{background:#fcd5d5;}
 .btn-success{background:var(--green);color:var(--white);}.btn-success:hover{background:#15803d;}
 .btn-small{padding:6px 12px;font-size:12px;width:auto;}
+/* Live Scoring and Dual History (sun-readable pass 2): small buttons are full size to read and tap outdoors. */
+#tab-duals .btn-small,#tab-dualhistory .btn-small{font-size:16px;padding:10px 14px;min-height:44px;}
 .match-card{background:var(--white);border-radius:var(--radius);padding:14px;margin-bottom:10px;box-shadow:var(--shadow);border:1px solid rgba(0,0,0,0.05);position:relative;}
 .match-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
 .match-body{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;}
@@ -1977,13 +1979,13 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
 <div id="cs-season-start"></div>
 <div class="card" style="border:2px solid var(--blue);">
       <div class="card-title blue"><span class="bar"></span> 🏐 Live Score Entry
-        <span style="font-size:11px;font-weight:400;color:var(--gray);letter-spacing:0;font-family:'Barlow',sans-serif;margin-left:6px;">Auto-loads today's assignment</span>
+        <span style="font-size:14px;font-weight:400;color:var(--gray);letter-spacing:0;font-family:'Barlow',sans-serif;margin-left:6px;">Auto-loads today's assignment</span>
       </div>
       <div id="next-match-banner" style="display:none;"></div>
       <div id="live-assignment-list" style="margin-bottom:12px;"></div>
-      <div id="live-courts-container"><div style="text-align:center;color:var(--gray);font-size:13px;padding:16px;">Select an assignment above to load courts.</div></div>
+      <div id="live-courts-container"><div style="text-align:center;color:var(--gray);font-size:15px;padding:16px;">Select an assignment above to load courts.</div></div>
     <div id="hs-guest-card" style="display:none;"></div>
-    <div id="shared-lineup-panel" style="display:none;background:#f0f7ff;border:1px solid #bcd6f5;border-radius:10px;padding:14px;margin-top:12px;"></div>
+    <div id="shared-lineup-panel" style="display:none;background:#fff;border:3px solid #1a1a1a;border-radius:12px;padding:16px;margin-top:18px;"></div>
     <div id="dual-sheet-card" style="display:none;" class="card"><div class="card-title blue"><span class="bar"></span> 📋 Dual Sheet</div><div id="dual-sheet-container"></div></div>
     </div>
 <div class="card" style="border:2px solid var(--charcoal);">
@@ -2029,11 +2031,11 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
 <!-- ====== DUAL HISTORY ====== -->
   <div class="tab-content" id="tab-dualhistory">
 <div class="card"><div class="card-title blue"><span class="bar"></span> 📅 Past Court Lineups</div>
-      <p style="font-size:12px;color:var(--gray);margin-bottom:10px;">Court assignments from past duals and scrimmages, derived from match records.</p>
+      <p style="font-size:15px;color:var(--gray);margin-bottom:10px;">Court assignments from past duals and scrimmages, derived from match records.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-        <input type="date" id="lineup-search-date" class="form-input" style="flex:1;min-width:120px;font-size:12px;" placeholder="Date" oninput="filterPastLineups()">
-        <input type="text" id="lineup-search-opp" class="form-input" style="flex:1;min-width:120px;font-size:12px;" placeholder="Opponent" oninput="filterPastLineups()">
-        <input type="text" id="lineup-search-player" class="form-input" style="flex:1;min-width:120px;font-size:12px;" placeholder="Player name" oninput="filterPastLineups()">
+        <input type="date" id="lineup-search-date" class="form-input" style="flex:1;min-width:120px;font-size:15px;" placeholder="Date" oninput="filterPastLineups()">
+        <input type="text" id="lineup-search-opp" class="form-input" style="flex:1;min-width:120px;font-size:15px;" placeholder="Opponent" oninput="filterPastLineups()">
+        <input type="text" id="lineup-search-player" class="form-input" style="flex:1;min-width:120px;font-size:15px;" placeholder="Player name" oninput="filterPastLineups()">
       </div>
       <div id="past-lineups-list"></div>
     </div>
@@ -3030,7 +3032,7 @@ function lineupNames(courts){
   return m;
 }
 function lineupBtn(fn,label,bg){
-  return `<button class="btn btn-small" style="min-height:44px;padding:10px 14px;background:${bg};color:#fff;border:none;max-width:100%;white-space:normal;" onclick="${fn}"${_lineup.busy?' disabled':''}>${label}</button>`;
+  return `<button class="btn btn-small" style="min-height:48px;padding:10px 16px;font-size:17px;background:${bg==='var(--green)'?'#166534':bg};color:#fff;border:none;max-width:100%;white-space:normal;" onclick="${fn}"${_lineup.busy?' disabled':''}>${label}</button>`;
 }
 // True when the dual has a start time, so it also unlocks at the start: the worker says so
 // (hasStartTime), or with an older worker, this team's schedule entry for the dual has a time.
@@ -3047,34 +3049,34 @@ function lineupRender(){
   if(!HS_ACCOUNT_SIGNIN||!_lineup.aid){ el.style.display='none'; el.innerHTML=''; renderDualSheet(); return; }
   el.style.display='block';
   const O=lineupEsc(_lineup.opp), st=_lineup.state, mine=st&&st.mine;
-  let h=`<div style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;color:var(--blue);margin-bottom:10px;word-break:break-word;">SHARED LINEUP vs ${O}</div>`;
+  let h=`<div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;line-height:1.1;color:#1a1a1a;margin-bottom:10px;word-break:break-word;">📋 Shared lineup vs ${O}</div>`;
   // Exchanges carry the dual's time in the home school's zone ("4:00 PM CT").
-  if(st&&st.time)h+=`<div id="lineup-start-line" style="font-size:12px;color:var(--gray);margin:-6px 0 8px;">Starts ${lineupEsc(st.time)}</div>`;
+  if(st&&st.time)h+=`<div id="lineup-start-line" style="font-size:15px;color:var(--gray);margin:-6px 0 8px;">Starts ${lineupEsc(st.time)}</div>`;
   if(!st){
-    h+=`<div style="font-size:13px;color:var(--gray);">${_lineup.err?"Couldn't load lineups right now.":'Checking lineups...'}</div>`;
+    h+=`<div style="font-size:15px;color:var(--gray);">${_lineup.err?"Couldn't load lineups right now.":'Checking lineups...'}</div>`;
   }else if(st.revealed){
-    h+=`<div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:8px;">Revealed. Lineups are locked.</div>`+lineupTable(st);
+    h+=`<div style="font-size:15px;color:#166534;font-weight:700;margin-bottom:8px;">Revealed. Lineups are locked.</div>`+lineupTable(st);
     if(st.movement)h+=lineupReviewHtml(st.movement);
     if(st.disputes)h+=lineupDisputeHtml(st.disputes);
   }else{
     if(mine&&mine.released){
-      h+=`<div style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:8px;">Posted. Waiting for ${O}.</div>`;
+      h+=`<div style="font-size:15px;color:#166534;font-weight:700;margin-bottom:8px;">Posted. Waiting for ${O}.</div>`;
       h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;">${lineupBtn('lineupPost(true)','Update Posted Lineup','var(--blue)')}</div>`;
     }else{
-      if(mine)h+=`<div style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px;">Draft saved.</div>`;
+      if(mine)h+=`<div style="font-size:15px;color:#92400e;font-weight:700;margin-bottom:8px;">Draft saved.</div>`;
       h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;">${lineupBtn('lineupPost(false)','Save Draft','var(--charcoal)')}${lineupBtn('lineupPost(true)','Post Lineup to '+O,'var(--green)')}</div>`;
     }
-    h+=`<div id="lineup-public-note" style="font-size:12px;color:var(--gray);margin-top:6px;">${LINEUP_PUBLIC_NOTE}</div>`;
-    h+=`<div style="font-size:13px;color:var(--charcoal);margin-top:10px;word-break:break-word;">${O}: ${st.opponentStatus==='posted'?'posted':'not posted'}</div>`;
-    h+=`<div style="font-size:12px;color:var(--gray);margin-top:4px;">${(st.kind==='guest'||lineupHasStart(st))?'Hidden until both lineups are posted or the dual starts.':'Hidden until both lineups are posted.'}</div>`;
+    h+=`<div id="lineup-public-note" style="font-size:15px;color:var(--gray);margin-top:6px;">${LINEUP_PUBLIC_NOTE}</div>`;
+    h+=`<div style="font-size:15px;color:var(--charcoal);margin-top:10px;word-break:break-word;">${O}: ${st.opponentStatus==='posted'?'posted':'not posted'}</div>`;
+    h+=`<div style="font-size:15px;color:var(--gray);margin-top:4px;">${(st.kind==='guest'||lineupHasStart(st))?'Hidden until both lineups are posted or the dual starts.':'Hidden until both lineups are posted.'}</div>`;
     if(st.kind==='guest')h+=lineupInviteHtml(st);
   }
   if(st){
     const ot=lineupOnTimeText(st);
-    if(ot)h+=`<div style="font-size:12px;color:${st.late?'var(--red)':'var(--gray)'};margin-top:8px;">${lineupEsc(ot)}</div>`;
+    if(ot)h+=`<div style="font-size:15px;color:${st.late?'var(--red)':'var(--gray)'};margin-top:8px;">${lineupEsc(ot)}</div>`;
     h+=lineupFormsHtml(st);
   }
-  if(_lineup.msg)h+=`<div style="font-size:13px;color:var(--red);margin-top:8px;">${lineupEsc(_lineup.msg)}</div>`;
+  if(_lineup.msg)h+=`<div style="font-size:15px;color:var(--red);margin-top:8px;">${lineupEsc(_lineup.msg)}</div>`;
   el.innerHTML=h;
   renderDualSheet();
   if(st)lineupFormsSync(st);
@@ -3083,21 +3085,21 @@ function lineupRender(){
 // their last scoring line (Pairs 1 to 5; Pair 6 is an alternate). Never a ruling. The coach may
 // add one reason (no health or medical detail) for the public lineup record until the lock. Everything shown is escaped.
 function lineupReviewHtml(m){
-  const chip='<span style="display:inline-block;background:#F2B22E;color:#13243A;font-weight:700;font-size:12px;border-radius:999px;padding:1px 8px;margin-right:6px;">For review</span>';
+  const chip='<span style="display:inline-block;background:#F2B22E;color:#13243A;font-weight:700;font-size:15px;border-radius:999px;padding:1px 8px;margin-right:6px;">For review</span>';
   let h=`<div id="lineup-review" style="margin-top:12px;padding:10px;background:#FFF8E6;border:1px solid #F2D58A;border-radius:8px;">`;
-  (m.flags||[]).forEach(f=>{ h+=`<div style="font-size:13px;margin:4px 0;word-break:break-word;">${chip}${lineupEsc('Pair '+f.toCourt+': '+(f.name||'A player')+', last scoring line: Pair '+f.fromCourt)}</div>`; });
-  h+=`<div style="font-size:12px;color:var(--gray);margin:6px 0;">${lineupEsc(m.note||'')}</div>`;
+  (m.flags||[]).forEach(f=>{ h+=`<div style="font-size:15px;margin:4px 0;word-break:break-word;">${chip}${lineupEsc('Pair '+f.toCourt+': '+(f.name||'A player')+', last scoring line: Pair '+f.fromCourt)}</div>`; });
+  h+=`<div style="font-size:15px;color:var(--gray);margin:6px 0;">${lineupEsc(m.note||'')}</div>`;
   if(m.locked){
-    if(m.reason)h+=`<div style="font-size:13px;margin-top:6px;word-break:break-word;"><b>Your reason:</b> ${lineupEsc(m.reason)}</div>`;
-    h+=`<div style="font-size:12px;color:var(--gray);margin-top:6px;">The time to add a reason has passed.</div>`;
+    if(m.reason)h+=`<div style="font-size:15px;margin-top:6px;word-break:break-word;"><b>Your reason:</b> ${lineupEsc(m.reason)}</div>`;
+    h+=`<div style="font-size:15px;color:var(--gray);margin-top:6px;">The time to add a reason has passed.</div>`;
     return h+'</div>';
   }
   const draft=_lineup.reasonDraft==null?(m.reason||''):_lineup.reasonDraft;
-  h+=`<label for="lineup-reason-text" style="display:block;font-size:13px;font-weight:600;margin-top:8px;">Your reason for the public lineup record (optional)</label>`;
-  h+=`<div id="lineup-reason-health" style="font-size:12px;color:var(--charcoal);margin:2px 0 6px;">Please do not include health or medical details.</div>`;
+  h+=`<label for="lineup-reason-text" style="display:block;font-size:15px;font-weight:600;margin-top:8px;">Your reason for the public lineup record (optional)</label>`;
+  h+=`<div id="lineup-reason-health" style="font-size:15px;color:var(--charcoal);margin:2px 0 6px;">Please do not include health or medical details.</div>`;
   h+=`<textarea id="lineup-reason-text" class="form-input" maxlength="280" oninput="_lineup.reasonDraft=this.value" style="width:100%;min-height:72px;font-size:16px;padding:8px;">${lineupEsc(draft)}</textarea>`;
   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">${lineupBtn('lineupReasonSave()','Save Reason','var(--blue)')}</div>`;
-  h+=`<div style="font-size:12px;color:var(--gray);margin-top:6px;">${lineupEsc('You can add or change the reason until '+m.lockLabel+'.')}</div>`;
+  h+=`<div style="font-size:15px;color:var(--gray);margin-top:6px;">${lineupEsc('You can add or change the reason until '+m.lockLabel+'.')}</div>`;
   return h+'</div>';
 }
 async function lineupReasonSave(){
@@ -3131,25 +3133,25 @@ function lineupDisputeHtml(d){
   const items=(d&&d.items)||[];
   if(!items.length&&!(d&&d.canFile))return '';
   let h='<div id="lineup-dispute" style="margin-top:12px;padding:10px;background:var(--off-white);border:1px solid var(--gray-lighter);border-radius:8px;">';
-  h+='<div style="font-size:13px;font-weight:700;margin-bottom:4px;">Lineup disputes</div>';
+  h+='<div style="font-size:15px;font-weight:700;margin-bottom:4px;">Lineup disputes</div>';
   items.forEach(x=>{
-    h+='<div style="font-size:13px;margin:6px 0;word-break:break-word;">'+lineupEsc(lineupDisputeLine(x));
+    h+='<div style="font-size:15px;margin:6px 0;word-break:break-word;">'+lineupEsc(lineupDisputeLine(x));
     if(x.pairs&&x.pairs.length)h+='<br>'+lineupEsc((x.pairs.length===1?'Pair ':'Pairs ')+x.pairs.join(', '));
     h+='<br>'+lineupEsc('"'+(x.note||'')+'"')+'</div>';
   });
-  h+='<div style="font-size:12px;color:var(--gray);margin:6px 0;">'+lineupEsc(d.note||'')+'</div>';
+  h+='<div style="font-size:15px;color:var(--gray);margin:6px 0;">'+lineupEsc(d.note||'')+'</div>';
   if(!d.canFile)return h+'</div>';
   const sel=_lineup.disputePairs||[], max=d.pairMax||6;
-  h+='<div style="font-size:13px;font-weight:600;margin-top:8px;word-break:break-word;">'+lineupEsc('File a dispute about '+_lineup.opp+"'s lineup")+'</div>';
-  h+='<div style="font-size:12px;color:var(--gray);margin-top:4px;">Pairs (optional)</div><div>';
+  h+='<div style="font-size:15px;font-weight:600;margin-top:8px;word-break:break-word;">'+lineupEsc('File a dispute about '+_lineup.opp+"'s lineup")+'</div>';
+  h+='<div style="font-size:15px;color:var(--gray);margin-top:4px;">Pairs (optional)</div><div>';
   for(let n=1;n<=max;n++)h+='<label style="display:inline-flex;align-items:center;gap:4px;margin:4px 12px 0 0;font-size:14px;min-height:32px;"><input type="checkbox"'+(sel.indexOf(n)!==-1?' checked':'')+' onchange="lineupDisputePair('+n+',this.checked)">'+n+'</label>';
   h+='</div>';
   const draft=_lineup.disputeDraft==null?'':_lineup.disputeDraft;
-  h+='<label for="lineup-dispute-note" style="display:block;font-size:13px;font-weight:600;margin-top:8px;">Your note (up to 500 characters)</label>';
+  h+='<label for="lineup-dispute-note" style="display:block;font-size:15px;font-weight:600;margin-top:8px;">Your note (up to 500 characters)</label>';
   h+='<textarea id="lineup-dispute-note" class="form-input" maxlength="500" oninput="_lineup.disputeDraft=this.value" style="width:100%;min-height:72px;font-size:16px;padding:8px;">'+lineupEsc(draft)+'</textarea>';
-  h+='<div id="lineup-dispute-health" style="font-size:12px;color:var(--charcoal);margin:2px 0 6px;">Please do not include health or medical details.</div>';
+  h+='<div id="lineup-dispute-health" style="font-size:15px;color:var(--charcoal);margin:2px 0 6px;">Please do not include health or medical details.</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">'+lineupBtn('lineupDisputeSave()','File Dispute','var(--charcoal)')+'</div>';
-  h+='<div style="font-size:12px;color:var(--gray);margin-top:6px;">'+lineupEsc('One dispute per team, until '+d.lockLabel+'. Filing emails their coach and CourtSense.')+'</div>';
+  h+='<div style="font-size:15px;color:var(--gray);margin-top:6px;">'+lineupEsc('One dispute per team, until '+d.lockLabel+'. Filing emails their coach and CourtSense.')+'</div>';
   return h+'</div>';
 }
 function lineupDisputePair(n,on){ const s=(_lineup.disputePairs||[]).filter(x=>x!==n); if(on)s.push(n); _lineup.disputePairs=s.sort((a,b)=>a-b); }
@@ -3185,21 +3187,21 @@ function lineupInviteHtml(st){
   const inv=st.invite;
   let h=`<div style="margin-top:12px;padding:10px;background:var(--off-white);border-radius:8px;">`;
   if(st.opponentClaimed){
-    h+=`<div style="font-size:13px;color:var(--charcoal);">Their coach is on the CourtSense lineup exchange. We email them when you post.</div>`;
+    h+=`<div style="font-size:15px;color:var(--charcoal);">Their coach is on the CourtSense lineup exchange. We email them when you post.</div>`;
     return h+`</div>`;
   }
   // The worker sends the link only after this side has posted, and only for a game with a start time.
   if(!st.mine||!st.mine.released){
-    h+=`<div style="font-size:13px;color:var(--charcoal);">Opponent isn't on CourtSense yet. Post your lineup first, then send the link.</div>`;
+    h+=`<div style="font-size:15px;color:var(--charcoal);">Opponent isn't on CourtSense yet. Post your lineup first, then send the link.</div>`;
   }else if(st.hasStartTime===false){
-    h+=`<div style="font-size:13px;color:var(--charcoal);">Add a start time to this game first.</div>`;
+    h+=`<div style="font-size:15px;color:var(--charcoal);">Add a start time to this game first.</div>`;
     h+=`<button class="btn btn-small" style="min-height:44px;margin-top:8px;background:none;border:1px solid var(--gray-lighter);color:var(--charcoal);" onclick="lineupGoSetTime()">Set the start time</button>`;
   }else if(inv&&!_lineup.inviteOpen){
-    h+=`<div style="font-size:13px;color:var(--charcoal);word-break:break-word;">Private link sent to ${lineupEsc(inv.email||'their coach')}. Both lineups unlock together.</div>`;
+    h+=`<div style="font-size:15px;color:var(--charcoal);word-break:break-word;">Private link sent to ${lineupEsc(inv.email||'their coach')}. Both lineups unlock together.</div>`;
     h+=`<button class="btn btn-small" style="min-height:44px;margin-top:8px;background:none;border:1px solid var(--gray-lighter);color:var(--charcoal);" onclick="lineupInviteAgain()"${_lineup.busy?' disabled':''}>Send again</button>`;
   }else{
-    h+=`<div style="font-size:13px;color:var(--charcoal);margin-bottom:8px;">Opponent isn't on CourtSense yet. Enter their coach's email and we'll send them a private link to post their lineup. Both lineups unlock together.</div>`;
-    if(st.suggestion)h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">${lineupBtn('lineupInvite(true)','Send to Coach Email on File ('+lineupEsc(st.suggestion)+')','var(--green)')}</div><div style="font-size:12px;color:var(--gray);margin-bottom:6px;">Or enter another email:</div>`;
+    h+=`<div style="font-size:15px;color:var(--charcoal);margin-bottom:8px;">Opponent isn't on CourtSense yet. Enter their coach's email and we'll send them a private link to post their lineup. Both lineups unlock together.</div>`;
+    if(st.suggestion)h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">${lineupBtn('lineupInvite(true)','Send to Coach Email on File ('+lineupEsc(st.suggestion)+')','var(--green)')}</div><div style="font-size:15px;color:var(--gray);margin-bottom:6px;">Or enter another email:</div>`;
     h+=`<input type="email" id="lineup-invite-email" class="form-input" autocomplete="off" placeholder="Their coach's email" value="${lineupEsc(_lineup.inviteDraft)}" oninput="_lineup.inviteDraft=this.value" style="padding:10px;font-size:16px;margin-bottom:8px;">`;
     h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;">${lineupBtn('lineupInvite()','Send Private Link','var(--blue)')}</div>`;
   }
@@ -3245,8 +3247,8 @@ function lineupFormsHtml(st){
 function lineupFormThumb(whose,meta,label){
   if(!meta)return '';
   const c=_lineupForms[whose];
-  const head=`<div style="font-size:12px;color:var(--gray);margin:10px 0 4px;word-break:break-word;">${label}</div>`;
-  if(!c||c.at!==meta.uploadedAt||!c.data)return head+`<div style="font-size:12px;color:var(--gray);">${c&&c.err?"Couldn't load the form.":'Loading form...'}</div>`;
+  const head=`<div style="font-size:15px;color:var(--gray);margin:10px 0 4px;word-break:break-word;">${label}</div>`;
+  if(!c||c.at!==meta.uploadedAt||!c.data)return head+`<div style="font-size:15px;color:var(--gray);">${c&&c.err?"Couldn't load the form.":'Loading form...'}</div>`;
   if(c.ct==='application/pdf')return head+`<button class="btn btn-small" style="min-height:44px;background:none;border:1px solid var(--gray-lighter);color:var(--charcoal);" onclick="lineupFormOpen('${whose}')">Open PDF</button>`;
   return head+`<img src="data:${c.ct};base64,${c.data}" alt="${label}" onclick="lineupFormOpen('${whose}')" style="display:block;max-width:100%;max-height:220px;border-radius:8px;border:1px solid var(--gray-lighter);cursor:pointer;">`;
 }
@@ -3334,8 +3336,8 @@ async function lineupFormFile(input){
 function lineupTable(st){
   const mine=lineupNames(st.mine&&st.mine.courts), opp=lineupNames(st.opponent&&st.opponent.courts);
   const courts=Array.from(new Set(Object.keys(mine).concat(Object.keys(opp)).map(Number))).sort((a,b)=>a-b);
-  const cell='font-size:12px;font-weight:700;background:var(--off-white);border-radius:6px;padding:8px;min-width:0;word-break:break-word;';
-  let h=`<div style="display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:4px;font-size:11px;color:var(--gray);margin-bottom:4px;"><div></div><div style="min-width:0;word-break:break-word;">${lineupEsc(SC.schoolName)}</div><div style="min-width:0;word-break:break-word;">${lineupEsc(_lineup.opp)}</div></div>`;
+  const cell='font-size:15px;font-weight:700;background:var(--off-white);border-radius:6px;padding:8px;min-width:0;word-break:break-word;';
+  let h=`<div style="display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:4px;font-size:14px;color:var(--gray);margin-bottom:4px;"><div></div><div style="min-width:0;word-break:break-word;">${lineupEsc(SC.schoolName)}</div><div style="min-width:0;word-break:break-word;">${lineupEsc(_lineup.opp)}</div></div>`;
   courts.forEach(n=>{
     h+=`<div style="display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:4px;margin-bottom:4px;align-items:center;"><div style="font-family:'Bebas Neue';font-size:14px;color:var(--blue);text-align:center;">P${n}</div><div style="${cell}">${lineupEsc(mine[n]||'Not set')}</div><div style="${cell}">${lineupEsc(opp[n]||'Not set')}</div></div>`;
   });
@@ -12878,7 +12880,7 @@ function renderPastLineups(filterDate, filterOpp, filterPlayer){
   ].filter(m=>m.date&&m.date<today);
 
   if(!allMatches.length){
-    container.innerHTML='<div style="color:var(--gray);font-size:13px;text-align:center;padding:12px;">No past lineups found.</div>';
+    container.innerHTML='<div style="color:var(--gray);font-size:15px;text-align:center;padding:12px;">No past lineups found.</div>';
     return;
   }
 
@@ -12921,18 +12923,18 @@ function renderPastLineups(filterDate, filterOpp, filterPlayer){
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="const b=document.getElementById('${id}');b.style.display=b.style.display==='none'?'block':'none';">
         <div>
           <span style="font-family:'Bebas Neue';font-size:16px;">${fD(g.date)}</span>
-          <span style="font-size:12px;margin-left:6px;color:${typeColor};font-weight:700;">${typeLabel}</span>
-          <span style="font-size:12px;margin-left:4px;color:var(--gray);">vs ${g.opponent}</span>
+          <span style="font-size:15px;margin-left:6px;color:${typeColor};font-weight:700;">${typeLabel}</span>
+          <span style="font-size:15px;margin-left:4px;color:var(--gray);">vs ${g.opponent}</span>
         </div>
-        <span style="color:var(--gray);font-size:12px;">${courtsOrdered.length} court${courtsOrdered.length!==1?'s':''} ▾</span>
+        <span style="color:var(--gray);font-size:15px;">${courtsOrdered.length} court${courtsOrdered.length!==1?'s':''} ▾</span>
       </div>
       <div id="${id}" style="display:none;margin-top:8px;">
         ${courtsOrdered.map(c=>{
           const _ep=c.pair||c.team1||[];const p1=gP(_ep[0]),p2=gP(_ep[1]);
           const n1=p1?p1.firstName+' '+p1.lastName.charAt(0)+'.':'TBD';
           const n2=p2?p2.firstName+' '+p2.lastName.charAt(0)+'.':'TBD';
-          return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;">
-            <span class="court-badge court-${c.court}" style="font-size:11px;min-width:40px;text-align:center;">CT ${c.court}</span>
+          return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:15px;">
+            <span class="court-badge court-${c.court}" style="font-size:14px;min-width:40px;text-align:center;">CT ${c.court}</span>
             <span style="font-weight:700;">${n1}</span>
             <span style="color:var(--gray);">&amp;</span>
             <span style="font-weight:700;">${n2}</span>
@@ -12941,7 +12943,7 @@ function renderPastLineups(filterDate, filterOpp, filterPlayer){
       </div>
     </div>`;
   });
-  container.innerHTML=h||'<div style="color:var(--gray);font-size:13px;text-align:center;padding:12px;">No past lineups found.</div>';
+  container.innerHTML=h||'<div style="color:var(--gray);font-size:15px;text-align:center;padding:12px;">No past lineups found.</div>';
 }
 
 
@@ -13045,20 +13047,20 @@ function renderLiveAssignmentList(){
   const el=document.getElementById('live-assignment-list');if(!el)return;
   const today=td();
   const sorted=Object.values(D.assignments||{}).filter(a=>a.courts&&a.courts.length>0&&(a.date||'')>=today).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  if(!sorted.length){el.innerHTML='<div style="color:var(--gray);font-size:13px;padding:8px 0;">No assignments yet. Use the Planner tab to create one.</div>';return;}
+  if(!sorted.length){el.innerHTML='<div style="color:var(--gray);font-size:15px;padding:8px 0;">No assignments yet. Use the Planner tab to create one.</div>';return;}
   const tL={gameday:'Dual',scrimmage:'Scrimmage',queens:'Practice match'};
   const tC={gameday:'var(--blue)',scrimmage:'var(--purple)',queens:'var(--red)'};
   el.innerHTML=sorted.map(a=>{
     const isToday=a.date===today;
     const locStr=a.location?' · '+a.location:'';
     const timeStr=a.time?' · '+a.time:'';
-    const roundBadge=a.totalRounds>1?'<span style="background:var(--red-bg);color:var(--red);font-weight:700;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:4px;">RD '+a.round+'/'+a.totalRounds+'</span>':'';
+    const roundBadge=a.totalRounds>1?'<span style="background:var(--red-bg);color:var(--red);font-weight:700;padding:1px 6px;border-radius:4px;font-size:13px;margin-left:4px;">RD '+a.round+'/'+a.totalRounds+'</span>':'';
     const todayBadge=isToday?'<strong style="color:var(--blue);margin-left:4px;">TODAY</strong>':'';
     const notesStr=a.notes&&!a.totalRounds?' · <em>'+a.notes+'</em>':'';
     return`<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid ${isToday?'var(--blue)':'var(--gray-lighter)'};background:${isToday?'var(--blue-bg)':'var(--white)'};">
       <div style="flex:1;">
-        <div style="font-weight:700;font-size:13px;">${fD(a.date)} · ${a.opponent||'Practice'}${locStr}${timeStr}</div>
-        <div style="font-size:11px;color:var(--gray);margin-top:2px;"><span style="font-weight:700;color:${tC[a.type||'gameday']}">${tL[a.type||'gameday']||'Dual'}</span> · ${(a.courts||[]).length} courts${notesStr}${roundBadge}${todayBadge}</div>
+        <div style="font-weight:700;font-size:15px;">${fD(a.date)} · ${a.opponent||'Practice'}${locStr}${timeStr}</div>
+        <div style="font-size:14px;color:var(--gray);margin-top:2px;"><span style="font-weight:700;color:${tC[a.type||'gameday']}">${tL[a.type||'gameday']||'Dual'}</span> · ${(a.courts||[]).length} courts${notesStr}${roundBadge}${todayBadge}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
         <button class="btn btn-blue btn-small" onclick="loadLiveCourts('${a.id}')" style="white-space:nowrap;padding:6px 12px;">Load</button>
@@ -13242,7 +13244,7 @@ function applyLiveScoringToCounters(){
         const card=document.getElementById('lc-card-'+idx);
         if(card){
           let lbl=card.querySelector('.live-scored-by');
-          if(!lbl){lbl=document.createElement('div');lbl.className='live-scored-by';lbl.style.cssText='font-size:10px;color:var(--gray);font-style:italic;text-align:center;margin-top:4px;';card.querySelector('.live-score-row')?.after(lbl);}
+          if(!lbl){lbl=document.createElement('div');lbl.className='live-scored-by';lbl.style.cssText='font-size:13px;color:var(--gray);font-style:italic;text-align:center;margin-top:4px;';card.querySelector('.live-score-row')?.after(lbl);}
           lbl.textContent='✎ '+live.scoredBy+' keeping score';
         }
       }
@@ -13257,7 +13259,7 @@ function applyLiveScoringToCounters(){
         const card=document.getElementById('pp-lc-'+idx);
         if(card){
           let lbl=card.querySelector('.live-scored-by');
-          if(!lbl){lbl=document.createElement('div');lbl.className='live-scored-by';lbl.style.cssText='font-size:10px;color:var(--gray);font-style:italic;text-align:center;margin-top:4px;';card.querySelector('.live-score-row')?.after(lbl);}
+          if(!lbl){lbl=document.createElement('div');lbl.className='live-scored-by';lbl.style.cssText='font-size:13px;color:var(--gray);font-style:italic;text-align:center;margin-top:4px;';card.querySelector('.live-score-row')?.after(lbl);}
           lbl.textContent='✎ '+live.scoredBy+' keeping score';
         }
       }
@@ -13272,7 +13274,7 @@ function renderLiveScoring(dateOverride,assignOverride){
   if(assignment)window._loadedAssignment=assignment;
 
   if(!assignment||!(assignment.courts||[]).length){
-    container.innerHTML=`<div style="text-align:center;color:var(--gray);font-size:13px;padding:16px;">No assignment found for ${fD(date)}.<br><span style="font-size:12px;">Create an assignment in the Upcoming Assignments section first.</span></div>`;
+    container.innerHTML=`<div style="text-align:center;color:var(--gray);font-size:15px;padding:16px;">No assignment found for ${fD(date)}.<br><span style="font-size:15px;">Create an assignment in the Upcoming Assignments section first.</span></div>`;
     return;
   }
 
@@ -13321,12 +13323,12 @@ function renderLiveScoring(dateOverride,assignOverride){
     h+=`<div class="live-court-card" id="lc-card-${idx}">
       <div class="live-court-header">
         <div>
-          <span class="court-badge court-${c.court}" style="font-size:12px;">${courtLabel}</span>
+          <span class="court-badge court-${c.court}" style="font-size:15px;">${courtLabel}</span>
           <div class="live-pair-name" style="margin-top:4px;">${partnerLabel||'TBD'}</div>
           <div class="live-opp-name" id="lc-opp-${idx}">vs ${opp}</div>
         </div>
         <div style="text-align:right;">
-          ${sets.length?`<div style="font-family:'Bebas Neue';font-size:18px;color:${sw>sl?'var(--green)':'var(--loss-red)'};">${sw}-${sl}</div><div style="font-size:10px;color:var(--gray);">Match</div><div style="font-family:'Bebas Neue';font-size:15px;color:${diffColor};margin-top:2px;">${diffStr}</div><div style="font-size:10px;color:var(--gray);">Pts</div>`:'<div style="font-size:12px;color:var(--gray);">No sets yet</div>'}
+          ${sets.length?`<div style="font-family:'Bebas Neue';font-size:18px;color:${sw>sl?'#166534':'var(--loss-red)'};">${sw}-${sl}</div><div style="font-size:15px;color:var(--gray);">Match</div><div style="font-family:'Bebas Neue';font-size:15px;color:${diffColor};margin-top:2px;">${diffStr}</div><div style="font-size:15px;color:var(--gray);">Pts</div>`:'<div style="font-size:15px;color:var(--gray);">No sets yet</div>'}
         </div>
       </div>`;
 
@@ -13335,7 +13337,7 @@ function renderLiveScoring(dateOverride,assignOverride){
       h+='<div style="margin-bottom:8px;">';
       sets.forEach((s,si)=>{
         const win=(s.scoreUs||0)>(s.scoreThem||0);
-        h+=`<span class="live-set-chip ${win?'win':'loss'}">S${si+1}: ${s.scoreUs}-${s.scoreThem} <button style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0 0 0 4px;" onclick="delLiveSet('${matchId}',${si},'${fbNode}')" title="Delete">✕</button></span>`;
+        h+=`<span class="live-set-chip ${win?'win':'loss'}">S${si+1}: ${s.scoreUs}-${s.scoreThem} <button style="background:none;border:none;color:inherit;cursor:pointer;font-size:14px;padding:0 0 0 4px;" onclick="delLiveSet('${matchId}',${si},'${fbNode}')" title="Delete">✕</button></span>`;
       });
       h+='</div>';
     }
@@ -13344,12 +13346,12 @@ function renderLiveScoring(dateOverride,assignOverride){
     // court match is decided, so show Match Complete instead of offering another set.
     if(sw>=2||sl>=2){
       h+=`<div style="background:var(--off-white);border-radius:8px;padding:10px;margin-top:4px;text-align:center;">
-        <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:${sw>sl?'var(--green)':'var(--loss-red)'};">MATCH COMPLETE</div>
-        <div style="font-size:12px;color:var(--gray);margin-top:4px;">${sw>sl?(partnerLabel||'Our pair'):(assignment.opponent||'Opponent')} won ${Math.max(sw,sl)}-${Math.min(sw,sl)}</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:${sw>sl?'#166534':'var(--loss-red)'};">MATCH COMPLETE</div>
+        <div style="font-size:15px;color:var(--gray);margin-top:4px;">${sw>sl?(partnerLabel||'Our pair'):(assignment.opponent||'Opponent')} won ${Math.max(sw,sl)}-${Math.min(sw,sl)}</div>
       </div>`;
     }else{
       h+=`<div style="background:var(--off-white);border-radius:8px;padding:10px;margin-top:4px;">
-      <div style="font-size:11px;font-weight:700;color:var(--gray);margin-bottom:10px;letter-spacing:1px;">SET ${sets.length+1}</div>
+      <div style="font-size:14px;font-weight:700;color:var(--gray);margin-bottom:10px;letter-spacing:1px;">SET ${sets.length+1}</div>
       <span id="ls-setnum-${idx}" style="display:none;">${sets.length+1}</span>
       <div class="live-score-row">
         <div class="live-score-col">
@@ -13372,7 +13374,7 @@ function renderLiveScoring(dateOverride,assignOverride){
       </div>
       <button class="pgd-stats-toggle" id="lse-stats-toggle-${idx}" onclick="lseToggleStats(${idx})" style="width:100%;margin-top:8px;">＋ Add set stats (optional)</button>
     <div id="lse-stats-${idx}" style="display:none;margin-top:8px;">
-      <div style="font-size:11px;color:var(--gray);margin-bottom:6px;">Tap +/− to count stats (optional)</div>
+      <div style="font-size:14px;color:var(--gray);margin-bottom:6px;">Tap +/− to count stats (optional)</div>
       ${[c.p1,c.p2].filter(Boolean).map(pid2=>{const po=gP(pid2);return lseStatBlock(pid2,po?po.firstName:'P',idx);}).join('')}
     </div>
     <button class="btn btn-blue btn-small" style="width:100%;margin-top:6px;" onclick="saveLiveSet(${idx},'${c.p1||''}','${c.p2||''}','${date}',${c.court},'${c.subCourt||''}','${existingMatch?existingMatch.id:''}','${assignment.opponent||''}','${fbNode}')">✓ Save Set</button>
@@ -13423,7 +13425,7 @@ function switchSidesAlert(total,setNum,interval){
   div.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#1e40af;color:#fff;text-align:center;padding:14px 16px 12px;box-shadow:0 4px 20px rgba(0,0,0,0.35);animation:switchSlideIn 0.25s ease;cursor:pointer;';
   const isTechTO=total===21&&setNum<3;
   div.innerHTML='<div style="font-family:\'Bebas Neue\',sans-serif;font-size:22px;letter-spacing:3px;margin-bottom:2px;">\u21c4 SWITCH SIDES'+(isTechTO?' + TECH TIMEOUT':'')+' </div>'
-    +'<div style="font-size:12px;font-weight:600;opacity:0.88;">Set '+setNum+' \u00b7 '+total+' total points (switch every '+interval+')'+(isTechTO?' \u00b7 Technical Timeout':'')+'</div>';
+    +'<div style="font-size:15px;font-weight:600;opacity:0.88;">Set '+setNum+' \u00b7 '+total+' total points (switch every '+interval+')'+(isTechTO?' \u00b7 Technical Timeout':'')+'</div>';
   div.onclick=()=>div.remove();
   document.body.appendChild(div);
   setTimeout(()=>{if(div.parentNode)div.remove();},6000);
@@ -13593,12 +13595,12 @@ function refreshSingleCourtCard(idx, date, fbNode){
 
   let inner=`<div class="live-court-header">
     <div>
-      <span class="court-badge court-${c.court}" style="font-size:12px;">${courtLabel}</span>
+      <span class="court-badge court-${c.court}" style="font-size:15px;">${courtLabel}</span>
       <div class="live-pair-name" style="margin-top:4px;">${partnerLabel||'TBD'}</div>
       <div class="live-opp-name" id="lc-opp-${idx}">vs ${opp}</div>
     </div>
     <div style="text-align:right;">
-      ${sets.length?`<div style="font-family:'Bebas Neue';font-size:18px;color:${sw>sl?'var(--green)':'var(--loss-red)'};">${sw}-${sl}</div><div style="font-size:10px;color:var(--gray);">Match</div><div style="font-family:'Bebas Neue';font-size:15px;color:${diffColor};margin-top:2px;">${diffStr}</div><div style="font-size:10px;color:var(--gray);">Pts</div>`:'<div style="font-size:12px;color:var(--gray);">No sets yet</div>'}
+      ${sets.length?`<div style="font-family:'Bebas Neue';font-size:18px;color:${sw>sl?'#166534':'var(--loss-red)'};">${sw}-${sl}</div><div style="font-size:15px;color:var(--gray);">Match</div><div style="font-family:'Bebas Neue';font-size:15px;color:${diffColor};margin-top:2px;">${diffStr}</div><div style="font-size:15px;color:var(--gray);">Pts</div>`:'<div style="font-size:15px;color:var(--gray);">No sets yet</div>'}
     </div>
   </div>`;
 
@@ -13606,7 +13608,7 @@ function refreshSingleCourtCard(idx, date, fbNode){
     inner+='<div style="margin-bottom:8px;">';
     sets.forEach((s,si)=>{
       const win=(s.scoreUs||0)>(s.scoreThem||0);
-      inner+=`<span class="live-set-chip ${win?'win':'loss'}">S${si+1}: ${s.scoreUs}-${s.scoreThem} <button style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0 0 0 4px;" onclick="delLiveSet('${matchId}',${si},'${node}')" title="Delete">✕</button></span>`;
+      inner+=`<span class="live-set-chip ${win?'win':'loss'}">S${si+1}: ${s.scoreUs}-${s.scoreThem} <button style="background:none;border:none;color:inherit;cursor:pointer;font-size:14px;padding:0 0 0 4px;" onclick="delLiveSet('${matchId}',${si},'${node}')" title="Delete">✕</button></span>`;
     });
     inner+='</div>';
   }
@@ -13614,12 +13616,12 @@ function refreshSingleCourtCard(idx, date, fbNode){
   // Match-complete guard mirrors renderLiveScoring: best-of-3, stop offering sets at 2 wins.
   if(sw>=2||sl>=2){
     inner+=`<div style="background:var(--off-white);border-radius:8px;padding:10px;margin-top:4px;text-align:center;">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:${sw>sl?'var(--green)':'var(--loss-red)'};">MATCH COMPLETE</div>
-      <div style="font-size:12px;color:var(--gray);margin-top:4px;">${sw>sl?(partnerLabel||'Our pair'):(assignment.opponent||'Opponent')} won ${Math.max(sw,sl)}-${Math.min(sw,sl)}</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1px;color:${sw>sl?'#166534':'var(--loss-red)'};">MATCH COMPLETE</div>
+      <div style="font-size:15px;color:var(--gray);margin-top:4px;">${sw>sl?(partnerLabel||'Our pair'):(assignment.opponent||'Opponent')} won ${Math.max(sw,sl)}-${Math.min(sw,sl)}</div>
     </div>`;
   }else{
     inner+=`<div style="background:var(--off-white);border-radius:8px;padding:10px;margin-top:4px;">
-    <div style="font-size:11px;font-weight:700;color:var(--gray);margin-bottom:10px;letter-spacing:1px;">SET ${sets.length+1}</div>
+    <div style="font-size:14px;font-weight:700;color:var(--gray);margin-bottom:10px;letter-spacing:1px;">SET ${sets.length+1}</div>
     <span id="ls-setnum-${idx}" style="display:none;">${sets.length+1}</span>
     <div class="live-score-row">
       <div class="live-score-col">
@@ -13642,7 +13644,7 @@ function refreshSingleCourtCard(idx, date, fbNode){
     </div>
     <button class="pgd-stats-toggle" id="lse-stats-toggle-${idx}" onclick="lseToggleStats(${idx})" style="width:100%;margin-top:8px;">＋ Add set stats (optional)</button>
     <div id="lse-stats-${idx}" style="display:none;margin-top:8px;">
-      <div style="font-size:11px;color:var(--gray);margin-bottom:6px;">Tap +/− to count stats (optional)</div>
+      <div style="font-size:14px;color:var(--gray);margin-bottom:6px;">Tap +/− to count stats (optional)</div>
       ${[c.p1,c.p2].filter(Boolean).map(pid2=>{const po=gP(pid2);return lseStatBlock(pid2,po?po.firstName:'P',idx);}).join('')}
     </div>
     <button class="btn btn-blue btn-small" style="width:100%;margin-top:6px;" onclick="saveLiveSet(${idx},'${c.p1||''}','${c.p2||''}','${date}',${c.court},'${c.subCourt||''}','${matchId||''}','${assignment.opponent||''}','${node}')">✓ Save Set</button>
@@ -25965,7 +25967,7 @@ function renderDuals(){
     const locLabel=d.location==='away'?'@ ':d.location==='neutral'?'(N) ':'vs ';
     const scored=(d.courts||[]).filter(c=>!c.isExhibition).sort((a,b)=>(a.court||0)-(b.court||0));
     const exhib=(d.courts||[]).filter(c=>c.isExhibition).sort((a,b)=>(a.court||0)-(b.court||0));
-    const reopenBtn=d._isStructured&&currentRole==='coach'?'<button class="match-action-btn" onclick="reopenDual(\''+d.id+'\')" title="Reopen dual" style="color:var(--gold);font-weight:700;">&#x21BA;</button>':'';
+    const reopenBtn=d._isStructured&&currentRole==='coach'?'<button class="match-action-btn" onclick="reopenDual(\''+d.id+'\')" title="Reopen dual" style="color:#92400e;font-weight:700;">&#x21BA;</button>':'';
     h+=`<div class="dual-card ${win?'win':loss?'loss':''}">
       <div style="display:flex;justify-content:flex-end;gap:4px;margin-bottom:4px;">
         <button class="match-action-btn" onclick="dhScanOppModal('${d.date||''}','${(d.opponent||'').replace(/'/g,"\\'")}','${d.location||'home'}')" title="Scan opponent lineup">📷</button>
@@ -25975,12 +25977,12 @@ function renderDuals(){
       </div>
       <div class="dual-header">
         <div>
-          <div style="font-size:12px;color:var(--gray);font-weight:600;">${fD(d.date)}</div>
+          <div style="font-size:15px;color:var(--gray);font-weight:600;">${fD(d.date)}</div>
           <div style="font-weight:700;font-size:17px;margin-top:2px;">${locLabel}${d.opponent||'TBD'}</div>
         </div>
         <div style="text-align:right;">
           <div class="dual-result-badge ${win?'win':loss?'loss':''}">${win?'W':loss?'L':((+d.leonCourts||0)+(+d.oppCourts||0)>0?'TIED':'NO RESULT')}${(win||loss||(+d.leonCourts||0)+(+d.oppCourts||0)>0)?' '+(d.leonCourts||0)+'-'+(d.oppCourts||0):''}</div>
-          <div style="font-size:10px;color:var(--gray);margin-top:2px;">${win?'Dual Win':loss?'Dual Loss':((+d.leonCourts||0)+(+d.oppCourts||0)>0?'Tied':'No result')}</div>
+          <div style="font-size:13px;color:var(--gray);margin-top:2px;">${win?'Dual Win':loss?'Dual Loss':((+d.leonCourts||0)+(+d.oppCourts||0)>0?'Tied':'No result')}</div>
         </div>
       </div>`;
     if(scored.length){
@@ -25990,46 +25992,46 @@ function renderDuals(){
         const sets=c.sets||[];let sw=0,sl=0;sets.forEach(s=>{(s.scoreUs||0)>(s.scoreThem||0)?sw++:sl++;});
         const cWin=sw>sl;
         const mid=c.id||'';
-        const pairEditBtn=mid?'<button onclick="dhEditPairModal(\''+mid+'\')" style="font-size:10px;padding:1px 5px;border:1px solid var(--gray-lighter);border-radius:3px;background:var(--white);color:var(--gray);cursor:pointer;" title="Edit pair/court">✎</button>':'';
-        const pairDeleteBtn=mid?'<button onclick="dhDeletePair(\''+mid+'\')" style="font-size:10px;padding:1px 5px;border:1px solid var(--gray-lighter);border-radius:3px;background:var(--white);color:var(--loss-red);cursor:pointer;" title="Delete pair">✕</button>':'';
-        const addSetBtn=mid?'<button onclick="dhAddSet(\''+mid+'\')" style="font-size:10px;padding:1px 7px;border:1px dashed var(--gray-lighter);border-radius:3px;background:none;color:var(--gray);cursor:pointer;margin-top:2px;">+ Add Set</button>':'';
+        const pairEditBtn=mid?'<button onclick="dhEditPairModal(\''+mid+'\')" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;" title="Edit pair/court">✎</button>':'';
+        const pairDeleteBtn=mid?'<button onclick="dhDeletePair(\''+mid+'\')" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--loss-red);cursor:pointer;" title="Delete pair">✕</button>':'';
+        const addSetBtn=mid?'<button onclick="dhAddSet(\''+mid+'\')" style="font-size:16px;padding:6px 12px;border:2px solid #4b5563;border-radius:6px;background:none;color:#1a1a1a;cursor:pointer;margin-top:2px;">+ Add Set</button>':'';
         const setsHtml=sets.map((s,si)=>{
           const win=(s.scoreUs||0)>(s.scoreThem||0);
           const enteredByName=s.enteredBy?(gP(s.enteredBy)||{}).firstName||null:null;
           return `<div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
-            <span style="font-family:'Bebas Neue';font-size:13px;color:${win?'var(--green)':'var(--loss-red)'};">S${si+1}: ${s.scoreUs}-${s.scoreThem}</span>${enteredByName?`<span style="font-size:9px;color:var(--gray);font-style:italic;">✎${enteredByName}</span>`:''}
-            ${mid?`<button onclick="dhEditSet('${mid}',${si})" style="font-size:10px;padding:1px 5px;border:1px solid var(--gray-lighter);border-radius:3px;background:var(--white);color:var(--gray);cursor:pointer;">✎</button>
-            <button onclick="dhDeleteSet('${mid}',${si})" style="font-size:10px;padding:1px 5px;border:1px solid var(--gray-lighter);border-radius:3px;background:var(--white);color:var(--gray);cursor:pointer;">✕</button>
+            <span style="font-family:'Bebas Neue';font-size:19px;letter-spacing:0.5px;color:${win?'#166534':'var(--loss-red)'};">S${si+1}: ${s.scoreUs}-${s.scoreThem}</span>${enteredByName?`<span style="font-size:12px;color:var(--gray);font-style:italic;">✎${enteredByName}</span>`:''}
+            ${mid?`<button onclick="dhEditSet('${mid}',${si})" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;">✎</button>
+            <button onclick="dhDeleteSet('${mid}',${si})" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;">✕</button>
             <span id="dh-edit-${mid}-${si}" style="display:none;align-items:center;gap:3px;">
-              <input type="number" id="dh-us-${mid}-${si}" value="${s.scoreUs}" min="0" style="width:42px;padding:2px;border:1px solid var(--gray-lighter);border-radius:3px;font-family:'Bebas Neue';font-size:13px;text-align:center;">
+              <input type="number" id="dh-us-${mid}-${si}" value="${s.scoreUs}" min="0" style="width:52px;padding:6px 2px;border:2px solid #4b5563;border-radius:6px;font-family:'Bebas Neue';font-size:20px;text-align:center;">
               <span>-</span>
-              <input type="number" id="dh-them-${mid}-${si}" value="${s.scoreThem}" min="0" style="width:42px;padding:2px;border:1px solid var(--gray-lighter);border-radius:3px;font-family:'Bebas Neue';font-size:13px;text-align:center;">
-              <button onclick="dhSaveSet('${mid}',${si})" style="font-size:10px;padding:1px 7px;border:none;border-radius:3px;background:var(--green);color:var(--white);cursor:pointer;">✓</button>
-              <button onclick="dhCancelEdit('${mid}',${si})" style="font-size:10px;padding:1px 5px;border:1px solid var(--gray-lighter);border-radius:3px;background:var(--white);color:var(--gray);cursor:pointer;">✗</button>
+              <input type="number" id="dh-them-${mid}-${si}" value="${s.scoreThem}" min="0" style="width:52px;padding:6px 2px;border:2px solid #4b5563;border-radius:6px;font-family:'Bebas Neue';font-size:20px;text-align:center;">
+              <button onclick="dhSaveSet('${mid}',${si})" style="font-size:17px;padding:6px 12px;border:none;border-radius:6px;background:#166534;color:var(--white);cursor:pointer;">✓</button>
+              <button onclick="dhCancelEdit('${mid}',${si})" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;">✗</button>
             </span>`:''}
           </div>`;
         }).join('');
         h+=`<div class="dual-court-row" style="flex-wrap:wrap;align-items:flex-start;">
           <span class="court-badge court-${c.court}" style="min-width:28px;text-align:center;margin-top:3px;">${c.court}</span>
-          <span style="flex:1;font-weight:600;font-size:12px;padding-top:3px;">${pair}</span>
+          <span style="flex:1;font-weight:600;font-size:15px;padding-top:3px;">${pair}</span>
           ${pairEditBtn}${pairDeleteBtn}
-          <span style="font-family:'Bebas Neue';font-size:14px;color:${cWin?'var(--green)':'var(--loss-red)'};">${sw}-${sl}</span>
+          <span style="font-family:'Bebas Neue';font-size:20px;color:${cWin?'#166534':'var(--loss-red)'};">${sw}-${sl}</span>
           <div style="width:100%;padding-left:36px;margin-top:4px;">${setsHtml}${addSetBtn}</div>
         </div>`;
       });
       h+='</div>';
     }
     if(exhib.length){
-      h+='<div style="font-size:10px;font-weight:800;color:var(--gray);letter-spacing:1px;margin:6px 0 2px;padding-top:4px;border-top:1px dashed var(--gray-lighter);">EXHIBITION</div>';
+      h+='<div style="font-size:13px;font-weight:800;color:var(--gray);letter-spacing:1px;margin:6px 0 2px;padding-top:4px;border-top:1px dashed var(--gray-lighter);">EXHIBITION</div>';
       exhib.forEach(c=>{
         const pair=(c.pair||c.team1||[]).map(id=>pN(id)).join(' & ')||'TBD';
         const sets=c.sets||[];const setsStr=sets.length?sets.map(s=>s.scoreUs+'-'+s.scoreThem).join(', '):'–';
         h+=`<div class="dual-court-row" style="opacity:0.65;">
           <span class="court-badge court-${c.court}" style="min-width:28px;text-align:center;">${c.court}</span>
-          <span style="flex:1;font-size:12px;">${pair}</span>
-          ${c.id?`<button onclick="dhEditPairModal('${c.id}')" style="font-size:10px;padding:1px 5px;border:1px solid var(--gray-lighter);border-radius:3px;background:var(--white);color:var(--gray);cursor:pointer;" title="Edit pair/court">✎</button>`:''}
-          <span style="font-size:10px;color:var(--purple);font-weight:700;">Exhib</span>
-          <span style="font-size:11px;color:var(--gray);min-width:80px;text-align:right;">${setsStr}</span>
+          <span style="flex:1;font-size:15px;">${pair}</span>
+          ${c.id?`<button onclick="dhEditPairModal('${c.id}')" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;" title="Edit pair/court">✎</button>`:''}
+          <span style="font-size:13px;color:var(--purple);font-weight:700;">Exhib</span>
+          <span style="font-size:14px;color:var(--gray);min-width:80px;text-align:right;">${setsStr}</span>
         </div>`;
       });
     }
@@ -26037,8 +26039,8 @@ function renderDuals(){
     const allCourts=(d.courts||[]).sort((a,b)=>(a.court||0)-(b.court||0));
     const _safeOpp=(d.opponent||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     h+=`<div style="display:flex;gap:6px;margin-top:10px;">
-      <button class="btn btn-small" style="flex:1;background:var(--green);color:#fff;border:none;font-size:11px;" onclick="dhAddPairModal('${d.date||''}','${_safeOpp}')">+ Add Pair</button>
-      ${allCourts.length?`<button class="btn btn-small" style="flex:2;background:var(--charcoal);color:#fff;border:none;font-size:11px;" onclick="copyDualLineup(${duals.indexOf(d)})">📋 Copy Lineup</button>`:''}
+      <button class="btn btn-small" style="flex:1;background:var(--green);color:#fff;border:none;font-size:14px;" onclick="dhAddPairModal('${d.date||''}','${_safeOpp}')">+ Add Pair</button>
+      ${allCourts.length?`<button class="btn btn-small" style="flex:2;background:var(--charcoal);color:#fff;border:none;font-size:14px;" onclick="copyDualLineup(${duals.indexOf(d)})">📋 Copy Lineup</button>`:''}
     </div>`;
     h+='</div>';
   });
@@ -26077,15 +26079,15 @@ function openDualEditModal(id,opp,date,location){
   if(!id)return;
   document.getElementById('edit-modal-body').innerHTML=`
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">DATE</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">DATE</label>
       <input type="date" id="dual-edit-date" class="form-input" value="${date||td()}" style="padding:8px;">
     </div>
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">OPPONENT</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">OPPONENT</label>
       <input type="text" id="dual-edit-opp" class="form-input" value="${opp||''}" placeholder="e.g. Lincoln HS" style="font-size:14px;">
     </div>
     <div>
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">LOCATION</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">LOCATION</label>
       <select id="dual-edit-loc" class="form-select">
         <option value="home" ${location==='home'?'selected':''}>Home</option>
         <option value="away" ${location==='away'?'selected':''}>Away</option>
@@ -26193,13 +26195,13 @@ RULES: court 1-5 isExhibition:false, court 6+ isExhibition:true. Include ALL cou
         const clean=text.replace(/\`\`\`json|\`\`\`/g,'').trim();
         let parsed;
         try{parsed=JSON.parse(clean);}catch(pe){
-          result.innerHTML=`<div style="color:var(--loss-red);font-size:13px;">Could not parse AI response. Raw output:</div><pre style="font-size:11px;background:var(--off-white);padding:10px;border-radius:6px;overflow-x:auto;white-space:pre-wrap;">${text}</pre>`;return;
+          result.innerHTML=`<div style="color:var(--loss-red);font-size:15px;">Could not parse AI response. Raw output:</div><pre style="font-size:14px;background:var(--off-white);padding:10px;border-radius:6px;overflow-x:auto;white-space:pre-wrap;">${text}</pre>`;return;
         }
         if(!Array.isArray(parsed))parsed=[parsed];
         showDualReviewUI(parsed,date,result);
       }catch(err){
         console.error('Dual scan error:',err);
-        result.innerHTML='<div style="color:var(--loss-red);font-size:13px;">'+(aiReached?'Error reading scoresheet. Try a clearer photo.':'AI service unavailable. Try again in a moment.')+'</div>';
+        result.innerHTML='<div style="color:var(--loss-red);font-size:15px;">'+(aiReached?'Error reading scoresheet. Try a clearer photo.':'AI service unavailable. Try again in a moment.')+'</div>';
       }
     };
     reader.readAsDataURL(file);
@@ -26210,46 +26212,46 @@ RULES: court 1-5 isExhibition:false, court 6+ isExhibition:true. Include ALL cou
 function showDualReviewUI(duals,date,container){
   const sorted=[...D.players].sort((a,b)=>a.court-b.court||a.lastName.localeCompare(b.lastName));
   function playerOpts(selId){return'<option value="">Select Player</option>'+sorted.map(pl=>`<option value="${pl.id}" ${pl.id===selId?'selected':''}>${pl.firstName} ${pl.lastName.charAt(0)}. (CT${pl.court})</option>`).join('');}
-  let h=`<div style="font-family:'Bebas Neue';font-size:15px;letter-spacing:1px;margin-bottom:10px;color:var(--green);">Found ${duals.length} dual(s). Review and save</div>`;
-  h+=`<div style="font-size:12px;color:var(--gray);margin-bottom:14px;padding:8px 12px;background:#fffbeb;border-radius:6px;border-left:3px solid var(--gold);">Saving creates the dual record AND individual Game Day match entries so player stats update automatically.</div>`;
+  let h=`<div style="font-family:'Bebas Neue';font-size:15px;letter-spacing:1px;margin-bottom:10px;color:#166534;">Found ${duals.length} dual(s). Review and save</div>`;
+  h+=`<div style="font-size:15px;color:var(--gray);margin-bottom:14px;padding:8px 12px;background:#fffbeb;border-radius:6px;border-left:3px solid var(--gold);">Saving creates the dual record AND individual Game Day match entries so player stats update automatically.</div>`;
   duals.forEach((d,di)=>{
     const win=(d.leonCourts||0)>(d.oppCourts||0),loss=(d.oppCourts||0)>(d.leonCourts||0);
     h+=`<div class="dual-review-block" style="border-left:4px solid ${win?'var(--green)':loss?'var(--loss-red)':'var(--gray-lighter)'};">
-      <div style="font-family:'Bebas Neue';font-size:14px;letter-spacing:1px;margin-bottom:10px;color:${win?'var(--green)':loss?'var(--loss-red)':'var(--charcoal)'};">DUAL ${di+1} ${win?'· WIN':loss?'· LOSS':''}</div>
+      <div style="font-family:'Bebas Neue';font-size:14px;letter-spacing:1px;margin-bottom:10px;color:${win?'#166534':loss?'var(--loss-red)':'var(--charcoal)'};">DUAL ${di+1} ${win?'· WIN':loss?'· LOSS':''}</div>
       <div class="form-row" style="margin-bottom:8px;">
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Opponent</label>
-          <input type="text" class="form-input" id="dr-${di}-opp" value="${d.opponent||''}" placeholder="Opponent name" style="padding:8px;font-size:13px;"></div>
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Location</label>
-          <select class="form-select" id="dr-${di}-loc" style="padding:8px;font-size:13px;"><option value="home">Home</option><option value="away">Away</option><option value="neutral">Neutral</option></select></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:14px;">Opponent</label>
+          <input type="text" class="form-input" id="dr-${di}-opp" value="${d.opponent||''}" placeholder="Opponent name" style="padding:8px;font-size:15px;"></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:14px;">Location</label>
+          <select class="form-select" id="dr-${di}-loc" style="padding:8px;font-size:15px;"><option value="home">Home</option><option value="away">Away</option><option value="neutral">Neutral</option></select></div>
       </div>
       <div class="form-row" style="margin-bottom:10px;">
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">${SCHOOL_NAME} Courts Won</label>
-          <input type="number" class="form-input" id="dr-${di}-leon" value="${d.leonCourts||0}" min="0" max="7" style="padding:8px;font-size:13px;"></div>
-        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:11px;">Opp Courts Won</label>
-          <input type="number" class="form-input" id="dr-${di}-oppc" value="${d.oppCourts||0}" min="0" max="7" style="padding:8px;font-size:13px;"></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:14px;">${SCHOOL_NAME} Courts Won</label>
+          <input type="number" class="form-input" id="dr-${di}-leon" value="${d.leonCourts||0}" min="0" max="7" style="padding:8px;font-size:15px;"></div>
+        <div class="form-group" style="margin-bottom:0;"><label class="form-label" style="font-size:14px;">Opp Courts Won</label>
+          <input type="number" class="form-input" id="dr-${di}-oppc" value="${d.oppCourts||0}" min="0" max="7" style="padding:8px;font-size:15px;"></div>
       </div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--charcoal);margin:0 0 10px;cursor:pointer;"><input type="checkbox" id="dr-${di}-scrim" style="width:16px;height:16px;"> Scrimmage</label>
-      <div style="font-family:'Bebas Neue';font-size:11px;letter-spacing:1px;color:var(--gray);margin-bottom:6px;">COURT RESULTS</div>`;
+      <label style="display:flex;align-items:center;gap:6px;font-size:15px;color:var(--charcoal);margin:0 0 10px;cursor:pointer;"><input type="checkbox" id="dr-${di}-scrim" style="width:16px;height:16px;"> Scrimmage</label>
+      <div style="font-family:'Bebas Neue';font-size:14px;letter-spacing:1px;color:var(--gray);margin-bottom:6px;">COURT RESULTS</div>`;
     (d.courts||[]).forEach((c,ci)=>{
       const isExhib=(c.isExhibition)||(c.court>=6);
       h+=`<div style="background:${isExhib?'#f5f3ff':'var(--white)'};border-radius:8px;padding:10px;margin-bottom:8px;border:1px solid ${isExhib?'#c4b5fd':'var(--gray-lighter)'};">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-          <span style="font-family:'Bebas Neue';font-size:11px;color:var(--gray);">CT</span>
-          <input type="number" id="dr-${di}-${ci}-court" value="${c.court||ci+1}" min="1" max="8" style="width:48px;padding:4px;border:1px solid var(--gray-lighter);border-radius:4px;font-size:13px;font-weight:700;">
-          <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;${isExhib?'color:var(--purple);background:#ede9fe;':'color:var(--green);background:#dcfce7;'}">${isExhib?'EXHIB':'SCORED'}</span>
+          <span style="font-family:'Bebas Neue';font-size:14px;color:var(--gray);">CT</span>
+          <input type="number" id="dr-${di}-${ci}-court" value="${c.court||ci+1}" min="1" max="8" style="width:48px;padding:4px;border:1px solid var(--gray-lighter);border-radius:4px;font-size:15px;font-weight:700;">
+          <span style="font-size:13px;font-weight:800;padding:2px 6px;border-radius:4px;${isExhib?'color:var(--purple);background:#ede9fe;':'color:#166534;background:#dcfce7;'}">${isExhib?'EXHIB':'SCORED'}</span>
         </div>
         <div class="form-row" style="margin-bottom:6px;">
-          <select class="form-select" id="dr-${di}-${ci}-p1" style="padding:6px;font-size:12px;">${playerOpts((c.pair||[])[0])}</select>
-          <select class="form-select" id="dr-${di}-${ci}-p2" style="padding:6px;font-size:12px;">${playerOpts((c.pair||[])[1])}</select>
+          <select class="form-select" id="dr-${di}-${ci}-p1" style="padding:6px;font-size:15px;">${playerOpts((c.pair||[])[0])}</select>
+          <select class="form-select" id="dr-${di}-${ci}-p2" style="padding:6px;font-size:15px;">${playerOpts((c.pair||[])[1])}</select>
         </div>`;
       (c.sets||[]).forEach((s,si)=>{
         const setWin=(s.scoreUs||0)>(s.scoreThem||0);
         h+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-          <span style="font-size:11px;color:var(--gray);min-width:36px;font-weight:700;">Set ${si+1}</span>
+          <span style="font-size:14px;color:var(--gray);min-width:36px;font-weight:700;">Set ${si+1}</span>
           <input type="number" id="dr-${di}-${ci}-s${si}-us" value="${s.scoreUs||0}" min="0" style="width:54px;padding:6px;border:1px solid var(--gray-lighter);border-radius:4px;font-size:14px;text-align:center;">
           <span style="color:var(--gray);">-</span>
           <input type="number" id="dr-${di}-${ci}-s${si}-them" value="${s.scoreThem||0}" min="0" style="width:54px;padding:6px;border:1px solid var(--gray-lighter);border-radius:4px;font-size:14px;text-align:center;">
-          <span style="font-size:11px;font-weight:700;color:${setWin?'var(--green)':'var(--loss-red)'};">${setWin?'W':'L'}</span>
+          <span style="font-size:14px;font-weight:700;color:${setWin?'#166534':'var(--loss-red)'};">${setWin?'W':'L'}</span>
         </div>`;
       });
       h+='</div>';
@@ -26318,7 +26320,7 @@ function confirmDualSave(){
     }
   });
   toast(dualsSaved+' dual(s) + '+matchesCreated+' match records saved!');
-  document.getElementById('dual-scan-result').innerHTML='<div style="color:var(--green);font-size:14px;font-weight:700;padding:12px;background:var(--green-bg);border-radius:8px;">Saved! Check Dual History below and Game Day tab for match entries.</div>';
+  document.getElementById('dual-scan-result').innerHTML='<div style="color:#166534;font-size:14px;font-weight:700;padding:12px;background:var(--green-bg);border-radius:8px;">Saved! Check Dual History below and Game Day tab for match entries.</div>';
   document.getElementById('dual-scan-preview').innerHTML='';
   window._dualReviewData=null;
 }
@@ -26367,19 +26369,19 @@ function dhEditPairModal(matchId){
   const p2=(m.pair||[])[1]||'';
   document.getElementById('edit-modal-body').innerHTML=`
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">COURT NUMBER</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">COURT NUMBER</label>
       <input type="number" id="dh-pair-court" class="form-input" value="${m.court||1}" min="1" max="10" style="width:80px;padding:8px;">
     </div>
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 1</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 1</label>
       <select id="dh-pair-p1" class="form-select"><option value="">-- Select --</option>${sel(p1)}</select>
     </div>
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 2</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 2</label>
       <select id="dh-pair-p2" class="form-select"><option value="">-- Select --</option>${sel(p2)}</select>
     </div>
     <div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;">
         <input type="checkbox" id="dh-pair-exhib"${m.isExhibition?' checked':''} style="width:16px;height:16px;"> Exhibition match
       </label>
     </div>`;
@@ -26411,19 +26413,19 @@ function dhAddPairModal(date,opponent){
   const opts=sorted.map(p=>`<option value="${p.id}">${p.firstName} ${p.lastName}</option>`).join('');
   document.getElementById('edit-modal-body').innerHTML=`
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">COURT NUMBER</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">COURT NUMBER</label>
       <input type="number" id="dh-new-court" class="form-input" value="1" min="1" max="10" style="width:80px;padding:8px;">
     </div>
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 1</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 1</label>
       <select id="dh-new-p1" class="form-select"><option value="">-- Select --</option>${opts}</select>
     </div>
     <div style="margin-bottom:10px;">
-      <label style="font-size:11px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 2</label>
+      <label style="font-size:14px;font-weight:700;color:var(--gray);display:block;margin-bottom:4px;">PLAYER 2</label>
       <select id="dh-new-p2" class="form-select"><option value="">-- Select --</option>${opts}</select>
     </div>
     <div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;">
         <input type="checkbox" id="dh-new-exhib" style="width:16px;height:16px;"> Exhibition match
       </label>
     </div>`;
