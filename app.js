@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.258';
+const APP_VERSION='1.1.259';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -4213,7 +4213,7 @@ function hsGuestBoot(){
     document.body.appendChild(ol);
   }
   if(!_hsg.court||!_hsg.pass){ _hsg.ended=true; hsGuestRender(); return true; }
-  ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--gray);">Loading your court...</div>';
+  ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">Loading your court...</div>';
   hsGuestLoad();
   _hsg.timer=setInterval(function(){ if(!_hsg.ended&&document.visibilityState!=='hidden') hsGuestLoad(); },HSG_POLL_MS);
   document.addEventListener('visibilitychange',function(){ if(_hsg.on&&!_hsg.ended&&document.visibilityState==='visible') hsGuestLoad(); });
@@ -4251,20 +4251,20 @@ function hsGuestRender(){
   if(_hsg.ended){
     ol.innerHTML='<div style="max-width:480px;margin:0 auto;padding:48px 20px;text-align:center;">'
       +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:28px;letter-spacing:1px;margin-bottom:10px;">Scoring link not active</div>'
-      +'<div style="font-size:15px;line-height:1.5;color:var(--gray);">Guest scoring may have ended, or this code is from another day. Ask the coach for today\'s code.</div></div>';
+      +'<div style="font-size:15px;line-height:1.5;color:#374151;">Guest scoring may have ended, or this code is from another day. Ask the coach for today\'s code.</div></div>';
     return;
   }
-  var j=_hsg.data; if(!j){ if(_hsg.offline) ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--gray);">No connection yet. This page tries again on its own.<br><br><button style="'+_hsgBtn('var(--blue,#1a56db)','#fff')+'padding:0 20px;" onclick="hsGuestLoad()">Try now</button></div>'; return; }
+  var j=_hsg.data; if(!j){ if(_hsg.offline) ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">No connection yet. This page tries again on its own.<br><br><button style="'+_hsgBtn('var(--blue,#1a56db)','#fff')+'padding:0 20px;" onclick="hsGuestLoad()">Try now</button></div>'; return; }
   var h='<div style="max-width:520px;margin:0 auto;padding:16px 14px 90px;">';
   h+='<div style="text-align:center;margin-bottom:12px;">'
-    +(j.school?'<div style="font-size:13px;color:var(--gray);font-weight:600;">'+csEsc(j.school)+'</div>':'')
+    +(j.school?'<div style="font-size:15px;color:#374151;font-weight:600;">'+csEsc(j.school)+'</div>':'')
     +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:30px;letter-spacing:1px;line-height:1.1;">Court '+(+j.court)+' scorer</div>'
-    +'<div style="font-size:12px;color:var(--gray);margin-top:4px;">Keep score for this court only. No sign-in, and nothing asks for your name.</div>'
-    +(_hsg.offline?'<div style="font-size:12px;color:var(--loss-red,#b91c1c);margin-top:6px;font-weight:600;">No connection right now. Scores may not be sending.</div>':'')
+    +'<div style="font-size:15px;color:#374151;margin-top:4px;">Keep score for this court only. No sign-in, and nothing asks for your name.</div>'
+    +(_hsg.offline?'<div style="font-size:15px;color:var(--loss-red,#b91c1c);margin-top:6px;font-weight:600;">No connection right now. Scores may not be sending.</div>':'')
     +'</div>';
   var es=j.entries||[];
   if(!es.length){
-    h+='<div style="background:#fff;border-radius:12px;padding:20px;text-align:center;color:var(--gray);font-size:14px;line-height:1.5;">No match on Court '+(+j.court)+' yet today. Once the coach saves the lineup, it shows here.</div>';
+    h+='<div style="background:#fff;border:2px solid #1a1a1a;border-radius:12px;padding:20px;text-align:center;color:#374151;font-size:16px;line-height:1.5;">No match on Court '+(+j.court)+' yet today. Once the coach saves the lineup, it shows here.</div>';
   }
   es.forEach(function(e,i){ h+=_hsgCard(e,i); });
   h+='</div>';
@@ -4273,15 +4273,15 @@ function hsGuestRender(){
 function _hsgCard(e,i){
   var k=_hsgSlot(e), sets=_hsgSets(e), wl=_hsgWins(sets), sc=_hsg.score[k]||{ us:0, them:0 }, fixing=!!_hsg.fix[k];
   var done=(wl.w>=2||wl.l>=2)&&!fixing;
-  var h='<div style="background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);">';
+  var h='<div style="background:#fff;border:2px solid #1a1a1a;border-radius:12px;padding:14px;margin-bottom:14px;">';
   h+='<div style="font-size:17px;font-weight:700;">'+csEsc(e.pair||'Our pair')+'</div>'
-    +'<div style="font-size:13px;color:var(--gray);margin-bottom:8px;">vs '+csEsc(e.opponent||'Opponent')+'</div>';
+    +'<div style="font-size:15px;color:#374151;margin-bottom:8px;">vs '+csEsc(e.opponent||'Opponent')+'</div>';
   if(sets.length){
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">';
     sets.forEach(function(s,si){
       var win=(s.scoreUs||0)>(s.scoreThem||0), mine=_hsg.mine[k]&&_hsg.mine[k].setIndex===si&&si===sets.length-1;
-      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:16px;font-size:14px;font-weight:700;background:'+(win?'var(--green-bg,#dcfce7)':'#fee2e2')+';color:'+(win?'var(--green,#15803d)':'var(--loss-red,#b91c1c)')+';">Set '+(si+1)+': '+(+s.scoreUs)+'-'+(+s.scoreThem)
-        +(mine&&!fixing?' <button style="border:1px solid currentColor;background:#fff;color:inherit;border-radius:12px;font-size:12px;font-weight:700;padding:2px 8px;cursor:pointer;" onclick="hsGuestFix('+i+')">Fix</button>':'')+'</span>';
+      h+='<span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:16px;font-size:16px;font-weight:700;background:'+(win?'var(--green-bg,#dcfce7)':'#fee2e2')+';color:'+(win?'var(--green,#15803d)':'var(--loss-red,#b91c1c)')+';">Set '+(si+1)+': '+(+s.scoreUs)+'-'+(+s.scoreThem)
+        +(mine&&!fixing?' <button style="border:2px solid currentColor;background:#fff;color:inherit;border-radius:12px;font-size:15px;font-weight:800;padding:6px 12px;cursor:pointer;" onclick="hsGuestFix('+i+')">Fix</button>':'')+'</span>';
     });
     h+='</div>';
   }
@@ -4289,29 +4289,29 @@ function _hsgCard(e,i){
   if(done){
     h+='<div style="background:var(--off-white,#f5f5f5);border-radius:8px;padding:12px;text-align:center;">'
       +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:20px;letter-spacing:1px;color:'+(wl.w>wl.l?'var(--green,#15803d)':'var(--loss-red,#b91c1c)')+';">Match complete</div>'
-      +'<div style="font-size:13px;color:var(--gray);">'+csEsc(wl.w>wl.l?(e.pair||'Our pair'):(e.opponent||'Opponent'))+' won '+Math.max(wl.w,wl.l)+'-'+Math.min(wl.w,wl.l)+'</div></div>';
-    if(msg) h+='<div style="font-size:13px;margin-top:8px;color:'+(msg.bad?'var(--loss-red,#b91c1c)':'var(--green,#15803d)')+';font-weight:600;">'+csEsc(msg.t)+'</div>';
+      +'<div style="font-size:15px;color:#374151;">'+csEsc(wl.w>wl.l?(e.pair||'Our pair'):(e.opponent||'Opponent'))+' won '+Math.max(wl.w,wl.l)+'-'+Math.min(wl.w,wl.l)+'</div></div>';
+    if(msg) h+='<div style="font-size:15px;margin-top:8px;color:'+(msg.bad?'var(--loss-red,#b91c1c)':'var(--green,#15803d)')+';font-weight:600;">'+csEsc(msg.t)+'</div>';
     return h+'</div>';
   }
   var setN=fixing?_hsg.fix[k].setIndex+1:sets.length+1;
-  h+='<div style="font-size:12px;font-weight:700;color:var(--gray);letter-spacing:1px;margin-bottom:8px;">'+(fixing?'FIXING SET '+setN:'SET '+setN)+'</div>';
+  h+='<div style="font-size:15px;font-weight:700;color:#374151;letter-spacing:1px;margin-bottom:8px;">'+(fixing?'FIXING SET '+setN:'SET '+setN)+'</div>';
   var col=function(side,label){
     return '<div style="flex:1;text-align:center;">'
-      +'<div style="font-size:13px;font-weight:700;color:var(--gray);margin-bottom:6px;">'+csEsc(label)+'</div>'
+      +'<div style="font-size:15px;font-weight:700;color:#374151;margin-bottom:6px;">'+csEsc(label)+'</div>'
       +'<button aria-label="Add a point for '+csEsc(label)+'" style="'+_hsgBtn('var(--blue,#1a56db)','#fff')+'width:100%;font-size:26px;" onclick="hsGuestAdj('+i+',\''+side+'\',1)">+</button>'
       +'<div id="hsg-'+side+'-'+i+'" style="font-family:\'Bebas Neue\',sans-serif;font-size:56px;line-height:1.1;">'+(+sc[side]||0)+'</div>'
       +'<button aria-label="Take a point from '+csEsc(label)+'" style="'+_hsgBtn('var(--gray-lighter,#e5e7eb)','var(--charcoal,#222)')+'width:100%;font-size:26px;" onclick="hsGuestAdj('+i+',\''+side+'\',-1)">&minus;</button></div>';
   };
-  h+='<div style="display:flex;gap:14px;align-items:center;">'+col('us',SC.abbrev||'Us')+'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:28px;color:var(--gray-light,#bbb);">-</div>'+col('them','Opp')+'</div>';
+  h+='<div style="display:flex;gap:14px;align-items:center;">'+col('us',SC.abbrev||'Us')+'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:28px;color:#6b7280;">-</div>'+col('them','Opp')+'</div>';
   var open=!!_hsg.statsOpen[k];
-  h+='<button style="width:100%;margin-top:12px;min-height:40px;border:1px dashed var(--gray-light,#bbb);background:transparent;border-radius:8px;font-size:14px;cursor:pointer;color:var(--charcoal,#222);" onclick="hsGuestToggleStats('+i+')">'+(open?'Hide set stats':'+ Add set stats (optional)')+'</button>';
+  h+='<button style="width:100%;margin-top:12px;min-height:48px;border:2px solid #374151;background:transparent;border-radius:8px;font-size:16px;cursor:pointer;color:var(--charcoal,#222);" onclick="hsGuestToggleStats('+i+')">'+(open?'Hide set stats':'+ Add set stats (optional)')+'</button>';
   if(open){
     var st=_hsg.stats[k]||(_hsg.stats[k]={ p1:_hsgZeroStats(), p2:_hsgZeroStats() });
     var names=(e.slots&&e.slots.length===2)?e.slots:['Player 1','Player 2'];
     ['p1','p2'].forEach(function(pk,pi){
-      h+='<div style="margin-top:10px;"><div style="font-size:13px;font-weight:700;margin-bottom:6px;">'+csEsc(names[pi])+'</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">';
+      h+='<div style="margin-top:10px;"><div style="font-size:15px;font-weight:700;margin-bottom:6px;">'+csEsc(names[pi])+'</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">';
       HSG_STATS.forEach(function(sk,si){
-        h+='<div style="text-align:center;"><div style="font-size:9px;font-weight:700;color:var(--gray);line-height:1.2;">'+sk.toUpperCase()+'<br><span style="font-weight:400;">'+HSG_STAT_NAMES[si]+'</span></div>'
+        h+='<div style="text-align:center;"><div style="font-size:11px;font-weight:700;color:#374151;line-height:1.2;">'+sk.toUpperCase()+'<br><span style="font-weight:400;">'+HSG_STAT_NAMES[si]+'</span></div>'
           +'<button style="width:100%;min-height:34px;background:var(--blue,#1a56db);color:#fff;border:none;border-radius:4px;font-size:16px;cursor:pointer;" onclick="hsGuestStat('+i+',\''+pk+'\',\''+sk+'\',1)">+</button>'
           +'<div id="hsg-st-'+i+'-'+pk+'-'+sk+'" style="font-family:\'Bebas Neue\',sans-serif;font-size:20px;">'+(st[pk][sk]||0)+'</div>'
           +'<button style="width:100%;min-height:34px;background:var(--gray-lighter,#e5e7eb);border:none;border-radius:4px;font-size:16px;cursor:pointer;" onclick="hsGuestStat('+i+',\''+pk+'\',\''+sk+'\',-1)">&minus;</button></div>';
@@ -4319,11 +4319,11 @@ function _hsgCard(e,i){
       h+='</div></div>';
     });
   }
-  if(msg) h+='<div style="font-size:13px;margin-top:10px;color:'+(msg.bad?'var(--loss-red,#b91c1c)':'var(--green,#15803d)')+';font-weight:600;">'+csEsc(msg.t)
-    +(msg.retry?' <button style="margin-left:6px;border:1px solid currentColor;background:#fff;color:inherit;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;" onclick="'+msg.retry+'">Retry</button>':'')+'</div>';
+  if(msg) h+='<div style="font-size:15px;margin-top:10px;color:'+(msg.bad?'var(--loss-red,#b91c1c)':'var(--green,#15803d)')+';font-weight:600;">'+csEsc(msg.t)
+    +(msg.retry?' <button style="margin-left:6px;border:2px solid currentColor;background:#fff;color:inherit;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;" onclick="'+msg.retry+'">Retry</button>':'')+'</div>';
   var busy=!!_hsg.busy[k];
   h+='<button style="'+_hsgBtn('var(--green,#15803d)','#fff')+'width:100%;margin-top:12px;"'+(busy?' disabled':'')+' onclick="hsGuestSave('+i+')">'+(busy?'Saving...':(fixing?'Save fix to Set '+setN:'Save Set '+setN))+'</button>';
-  if(fixing) h+='<button style="'+_hsgBtn('transparent','var(--charcoal,#222)')+'width:100%;margin-top:6px;border:1px solid var(--gray-light,#bbb);" onclick="hsGuestFixCancel('+i+')">Cancel fix</button>';
+  if(fixing) h+='<button style="'+_hsgBtn('transparent','var(--charcoal,#222)')+'width:100%;margin-top:6px;border:2px solid #374151;" onclick="hsGuestFixCancel('+i+')">Cancel fix</button>';
   return h+'</div>';
 }
 function _hsgEntry(i){ var es=(_hsg.data&&_hsg.data.entries)||[]; return es[i]||null; }
@@ -4467,36 +4467,39 @@ function hsGuestCoachRender(){
   var el=document.getElementById('hs-guest-card'); if(!el) return;
   if(!hsGuestCoachOn()){ if(el.style.display!=='none'){ el.style.display='none'; el.innerHTML=''; _hsgC.html=''; } return; }
   if(_hsgC.checked!==td()&&!_hsgC.busy){ _hsgC.checked=td(); _hsgC.open=false; _hsgC.passes=[]; hsGuestCoachCall('status'); return; }
-  var b='min-height:44px;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;';
+  // Built for a phone in bright sun: its own boxed card, dark text, 16px and up, big buttons.
+  var b='min-height:52px;padding:10px 18px;border-radius:10px;font-family:\'Bebas Neue\',sans-serif;font-size:21px;letter-spacing:1px;cursor:pointer;';
+  var big='display:block;width:100%;min-height:58px;padding:12px 16px;border-radius:10px;font-family:\'Bebas Neue\',sans-serif;font-size:24px;letter-spacing:1.2px;cursor:pointer;';
+  var txt='font-size:16px;color:#1f2937;line-height:1.45;font-weight:500;';
   // The QR library draws at a fixed size; the style lets it fill its box.
-  var h='<style>#hsg-qr svg{width:100%;height:auto;display:block;}</style><div style="border-top:1px solid var(--gray-lighter,#e5e7eb);margin-top:14px;padding-top:12px;">'
-    +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:18px;letter-spacing:1px;color:var(--blue);">Guest scorers</div>';
+  var h='<style>#hsg-qr svg{width:100%;height:auto;display:block;}</style><div style="margin-top:18px;border:3px solid var(--black,#1a1a1a);border-radius:12px;background:#fff;padding:16px;">'
+    +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:26px;letter-spacing:1px;color:var(--black,#1a1a1a);line-height:1.1;">📱 Guest scorers</div>';
   if(!_hsgC.open){
-    h+='<div style="font-size:13px;color:var(--gray);line-height:1.5;margin:4px 0 10px;">Let a parent or helper keep score on one court today. They scan a code on your phone; no account or PIN. Codes stop working at midnight, or as soon as you end guest scoring.</div>'
-      +'<button class="btn btn-blue btn-small" style="width:100%;" '+(_hsgC.busy?'disabled':'')+' onclick="hsGuestCoachOpen()">'+(_hsgC.busy?'Working...':'Open guest scoring')+'</button>';
+    h+='<div style="'+txt+'margin:6px 0 14px;">Let a parent or helper keep score on one court today. They scan a code on your phone; no account or PIN. Codes stop working at midnight, or as soon as you end guest scoring.</div>'
+      +'<button style="'+big+'border:none;background:var(--blue,#4338ca);color:#fff;" '+(_hsgC.busy?'disabled':'')+' onclick="hsGuestCoachOpen()">'+(_hsgC.busy?'Working...':'Open guest scoring')+'</button>';
   }else{
-    h+='<div style="font-size:13px;color:var(--green);font-weight:700;margin:4px 0 8px;">Guest scoring is on for today.</div>';
+    h+='<div style="font-size:17px;color:#14532d;background:#dcfce7;border:2px solid #15803d;border-radius:8px;font-weight:800;padding:10px 12px;margin:8px 0 12px;">✓ Guest scoring is on for today.</div>';
     if(!_hsgC.passes.length){
-      h+='<div style="font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:10px;">No lineup is saved for today yet. Save today\'s lineup, then tap Refresh codes.</div>';
+      h+='<div style="'+txt+'margin-bottom:12px;">No lineup is saved for today yet. Save today\'s lineup, then tap Refresh codes.</div>';
     }else{
-      h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">'+_hsgC.passes.map(function(p){
+      h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'+_hsgC.passes.map(function(p){
         var on=+p.court===_hsgC.sel;
-        return '<button style="'+b+'border:2px solid var(--blue);background:'+(on?'var(--blue)':'#fff')+';color:'+(on?'#fff':'var(--blue)')+';" onclick="hsGuestCoachPick('+(+p.court)+')">Court '+(+p.court)+'</button>';
+        return '<button style="'+b+'border:3px solid var(--blue,#4338ca);background:'+(on?'var(--blue,#4338ca)':'#fff')+';color:'+(on?'#fff':'var(--blue,#4338ca)')+';" onclick="hsGuestCoachPick('+(+p.court)+')">Court '+(+p.court)+'</button>';
       }).join('')+'</div>';
       var sp=_hsgC.passes.find(function(x){ return +x.court===_hsgC.sel; });
       if(sp){
-        h+='<div style="text-align:center;background:#fff;border:1px solid var(--gray-lighter,#e5e7eb);border-radius:10px;padding:12px;">'
-          +'<div style="font-size:14px;font-weight:700;margin-bottom:6px;">Scan to keep score on Court '+(+sp.court)+'</div>'
-          +'<div id="hsg-qr" style="display:inline-block;width:220px;max-width:100%;"></div>'
-          +'<div style="font-size:11px;color:var(--gray);word-break:break-all;margin-top:6px;">'+csEsc(hsGuestLinkFor(sp))+'</div>'
-          +'<button class="btn btn-secondary btn-small" style="margin-top:8px;" onclick="hsGuestCoachCopy()">Copy link</button></div>';
+        h+='<div style="text-align:center;background:#fff;border:2px solid var(--black,#1a1a1a);border-radius:10px;padding:14px;">'
+          +'<div style="font-size:18px;font-weight:800;color:#111;margin-bottom:8px;">Scan to keep score on Court '+(+sp.court)+'</div>'
+          +'<div id="hsg-qr" style="display:inline-block;width:240px;max-width:100%;"></div>'
+          +'<div style="font-size:13px;color:#374151;word-break:break-all;margin-top:8px;">'+csEsc(hsGuestLinkFor(sp))+'</div>'
+          +'<button style="'+b+'margin-top:10px;border:3px solid var(--black,#1a1a1a);background:#fff;color:#111;" onclick="hsGuestCoachCopy()">Copy link</button></div>';
       }
     }
-    h+='<div style="display:flex;gap:8px;margin-top:10px;">'
-      +'<button class="btn btn-secondary btn-small" style="flex:1;" '+(_hsgC.busy?'disabled':'')+' onclick="hsGuestCoachRefresh()">Refresh codes</button>'
-      +'<button class="btn btn-red btn-small" style="flex:1;" '+(_hsgC.busy?'disabled':'')+' onclick="hsGuestCoachEnd()">End guest scoring</button></div>';
+    h+='<div style="display:flex;gap:10px;margin-top:12px;">'
+      +'<button style="'+b+'flex:1;border:3px solid var(--black,#1a1a1a);background:#fff;color:#111;" '+(_hsgC.busy?'disabled':'')+' onclick="hsGuestCoachRefresh()">Refresh codes</button>'
+      +'<button style="'+b+'flex:1;border:3px solid #991b1b;background:#991b1b;color:#fff;" '+(_hsgC.busy?'disabled':'')+' onclick="hsGuestCoachEnd()">End guest scoring</button></div>';
   }
-  if(_hsgC.err) h+='<div style="font-size:13px;color:var(--loss-red);font-weight:600;margin-top:8px;">'+csEsc(_hsgC.err)+'</div>';
+  if(_hsgC.err) h+='<div style="font-size:16px;color:#991b1b;font-weight:700;margin-top:10px;">'+csEsc(_hsgC.err)+'</div>';
   h+='</div>';
   el.style.display='block';
   if(h===_hsgC.html) return;   // re-renders on every data change; keep the QR steady
