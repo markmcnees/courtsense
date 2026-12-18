@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.261';
+const APP_VERSION='1.1.262';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1047,6 +1047,95 @@ function csSchoolInk(colors){
   return { ink:ink, inkRgb:rgb, mutedAlpha:alpha, muted:'rgba('+rgb+','+alpha+')', soft:'rgba('+rgb+','+Math.max(0.85,alpha)+')', cardA:cardA, fieldA:fieldA, redText:redText, redTextDeep:redTextDeep, onInkText:redTextDeep, stops:stops };
 }
 var CS_INK=csSchoolInk(SC&&SC.colors);
+// ── SUN MODE (2026-12-18) ─────────────────────────────────────────────────────────────────
+// One button, saved per phone (localStorage only): high contrast for bright sun. Off is the
+// normal look. On: gray text goes near-black, the cream background goes white, cards and fields
+// get solid dark borders, and every small text size (8 to 13px) is raised, both in the
+// stylesheets (read at boot and whenever a style is added) and in inline styles. Seven-column
+// stat grids take a smaller step so they still fit a phone.
+var CS_SUN_KEY='cs_sun';
+var CS_SUN_MAP={8:13,9:13,10:14,10.5:14,11:14,12:15,12.5:15,13:16};
+var CS_SUN_KEEP_MAP={8:10,9:11,10:11,10.5:12,11:12,12:13,12.5:13,13:13};
+var CS_SUN_KEEPS=['[style*="repeat(7,1fr)"]','.pgd-stats-grid','.stat-input-row','.cs-keep-size'];
+var _csSunSeen=(typeof WeakSet==='function')?new WeakSet():null, _csSunEl=null;
+function csSunIsOn(){ try{ return localStorage.getItem(CS_SUN_KEY)==='1'; }catch(e){ return false; } }
+function csSunActive(){ return document.documentElement.classList.contains('cs-sun'); }
+function csSunBtnLabel(){ return csSunActive()?'☀️ Sun on':'☀️ Sun'; }
+function csSunBtn(cls,style){
+  return '<button type="button" class="cs-sun-btn'+(cls?' '+cls:'')+'" aria-pressed="'+(csSunActive()?'true':'false')+'" aria-label="Sun mode: high contrast and bigger text" onclick="csSunToggle()"'+(style?' style="'+style+'"':'')+'>'+csSunBtnLabel()+'</button>';
+}
+function csSunToggle(){
+  var on=!csSunActive();
+  try{ localStorage.setItem(CS_SUN_KEY,on?'1':'0'); }catch(e){}
+  document.documentElement.classList.toggle('cs-sun',on);
+  if(_csSunEl) _csSunEl.media=on?'all':'not all';
+  document.querySelectorAll('.cs-sun-btn').forEach(function(b){ b.textContent=csSunBtnLabel(); b.setAttribute('aria-pressed',on?'true':'false'); });
+}
+// The raised class sizes live in their own sheet, switched on and off as a whole (its media), which
+// makes the browser restyle everything; a class on <html> alone left some elements at the old size.
+// Same selectors as the rule they raise, so they tie and win only by coming later (the sheet is
+// kept last in the head). A more specific rule that already sets a bigger size still wins, so sun
+// mode never shrinks text.
+function csSunSizeRules(parts,v){
+  return parts.join(',')+'{font-size:'+CS_SUN_MAP[v]+'px;}\n'
+    +CS_SUN_KEEPS.map(function(k){ return parts.map(function(x){ return k+' '+x; }).join(','); }).join(',')+'{font-size:'+CS_SUN_KEEP_MAP[v]+'px;}';
+}
+function csSunBaseCss(){
+  var P='html.cs-sun ', out=[];
+  out.push('html.cs-sun{--gray:#111827;--gray-light:#374151;--cream:#ffffff;--off-white:#ffffff;--charcoal:#111111;--black:#000000;--on-red-muted:var(--on-red);--on-red-soft:var(--on-red);--green:#166534;}');
+  out.push(P+'body{background:#ffffff;}');
+  out.push(P+'.card{border:2px solid #111111;box-shadow:none;}');
+  out.push(P+'.form-input,'+P+'.form-select{border:2px solid #111111;color:#000000;}');
+  out.push(P+'::placeholder{color:#374151;opacity:1;}');
+  out.push(P+'.btn{font-weight:700;}');
+  out.push('.cs-sun-btn{white-space:nowrap;}');
+  out.push('@media (max-width:420px){.header-user{gap:6px;}}');
+  out.push(P+'.cs-sun-btn{background:#111111!important;color:#ffffff!important;border-color:#111111!important;}');
+  out.push(P+'.header .cs-sun-btn,'+P+'#school-fans-overlay .cs-sun-btn{background:var(--on-red)!important;color:var(--red)!important;border-color:var(--on-red)!important;}');
+  // Inline sizes: the attribute rules beat the inline value only with !important.
+  Object.keys(CS_SUN_MAP).forEach(function(v){
+    var sel=['[style*="font-size:'+v+'px"]','[style*="font-size: '+v+'px"]'];
+    out.push(sel.map(function(x){ return P+x; }).join(',')+'{font-size:'+CS_SUN_MAP[v]+'px!important;}');
+    out.push(CS_SUN_KEEPS.map(function(k){ return sel.map(function(x){ return P+k+' '+x; }).join(','); }).join(',')+'{font-size:'+CS_SUN_KEEP_MAP[v]+'px!important;}');
+  });
+  return out.join('\n');
+}
+// Stylesheet sizes: one more specific rule per small size. Not !important, so an element's own
+// larger inline size still wins.
+function csSunScanRules(rules,out){
+  for(var i=0;i<rules.length;i++){
+    var r=rules[i];
+    if(r.media&&r.cssRules){ var sub=[]; csSunScanRules(r.cssRules,sub); if(sub.length) out.push('@media '+r.media.mediaText+'{'+sub.join('\n')+'}'); continue; }
+    if(!r.selectorText||!r.style||/cs-sun/.test(r.selectorText)) continue;
+    var m=/^(\d+(?:\.\d+)?)px$/.exec(r.style.fontSize||''); if(!m) continue;
+    var v=+m[1]; if(!CS_SUN_MAP[v]) v=Math.round(v); if(!CS_SUN_MAP[v]) continue;
+    var parts=r.selectorText.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+    if(parts.length) out.push(csSunSizeRules(parts,v));
+  }
+}
+function csSunScan(){
+  if(!_csSunEl) return;
+  var out=[];
+  Array.prototype.forEach.call(document.styleSheets||[],function(sh){
+    var o=sh.ownerNode; if(o&&(o.id==='cs-sun-base'||o.id==='cs-sun-classes')) return;
+    if(_csSunSeen&&_csSunSeen.has(sh)) return;
+    var rules; try{ rules=sh.cssRules; }catch(e){ return; }
+    if(!rules) return;
+    if(_csSunSeen) _csSunSeen.add(sh);
+    csSunScanRules(rules,out);
+  });
+  if(out.length) _csSunEl.textContent+='\n'+out.join('\n');
+  // Stay last in the head (a style added after this one would otherwise win the ties).
+  if(document.head.lastElementChild!==_csSunEl) document.head.appendChild(_csSunEl);
+}
+function csSunInstall(){
+  if(_csSunEl||!document.head) return;
+  var base=document.createElement('style'); base.id='cs-sun-base'; base.textContent=csSunBaseCss(); document.head.appendChild(base);
+  _csSunEl=document.createElement('style'); _csSunEl.id='cs-sun-classes'; _csSunEl.media=csSunActive()?'all':'not all'; document.head.appendChild(_csSunEl);
+  csSunScan();
+  if(typeof MutationObserver==='function') new MutationObserver(function(){ csSunScan(); }).observe(document.head,{childList:true});
+}
+try{ if(csSunIsOn()) document.documentElement.classList.add('cs-sun'); csSunInstall(); }catch(e){}
 (function injectApp(){
   var c=SC.colors;
   // Gold accent: config-driven via SC.colors.accent, falling back to the platform default so any school without an accent renders exactly as before.
@@ -1716,6 +1805,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     <h1>${SC.demoMode?'':'<a href="https://courtsense.app/" aria-label="CourtSense home" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;padding:8px;margin:-8px;">'}<span class="crown">${logoHTML('cs-logo-header',28,SC.abbrev,'vertical-align:middle;')}</span>${SC.demoMode?'':'</a>'} ${SC.displayName} <span class="sync-dot" id="sync-dot"></span></h1>
     <div class="header-user">
       <span class="header-username" id="header-username"></span>
+      ${csSunBtn('logout-btn','')}
       <button class="logout-btn" onclick="logout()">Logout</button>
     </div>
   </div>
@@ -2687,6 +2777,7 @@ ${HS_ACCOUNT_SIGNIN?'<div class="pv" id="parent-view" style="display:none;"></di
       <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;">
         <button onclick="hideLeonFans()" style="background:rgba(var(--on-red-rgb),var(--on-red-field));border:1px solid rgba(var(--on-red-rgb),0.3);color:var(--on-red);font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;padding:7px 18px;border-radius:20px;cursor:pointer;">&#x2715; Close</button>
         <button onclick="lfManualRefresh()" style="background:rgba(var(--on-red-rgb),var(--on-red-field));border:1px solid rgba(var(--on-red-rgb),0.3);color:var(--on-red);font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;padding:7px 14px;border-radius:20px;cursor:pointer;">&#x21BA; Refresh</button>
+        ${csSunBtn('',"background:rgba(var(--on-red-rgb),var(--on-red-field));border:1px solid rgba(var(--on-red-rgb),0.3);color:var(--on-red);font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;padding:7px 14px;border-radius:20px;cursor:pointer;")}
       </div>
       <div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;">
         <span id="lf-refresh-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;opacity:0.4;transition:opacity 0.3s;animation:pulse 2s infinite;"></span>
@@ -4262,6 +4353,7 @@ function hsGuestRender(){
     +(j.school?'<div style="font-size:15px;color:#374151;font-weight:600;">'+csEsc(j.school)+'</div>':'')
     +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:30px;letter-spacing:1px;line-height:1.1;">Court '+(+j.court)+' scorer</div>'
     +'<div style="font-size:15px;color:#374151;margin-top:4px;">Keep score for this court only. No sign-in, and nothing asks for your name.</div>'
+    +'<div style="margin-top:10px;">'+csSunBtn('',"min-height:44px;padding:8px 18px;border:2px solid #1a1a1a;border-radius:10px;background:#fff;color:#1a1a1a;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:1px;cursor:pointer;")+'</div>'
     +(_hsg.offline?'<div style="font-size:15px;color:var(--loss-red,#b91c1c);margin-top:6px;font-weight:600;">No connection right now. Scores may not be sending.</div>':'')
     +'</div>';
   var es=j.entries||[];
