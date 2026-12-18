@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.262';
+const APP_VERSION='1.1.263';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1048,16 +1048,26 @@ function csSchoolInk(colors){
 }
 var CS_INK=csSchoolInk(SC&&SC.colors);
 // ── SUN MODE (2026-12-18) ─────────────────────────────────────────────────────────────────
-// One button, saved per phone (localStorage only): high contrast for bright sun. Off is the
-// normal look. On: gray text goes near-black, the cream background goes white, cards and fields
-// get solid dark borders, and every small text size (8 to 13px) is raised, both in the
-// stylesheets (read at boot and whenever a style is added) and in inline styles. Seven-column
-// stat grids take a smaller step so they still fit a phone.
+// One button, saved per phone (localStorage only): maximum contrast for bright sun. Off is the
+// normal look. On (Mark's rule 2026-12-18: past AAA, aim for 15:1):
+// - all text pure black on pure white (21:1), every border and divider solid black, no shadows;
+// - light tinted chips and cards go white with a 2px black outline; solid colored buttons and
+//   badges go solid black with white text (21:1);
+// - wins stay dark green and losses dark red (about 13:1), never the school's own color;
+// - the school header keeps its deep school color (7:1 or better, white text);
+// - regular-weight body text goes medium (500), faded text goes solid;
+// - every small text size (8 to 13px) is raised, both in the stylesheets (read at boot and
+//   whenever a style is added) and in inline styles. Seven-column stat grids take a smaller step
+//   so they still fit a phone.
+// Colors are sorted by reading each element's own color with sun mode briefly off (csSunPick),
+// then marked with data-sun-* attributes; new or changed elements are sorted as they appear.
 var CS_SUN_KEY='cs_sun';
 var CS_SUN_MAP={8:13,9:13,10:14,10.5:14,11:14,12:15,12.5:15,13:16};
 var CS_SUN_KEEP_MAP={8:10,9:11,10:11,10.5:12,11:12,12:13,12.5:13,13:13};
 var CS_SUN_KEEPS=['[style*="repeat(7,1fr)"]','.pgd-stats-grid','.stat-input-row','.cs-keep-size'];
+var CS_SUN_GREEN='#023a1a', CS_SUN_RED='#650909';
 var _csSunSeen=(typeof WeakSet==='function')?new WeakSet():null, _csSunEl=null;
+var _csSunObs=null, _csSunQ=[], _csSunRaf=0, _csSunInk=null;
 function csSunIsOn(){ try{ return localStorage.getItem(CS_SUN_KEY)==='1'; }catch(e){ return false; } }
 function csSunActive(){ return document.documentElement.classList.contains('cs-sun'); }
 function csSunBtnLabel(){ return csSunActive()?'☀️ Sun on':'☀️ Sun'; }
@@ -1068,8 +1078,135 @@ function csSunToggle(){
   var on=!csSunActive();
   try{ localStorage.setItem(CS_SUN_KEY,on?'1':'0'); }catch(e){}
   document.documentElement.classList.toggle('cs-sun',on);
+  // Switch instantly both ways: animations stay off until the normal look has settled.
+  document.documentElement.classList.add('cs-sun-still');
+  if(!on) setTimeout(function(){ if(!csSunActive()) document.documentElement.classList.remove('cs-sun-still'); },80);
   if(_csSunEl) _csSunEl.media=on?'all':'not all';
   document.querySelectorAll('.cs-sun-btn').forEach(function(b){ b.textContent=csSunBtnLabel(); b.setAttribute('aria-pressed',on?'true':'false'); });
+  csSunWatch(on);
+}
+// ── Sun mode colors ──
+function csSunRgb(s){
+  var m=String(s||'').match(/rgba?\(([^)]+)\)/); if(!m) return null;
+  var p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);
+  return [p[0],p[1],p[2],p.length>3?p[3]:1];
+}
+function csSunLum(c){
+  var f=function(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); };
+  return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);
+}
+function csSunHsl(c){
+  var r=c[0]/255,g=c[1]/255,b=c[2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,h=0,s=0;
+  if(d){ s=d/(1-Math.abs(2*l-1)); h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4; h*=60; if(h<0) h+=360; }
+  return [h,s,l];
+}
+// The school's own colors (header, titles) are never read as win green or loss red.
+function csSunSchoolInk(){
+  if(_csSunInk) return _csSunInk;
+  var ink=(typeof CS_INK!=='undefined'&&CS_INK)||{}, list=[].concat(ink.stops||[],[ink.redText,ink.redTextDeep,ink.onInkText]);
+  _csSunInk={};
+  list.forEach(function(h){ var m=/^#?([0-9a-f]{6})$/i.exec(String(h||'')); if(m){ var n=parseInt(m[1],16); _csSunInk[[n>>16&255,n>>8&255,n&255].join(',')]=1; } });
+  return _csSunInk;
+}
+// One element, from its own computed look with sun mode off. region: the backdrop it sits on
+// ('light' or 'dark'). zone: true inside the school header, where school colors stay.
+// Returns { bg, ink, fg, w, op, region } (region: what its children sit on).
+function csSunPick(x){
+  var out={ bg:'', ink:'', fg:'', w:'', op:'', region:x.region };
+  var img=String(x.bgImage||'');
+  if(/gradient/.test(img)){
+    var g=csSunRgb(img);
+    if(g&&csSunLum(g)<0.4){ out.bg='keep'; out.region='dark'; }
+    else { out.bg='light'; out.region='light'; }
+  } else if(!/url\(/.test(img)){
+    var c=csSunRgb(x.bg);
+    if(c&&c[3]>0.02){
+      var back=x.region==='dark'?[0,0,0]:[255,255,255], a=Math.min(1,c[3]);
+      var mix=[0,1,2].map(function(k){ return c[k]*a+back[k]*(1-a); }), L=csSunLum(mix);
+      var chroma=Math.max(mix[0],mix[1],mix[2])-Math.min(mix[0],mix[1],mix[2]);
+      if(L<0.4){ out.bg=x.zone?'keep':'dark'; out.region='dark'; }
+      // A tint (a colored or gray chip) gets the white box; a page cream or off-white does not.
+      else if(x.region==='dark'||(L<0.93&&(chroma>=20||L<0.86))){ out.bg='light'; out.region='light'; }
+    }
+  }
+  if(out.region==='dark') out.ink='w';
+  else {
+    var t=csSunRgb(x.color);
+    if(t&&!csSunSchoolInk()[t.slice(0,3).join(',')]){
+      var h=csSunHsl(t);
+      if(h[1]>0.25&&h[2]<0.75&&h[0]>=80&&h[0]<=170) out.fg='g';
+      else if(h[1]>0.35&&h[2]<0.75&&(h[0]>=340||h[0]<=15)) out.fg='r';
+    }
+  }
+  if((+x.weight||400)<500&&!/bebas/i.test(x.family||'')) out.w='1';
+  if(x.opacity>=0.3&&x.opacity<1&&!x.disabled) out.op='1';
+  return out;
+}
+var CS_SUN_ATTRS={ bg:'data-sun-bg', ink:'data-sun-ink', fg:'data-sun-fg', w:'data-sun-w', op:'data-sun-op' };
+function csSunRegionOf(el){
+  for(var p=el&&el.parentElement;p&&p!==document.documentElement;p=p.parentElement){
+    var b=p.getAttribute('data-sun-bg');
+    if(b==='light') return 'light';
+    if(b==='dark'||b==='keep') return 'dark';
+  }
+  return 'light';
+}
+// Sort elements (each root and everything inside it). All reads happen with sun mode off, in one
+// pass, then all writes, so the page restyles twice at most.
+function csSunSort(roots){
+  if(!document.body) return;
+  var de=document.documentElement, list=[];
+  roots.forEach(function(r){
+    if(!r||r.nodeType!==1||!document.body.contains(r)) return;
+    if(r.closest&&r.closest('script,style,svg,head')) return;
+    list.push(r); Array.prototype.forEach.call(r.querySelectorAll('*'),function(e){ if(!/^(SCRIPT|STYLE)$/.test(e.tagName)&&!(e.closest&&e.closest('svg'))) list.push(e); });
+  });
+  if(!list.length) return;
+  var regions=new Map();
+  de.classList.remove('cs-sun');
+  list=list.filter(function(el){ return el!==document.body; });
+  var picks=list.map(function(el){
+    var cs=getComputedStyle(el), p=el.parentElement;
+    var region=regions.has(p)?regions.get(p):csSunRegionOf(el);
+    var pk=csSunPick({ bg:cs.backgroundColor, bgImage:cs.backgroundImage, color:cs.color, weight:cs.fontWeight,
+      family:cs.fontFamily, opacity:+cs.opacity, disabled:!!el.disabled, region:region, zone:!!(el.closest&&el.closest('.header')) });
+    regions.set(el,pk.region);
+    return pk;
+  });
+  if(csSunIsOn()) de.classList.add('cs-sun');
+  list.forEach(function(el,i){
+    var pk=picks[i];
+    Object.keys(CS_SUN_ATTRS).forEach(function(k){
+      var a=CS_SUN_ATTRS[k], v=pk[k];
+      if(v){ if(el.getAttribute(a)!==v) el.setAttribute(a,v); } else if(el.hasAttribute(a)) el.removeAttribute(a);
+    });
+  });
+}
+function csSunFlush(){
+  _csSunRaf=0;
+  var q=_csSunQ; _csSunQ=[];
+  if(!csSunActive()) return;
+  // Keep only the outermost queued elements.
+  var roots=q.filter(function(n,i){ return q.indexOf(n)===i&&!q.some(function(m){ return m!==n&&m.contains&&m.contains(n); }); });
+  csSunSort(roots);
+}
+function csSunQueue(n){
+  if(!n||n.nodeType!==1) return;
+  _csSunQ.push(n);
+  if(!_csSunRaf) _csSunRaf=setTimeout(csSunFlush,30);
+}
+function csSunWatch(on){
+  if(!document.body) return;
+  if(!on){ if(_csSunObs){ _csSunObs.disconnect(); _csSunObs=null; } return; }
+  csSunQueue(document.body);
+  if(_csSunObs||typeof MutationObserver!=='function') return;
+  _csSunObs=new MutationObserver(function(recs){
+    recs.forEach(function(r){
+      if(r.type==='attributes') csSunQueue(r.target);
+      else Array.prototype.forEach.call(r.addedNodes,csSunQueue);
+    });
+  });
+  _csSunObs.observe(document.body,{ childList:true, subtree:true, attributes:true, attributeFilter:['style','class','disabled'] });
 }
 // The raised class sizes live in their own sheet, switched on and off as a whole (its media), which
 // makes the browser restyle everything; a class on <html> alone left some elements at the old size.
@@ -1082,15 +1219,26 @@ function csSunSizeRules(parts,v){
 }
 function csSunBaseCss(){
   var P='html.cs-sun ', out=[];
-  out.push('html.cs-sun{--gray:#111827;--gray-light:#374151;--cream:#ffffff;--off-white:#ffffff;--charcoal:#111111;--black:#000000;--on-red-muted:var(--on-red);--on-red-soft:var(--on-red);--green:#166534;}');
-  out.push(P+'body{background:#ffffff;}');
-  out.push(P+'.card{border:2px solid #111111;box-shadow:none;}');
-  out.push(P+'.form-input,'+P+'.form-select{border:2px solid #111111;color:#000000;}');
-  out.push(P+'::placeholder{color:#374151;opacity:1;}');
+  out.push('html.cs-sun{--gray:#000000;--gray-light:#000000;--cream:#ffffff;--off-white:#ffffff;--charcoal:#000000;--black:#000000;--on-red-muted:var(--on-red);--on-red-soft:var(--on-red);--green:'+CS_SUN_GREEN+';}');
+  out.push(P+'body{background:#ffffff!important;}');
+  // Pure black text, solid black borders and dividers, nothing soft.
+  out.push(P+'body,'+P+'body *{color:#000000!important;border-color:#000000!important;box-shadow:none!important;text-shadow:none!important;}');
+  out.push(P+'[data-sun-ink="w"]{color:#ffffff!important;}');
+  out.push(P+'[data-sun-fg="g"]{color:'+CS_SUN_GREEN+'!important;}');
+  out.push(P+'[data-sun-fg="r"]{color:'+CS_SUN_RED+'!important;}');
+  out.push(P+'[data-sun-bg="light"]{background:#ffffff!important;outline:2px solid #000000;outline-offset:-2px;}');
+  out.push(P+'[data-sun-bg="dark"]{background:#000000!important;}');
+  out.push(P+'[data-sun-w]{font-weight:500!important;}');
+  out.push(P+'[data-sun-op]{opacity:1!important;}');
+  out.push(P+'.card{border:2px solid #000000!important;}');
+  out.push(P+'.form-input,'+P+'.form-select,'+P+'input,'+P+'select,'+P+'textarea{border:2px solid #000000!important;background:#ffffff!important;color:#000000!important;font-weight:600!important;}');
+  out.push(P+'::placeholder{color:#222222!important;opacity:1;}');
   out.push(P+'.btn{font-weight:700;}');
+  // No transitions in sun mode (and none while colors are sorted with cs-sun briefly off).
+  out.push('html.cs-sun-still *,html.cs-sun-still *::before,html.cs-sun-still *::after{transition:none!important;}');
   out.push('.cs-sun-btn{white-space:nowrap;}');
   out.push('@media (max-width:420px){.header-user{gap:6px;}}');
-  out.push(P+'.cs-sun-btn{background:#111111!important;color:#ffffff!important;border-color:#111111!important;}');
+  out.push(P+'.cs-sun-btn{background:#000000!important;color:#ffffff!important;border-color:#000000!important;}');
   out.push(P+'.header .cs-sun-btn,'+P+'#school-fans-overlay .cs-sun-btn{background:var(--on-red)!important;color:var(--red)!important;border-color:var(--on-red)!important;}');
   // Inline sizes: the attribute rules beat the inline value only with !important.
   Object.keys(CS_SUN_MAP).forEach(function(v){
@@ -1135,7 +1283,7 @@ function csSunInstall(){
   csSunScan();
   if(typeof MutationObserver==='function') new MutationObserver(function(){ csSunScan(); }).observe(document.head,{childList:true});
 }
-try{ if(csSunIsOn()) document.documentElement.classList.add('cs-sun'); csSunInstall(); }catch(e){}
+try{ if(csSunIsOn()) document.documentElement.classList.add('cs-sun','cs-sun-still'); csSunInstall(); if(csSunIsOn()) csSunWatch(true); }catch(e){}
 (function injectApp(){
   var c=SC.colors;
   // Gold accent: config-driven via SC.colors.accent, falling back to the platform default so any school without an accent renders exactly as before.
