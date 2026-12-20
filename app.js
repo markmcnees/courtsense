@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.263';
+const APP_VERSION='1.1.264';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -749,7 +749,24 @@ const _DEMO = {
     dr15b:{id:'dr15b', playerId:'sd15', player:'sd15', date:'2026-04-24', time:17.7},
     dr16a:{id:'dr16a', playerId:'sd16', player:'sd16', date:'2026-03-20', time:19.4},
     dr16b:{id:'dr16b', playerId:'sd16', player:'sd16', date:'2026-04-24', time:18.6}
-  }
+  },
+  // Tryout sign-ups for Players > Recruiting (HS RECRUITING block). Made-up people, first name
+  // and last initial only, and no contacts at all. Ratings are station id -> 1 to 10, as the
+  // worker's /hs/prospects/list sends them. Read only by hsRecDemoRows, in demo mode.
+  prospects: [
+    {id:'pr_d0000000000000a1', firstName:'Avery',   lastName:'M.', gradYear:2028, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:9,pass:8,defense:8,hit:9,block:7,set:8,court:9,comm:8}},
+    {id:'pr_d0000000000000a2', firstName:'Jordan',  lastName:'K.', gradYear:2029, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:7,pass:9,defense:9,hit:6,block:6,set:8,court:8,comm:9}},
+    {id:'pr_d0000000000000a3', firstName:'Kayla',   lastName:'P.', gradYear:2027, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:8,pass:7,defense:7,hit:8,block:8,set:6,court:7,comm:7}},
+    {id:'pr_d0000000000000a4', firstName:'Maya',    lastName:'L.', gradYear:2030, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:6,pass:7,defense:6,hit:5,block:5,set:7,court:6,comm:8}},
+    {id:'pr_d0000000000000a5', firstName:'Brooke',  lastName:'T.', gradYear:2028, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:8,pass:8,defense:7,hit:7,set:9}},
+    {id:'pr_d0000000000000a6', firstName:'Reese',   lastName:'H.', gradYear:2029, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:5,pass:6,defense:7}},
+    {id:'pr_d0000000000000a7', firstName:'Natalie', lastName:'G.', gradYear:2028, stage:'tryout', stageAt:1, rosterPid:null, ratings:{}},
+    {id:'pr_d0000000000000a8', firstName:'Emma',    lastName:'W.', gradYear:2030, stage:'tryout', stageAt:1, rosterPid:null, ratings:{}},
+    {id:'pr_d0000000000000a9', firstName:'Lila',    lastName:'C.', gradYear:2029, stage:'new',    stageAt:1, rosterPid:null, ratings:{}},
+    {id:'pr_d000000000000b10', firstName:'Sophie',  lastName:'D.', gradYear:2028, stage:'new',    stageAt:1, rosterPid:null, ratings:{}},
+    {id:'pr_d000000000000b11', firstName:'Harper',  lastName:'N.', gradYear:2030, stage:'new',    stageAt:1, rosterPid:null, ratings:{}},
+    {id:'pr_d000000000000b12', firstName:'Quinn',   lastName:'B.', gradYear:2027, stage:'not_this_year', stageAt:1, rosterPid:null, ratings:{}}
+  ]
 };
 
 // ============================================================
@@ -3032,6 +3049,7 @@ ${DEMO_CLUB ? `
       <li><span class="demo-guide-num">5</span><div class="demo-guide-content"><h3>Open the planner</h3><p>Planner tab → enter ${COACH_LABEL} PIN 1234. Set lineups for upcoming matches. Try the auto-pair feature.</p></div></li>
       <li><span class="demo-guide-num">6</span><div class="demo-guide-content"><h3>Try the Excel export</h3><p>Manage, then Import/Export. Roster, results, schedule all in one workbook.</p></div></li>
       <li><span class="demo-guide-num">7</span><div class="demo-guide-content"><h3>Check the live scoring view</h3><p>From any dual, tap "Live Score." Mobile-friendly view for keeping score on the sand.</p></div></li>
+      <li><span class="demo-guide-num">8</span><div class="demo-guide-content"><h3>Run tryouts</h3><p>Players, then Recruiting. Tap Tryout ratings to see sign-ups ranked by station scores. Open one to rate a station or add them to the roster.</p></div></li>
     </ol>
   </div>
 </div>
@@ -16324,7 +16342,11 @@ function glRefreshRoster(pid){
 //   sessionStorage.
 // - Prospect data is only ever written with textContent and setAttribute. The one innerHTML
 //   below is the sign-up link card, which holds no prospect data.
-// - The demo school shows the empty state and never calls the worker.
+// - The demo school shows made-up sign-ups from _DEMO.prospects and never calls the worker:
+//   stages, ratings and Made team change memory only, and no contact appears.
+// - Tryout ratings: each sign-up carries a 1 to 10 rating per station (/hs/prospects/rate,
+//   coach only). The Tryout ratings chip ranks everyone in Tryout by their average over the
+//   stations rated; a blank station is unrated, never a 0.
 // - Data refreshes (refreshCurrent) re-render from memory; the list is fetched again only when
 //   it is first shown or older than a minute, so an open sign-up never closes under the coach.
 var HS_REC_STAGES=[['new','Signed up'],['tryout','Tryout'],['made_team','Made team'],['not_this_year','Not this year']];
@@ -16334,6 +16356,26 @@ var HS_REC_MSG={
   error:'Something went wrong. Try again.'
 };
 var _hsRec={status:'idle',rows:[],waiting:0,stage:'new',seq:0,loadedAt:0,detail:null};
+// The eight tryout stations, in the order the station pages run them. The ids are the worker's
+// TRYOUT_STATIONS (src/hs-prospects.ts); keep the two in step.
+var HS_REC_STATIONS=[['serve','Serving'],['pass','Passing'],['defense','Defense'],['hit','Hitting'],['block','Blocking'],['set','Setting'],['court','Court Sense'],['comm','Communication']];
+// Average over the stations with a real rating (1 to 10), and how many that is.
+function hsRecScore(ratings){
+  var sum=0,n=0;
+  HS_REC_STATIONS.forEach(function(s){ var v=ratings&&ratings[s[0]]; if(typeof v==='number'&&v>=1&&v<=10){ sum+=v; n++; } });
+  return {avg:n?sum/n:0,n:n};
+}
+// Everyone in Tryout, rated first: highest average, then more stations rated, then by name.
+function hsRecRanked(){
+  return _hsRec.rows.filter(function(r){ return (r.stage||'new')==='tryout'; })
+    .map(function(r){ return {p:r,s:hsRecScore(r.ratings)}; })
+    .sort(function(a,b){
+      if(!!a.s.n!==!!b.s.n) return a.s.n?-1:1;
+      return (b.s.avg-a.s.avg)||(b.s.n-a.s.n)||String(a.p.lastName||'').localeCompare(String(b.p.lastName||''))||String(a.p.firstName||'').localeCompare(String(b.p.firstName||''));
+    });
+}
+// Demo only: a fresh copy of the made-up sign-ups.
+function hsRecDemoRows(){ return JSON.parse(JSON.stringify((typeof _DEMO!=='undefined'&&_DEMO.prospects)||[])); }
 function hsRecMode(){ return !SC.tiersEnabled; }
 function hsRecClear(){ _hsRec={status:'idle',rows:[],waiting:0,stage:'new',seq:_hsRec.seq+1,loadedAt:0,detail:null}; }
 function hsRecStageLabel(s){ for(var i=0;i<HS_REC_STAGES.length;i++){ if(HS_REC_STAGES[i][0]===s) return HS_REC_STAGES[i][1]; } return 'Signed up'; }
@@ -16387,7 +16429,7 @@ var _HR_GHOST='background:#fff;color:#082A4F;border:1px solid #082A4F;';
 
 // Entry point from renderRecruiting on a high school.
 function hsRecShow(){
-  if(SC.demoMode){ _hsRec.status='ok'; _hsRec.rows=[]; _hsRec.waiting=0; _hsRec.detail=null; hsRecRender(); return; }
+  if(SC.demoMode){ if(_hsRec.status!=='ok'){ _hsRec.status='ok'; _hsRec.rows=hsRecDemoRows(); _hsRec.waiting=2; _hsRec.detail=null; } hsRecRender(); return; }
   var stale=!_hsRec.loadedAt||(Date.now()-_hsRec.loadedAt>60000);
   if(!_hsRec.detail&&_hsRec.status!=='loading'&&(_hsRec.status==='idle'||stale)){ hsRecLoad(); return; }
   hsRecRender();
@@ -16460,7 +16502,10 @@ function hsRecRender(){
     var on=_hsRec.stage===s[0];
     chips.appendChild(_hrBtn(s[1]+' ('+n+')','flex:0 0 auto;white-space:nowrap;border-radius:16px;'+(on?_HR_PRIMARY:_HR_GHOST),function(){ _hsRec.stage=s[0]; hsRecRender(); }));
   });
+  var onRanked=_hsRec.stage==='ratings';
+  chips.appendChild(_hrBtn('Tryout ratings','flex:0 0 auto;white-space:nowrap;border-radius:16px;'+(onRanked?_HR_PRIMARY:_HR_GHOST),function(){ _hsRec.stage='ratings'; hsRecRender(); }));
   card.appendChild(chips);
+  if(onRanked){ hsRecRenderRanked(card); return; }
 
   var shown=_hsRec.rows.filter(function(r){ return (r.stage||'new')===_hsRec.stage; });
   if(!shown.length){
@@ -16479,11 +16524,43 @@ function hsRecRender(){
   });
 }
 
+// ---- Tryout ratings, ranked ----------------------------------------------------
+function hsRecRenderRanked(card){
+  var list=hsRecRanked();
+  card.appendChild(_hrEl('p',{style:'font-size:13px;color:var(--gray);line-height:1.5;margin:0 0 10px;'},
+    'Everyone in Tryout, ranked by their average station rating. Open a player to rate a station or add them to the roster.'));
+  if(!list.length){
+    card.appendChild(_hrEl('p',{'class':'hs-rec-empty',style:'font-size:14px;color:var(--charcoal);margin:6px 0;'},'Move sign-ups to Tryout to rate and rank them here.'));
+    return;
+  }
+  var rank=0, total=HS_REC_STATIONS.length;
+  list.forEach(function(x){
+    var p=x.p, sc=x.s;
+    var b=_hrEl('button',{type:'button','class':'hs-rec-rank',style:'display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--gray-lighter,#E6DDCC);border-radius:10px;padding:10px 12px;margin:0 0 8px;cursor:pointer;font:inherit;color:inherit;'});
+    b.appendChild(_hrEl('div',{style:'flex:0 0 36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;'+(sc.n?'background:#082A4F;color:#fff;':'background:#F0F0F0;color:var(--gray);')},sc.n?String(++rank):''));
+    var mid=_hrEl('div',{style:'flex:1;min-width:0;'});
+    mid.appendChild(_hrEl('div',{style:'font-weight:700;font-size:15px;color:#082A4F;overflow-wrap:anywhere;'},((p.firstName||'')+' '+(p.lastName||'')).trim()||'Player'));
+    mid.appendChild(_hrEl('div',{style:'font-size:13px;color:var(--gray);margin-top:2px;'},(p.gradYear?'Class of '+p.gradYear+' · ':'')+sc.n+' of '+total+' stations rated'));
+    b.appendChild(mid);
+    b.appendChild(_hrEl('div',{'class':'hs-rec-avg',style:'flex:0 0 auto;text-align:right;'+(sc.n?'font-family:\'Bebas Neue\',sans-serif;font-size:26px;letter-spacing:1px;color:#0081AB;':'font-size:12px;color:var(--gray);')},sc.n?sc.avg.toFixed(1):'Not rated'));
+    b.addEventListener('click',function(){ hsRecOpenDetail(p.id); });
+    card.appendChild(b);
+  });
+}
+
 // ---- One sign-up --------------------------------------------------------------
 function hsRecOpenDetail(id){
   var d={id:id,status:'loading',prospect:null,busy:false,confirm:'',msg:'',rosterPid:null};
   if(typeof glClear==='function') glClear('rec:'+id+':');
   _hsRec.detail=d;
+  if(SC.demoMode){
+    // Demo: the row itself, with no contacts at all. Nothing is fetched.
+    var row=_hsRec.rows.filter(function(r){ return r.id===id; })[0];
+    if(row){ d.prospect=JSON.parse(JSON.stringify(row)); d.prospect.contacts={}; d.rosterPid=row.rosterPid||null; d.status='ok'; } else d.status='gone';
+    hsRecRender();
+    try{ window.scrollTo(0,0); }catch(e){}
+    return;
+  }
   var token=_hsCoachToken();
   if(!token){ d.status='signin'; hsRecRender(); return; }
   hsRecRender();
@@ -16526,7 +16603,9 @@ function hsRecRenderDetail(card){
   card.appendChild(_hrEl('div',{'class':'hs-rec-name',style:'font-family:\'Bebas Neue\',sans-serif;font-size:26px;letter-spacing:1px;color:#082A4F;line-height:1.1;overflow-wrap:anywhere;'},((p.firstName||'')+' '+(p.lastName||'')).trim()||'Player'));
   if(p.gradYear) card.appendChild(_hrEl('div',{style:'font-size:14px;color:var(--gray);'},'Class of '+p.gradYear));
 
-  if(d.rosterPid&&!c.playerEmail&&!c.playerPhone&&!c.parent1&&!c.parent2){
+  if(SC.demoMode){
+    card.appendChild(_hrEl('p',{style:'font-size:14px;color:var(--gray);line-height:1.5;margin:12px 0 0;'},'Contact details for the player and each parent or guardian show here in the live version.'));
+  }else if(d.rosterPid&&!c.playerEmail&&!c.playerPhone&&!c.parent1&&!c.parent2){
     card.appendChild(_hrEl('p',{style:'font-size:14px;margin:12px 0 0;'},'Contact details now live on the player\'s roster card.'));
   }else{
     _hrSection(card,'Player');
@@ -16562,6 +16641,8 @@ function hsRecRenderDetail(card){
     card.appendChild(stages);
   }
 
+  hsRecRenderRatings(card,d,p);
+
   var team=_hrEl('div',{'class':'hs-rec-team',style:'margin-top:16px;'});
   var first=p.firstName||'this player';
   if(d.rosterPid){
@@ -16585,6 +16666,52 @@ function hsRecRenderDetail(card){
   card.appendChild(team);
   if(d.msg) card.appendChild(_hrEl('p',{'class':'hs-rec-msg',style:'font-size:13px;color:var(--red,#B3261E);font-weight:600;margin:10px 0 0;'},d.msg));
 }
+// The station ratings on one sign-up: a 1 to 10 picker per station, read only once the player
+// is on the roster. Each change saves that one station.
+function hsRecRenderRatings(card,d,p){
+  var r=p.ratings||{}, sc=hsRecScore(r), locked=!!d.rosterPid, total=HS_REC_STATIONS.length;
+  _hrSection(card,'Tryout ratings');
+  card.appendChild(_hrEl('div',{'class':'hs-rec-score',style:'font-size:14px;color:var(--charcoal);margin:0 0 8px;'},
+    sc.n?('Average '+sc.avg.toFixed(1)+' over '+sc.n+' of '+total+' stations'):(locked?'No stations were rated.':'Not rated yet. Pick 1 to 10 at each station.')));
+  var grid=_hrEl('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;'});
+  HS_REC_STATIONS.forEach(function(s){
+    var cell=_hrEl('label',{style:'display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--charcoal);min-width:0;'});
+    cell.appendChild(_hrEl('span',{style:'font-weight:600;'},s[1]));
+    var sel=_hrEl('select',{'class':'hs-rec-rate','data-station':s[0],'aria-label':s[1]+' rating',style:'min-height:44px;font-size:16px;padding:6px 8px;border:1px solid var(--gray-lighter,#E6DDCC);border-radius:8px;background:#fff;color:inherit;'});
+    sel.appendChild(_hrEl('option',{value:''},'Not rated'));
+    for(var i=1;i<=10;i++){ var o=_hrEl('option',{value:String(i)},String(i)); if(r[s[0]]===i) o.selected=true; sel.appendChild(o); }
+    if(locked||d.busy) sel.disabled=true;
+    sel.addEventListener('change',function(){ hsRecRate(s[0],sel.value===''?null:parseInt(sel.value,10)); });
+    cell.appendChild(sel);
+    grid.appendChild(cell);
+  });
+  card.appendChild(grid);
+}
+function hsRecRate(station,rating){
+  var d=_hsRec.detail; if(!d||d.busy||!d.prospect||d.rosterPid) return;
+  var apply=function(ratings){ d.prospect.ratings=ratings; hsRecPatchRow(d.id,{ratings:JSON.parse(JSON.stringify(ratings))}); };
+  if(SC.demoMode){
+    var mine=Object.assign({},d.prospect.ratings||{});
+    if(rating===null) delete mine[station]; else mine[station]=rating;
+    apply(mine); hsRecRender(); return;
+  }
+  var token=_hsCoachToken();
+  if(!token){ d.status='signin'; hsRecRender(); return; }
+  d.busy=true; d.msg=''; hsRecRender();
+  _hrPost('/hs/prospects/rate',{dbRoot:DB_ROOT,token:token,prospectId:d.id,station:station,rating:rating}).then(function(res){
+    if(_hsRec.detail!==d) return;
+    d.busy=false;
+    var j=res.j;
+    if(res.status===200&&j&&j.ok===true&&j.ratings&&typeof j.ratings==='object'){
+      apply(j.ratings);
+    }else if(j&&j.code==='made_team'){
+      d.msg='This player is already on the roster.'; _hsRec.loadedAt=0;
+    }else{
+      _hrDetailRefused(d,res);
+    }
+    hsRecRender();
+  });
+}
 // A refused stage or Made team call on an open sign-up: sign-in sends the whole view to the
 // sign-in message, anything else is a plain line under the buttons.
 function _hrDetailRefused(d,res){
@@ -16594,6 +16721,7 @@ function _hrDetailRefused(d,res){
 }
 function hsRecSetStage(stage){
   var d=_hsRec.detail; if(!d||d.busy||!d.prospect||d.rosterPid) return;
+  if(SC.demoMode){ d.prospect.stage=stage; hsRecPatchRow(d.id,{stage:stage}); hsRecRender(); return; }
   var token=_hsCoachToken();
   if(!token){ d.status='signin'; hsRecRender(); return; }
   d.busy=true; d.msg=''; hsRecRender();
@@ -16615,6 +16743,15 @@ function hsRecSetStage(stage){
 // double tap is harmless; busy keeps the buttons off while the call is out.
 function hsRecMadeTeam(confirmDuplicate){
   var d=_hsRec.detail; if(!d||d.busy||!d.prospect||d.rosterPid) return;
+  if(SC.demoMode){
+    // Demo: the new player joins the in-memory roster (db is null, so fbSet is the demo
+    // writer). The same roster id the worker would use.
+    var pid='phs'+d.id.slice(3), pr=d.prospect;
+    if(!db&&!gP(pid)) fbSet('players/'+pid,{id:pid,firstName:pr.firstName||'',lastName:pr.lastName||'',classYear:_importClassYear(pr.gradYear)||'FR',court:1,jersey:null,active:true});
+    d.rosterPid=pid; d.confirm=''; pr.stage='made_team'; pr.rosterPid=pid;
+    hsRecPatchRow(d.id,{stage:'made_team',rosterPid:pid});
+    toast('Added to the roster.'); hsRecRender(); return;
+  }
   var token=_hsCoachToken();
   if(!token){ d.status='signin'; hsRecRender(); return; }
   d.busy=true; d.msg=''; hsRecRender();
@@ -16641,6 +16778,7 @@ function hsRecMadeTeam(confirmDuplicate){
 // The app invite reuses the roster's own invite flow. The roster listener brings the new
 // player in a moment after Made team; until then there is nothing to invite.
 function hsRecInvite(pid){
+  if(SC.demoMode){ toast(DEMO_LIVE_NOTE); return; }
   if(!gP(pid)){ toast('The roster is still updating. Try again in a moment.'); return; }
   hsInvitePlayer(pid);
 }
