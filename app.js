@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.264';
+const APP_VERSION='1.1.265';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -758,7 +758,7 @@ const _DEMO = {
     {id:'pr_d0000000000000a2', firstName:'Jordan',  lastName:'K.', gradYear:2029, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:7,pass:9,defense:9,hit:6,block:6,set:8,court:8,comm:9}},
     {id:'pr_d0000000000000a3', firstName:'Kayla',   lastName:'P.', gradYear:2027, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:8,pass:7,defense:7,hit:8,block:8,set:6,court:7,comm:7}},
     {id:'pr_d0000000000000a4', firstName:'Maya',    lastName:'L.', gradYear:2030, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:6,pass:7,defense:6,hit:5,block:5,set:7,court:6,comm:8}},
-    {id:'pr_d0000000000000a5', firstName:'Brooke',  lastName:'T.', gradYear:2028, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:8,pass:8,defense:7,hit:7,set:9}},
+    {id:'pr_d0000000000000a5', firstName:'Brooke',  lastName:'T.', gradYear:2028, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:8,pass:8,defense:8,hit:7,set:9}},
     {id:'pr_d0000000000000a6', firstName:'Reese',   lastName:'H.', gradYear:2029, stage:'tryout', stageAt:1, rosterPid:null, ratings:{serve:5,pass:6,defense:7}},
     {id:'pr_d0000000000000a7', firstName:'Natalie', lastName:'G.', gradYear:2028, stage:'tryout', stageAt:1, rosterPid:null, ratings:{}},
     {id:'pr_d0000000000000a8', firstName:'Emma',    lastName:'W.', gradYear:2030, stage:'tryout', stageAt:1, rosterPid:null, ratings:{}},
@@ -16500,11 +16500,14 @@ function hsRecRender(){
   HS_REC_STAGES.forEach(function(s){
     var n=_hsRec.rows.filter(function(r){ return (r.stage||'new')===s[0]; }).length;
     var on=_hsRec.stage===s[0];
-    chips.appendChild(_hrBtn(s[1]+' ('+n+')','flex:0 0 auto;white-space:nowrap;border-radius:16px;'+(on?_HR_PRIMARY:_HR_GHOST),function(){ _hsRec.stage=s[0]; hsRecRender(); }));
+    var c=chips.appendChild(_hrBtn(s[1]+' ('+n+')','flex:0 0 auto;white-space:nowrap;border-radius:16px;'+(on?_HR_PRIMARY:_HR_GHOST),function(){ _hsRec.stage=s[0]; hsRecRender(); }));
+    c.setAttribute('aria-pressed',on?'true':'false');
   });
   var onRanked=_hsRec.stage==='ratings';
-  chips.appendChild(_hrBtn('Tryout ratings','flex:0 0 auto;white-space:nowrap;border-radius:16px;'+(onRanked?_HR_PRIMARY:_HR_GHOST),function(){ _hsRec.stage='ratings'; hsRecRender(); }));
+  var rc=chips.appendChild(_hrBtn('Tryout ratings','flex:0 0 auto;white-space:nowrap;border-radius:16px;'+(onRanked?_HR_PRIMARY:_HR_GHOST),function(){ _hsRec.stage='ratings'; hsRecRender(); }));
+  rc.setAttribute('aria-pressed',onRanked?'true':'false');
   card.appendChild(chips);
+  hsRecChipIntoView(chips);
   if(onRanked){ hsRecRenderRanked(card); return; }
 
   var shown=_hsRec.rows.filter(function(r){ return (r.stage||'new')===_hsRec.stage; });
@@ -16522,6 +16525,20 @@ function hsRecRender(){
     b.addEventListener('click',function(){ hsRecOpenDetail(p.id); });
     card.appendChild(b);
   });
+}
+
+// Every redraw builds the chip row again, scrolled back to the start, so a chosen chip near the
+// end (Tryout ratings) sat off screen on a phone. Scroll the row itself, never the page, so the
+// chosen chip shows. Display only; a missing layout API leaves the row as it is.
+function hsRecChipIntoView(chips){
+  try{
+    var act=null;
+    for(var i=0;i<chips.children.length;i++){ if(chips.children[i].getAttribute('aria-pressed')==='true'){ act=chips.children[i]; break; } }
+    if(!act||typeof act.getBoundingClientRect!=='function'||typeof chips.getBoundingClientRect!=='function') return;
+    var cr=chips.getBoundingClientRect(), br=act.getBoundingClientRect();
+    if(br.right>cr.right) chips.scrollLeft+=br.right-cr.right+8;
+    else if(br.left<cr.left) chips.scrollLeft-=cr.left-br.left+8;
+  }catch(e){}
 }
 
 // ---- Tryout ratings, ranked ----------------------------------------------------
