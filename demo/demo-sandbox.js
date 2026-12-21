@@ -100,6 +100,13 @@
     } catch (e) {}
   }
   demo.toast = demoToast;
+  // The banner wraps to two lines on a phone: keep the page clear of it at any width.
+  function fitBanner(){
+    var b = document.getElementById('cs-demo-banner');
+    if (b && document.body) document.body.style.setProperty('padding-top', b.offsetHeight + 'px', 'important');
+  }
+  document.addEventListener('DOMContentLoaded', fitBanner);
+  window.addEventListener('resize', fitBanner);
   // Links stay inside /demo/: a link to a live page that has a demo copy opens the copy, and a
   // tap on a link to any other page shows a note instead.
   var TWINS = ['/pickup/poll/', '/pickup/', '/partners/'];
@@ -150,7 +157,14 @@
     if (v['.sv'] === 'timestamp') return Date.now();
     var keys = Object.keys(v), out = {}, n = 0;
     keys.forEach(function(k){ var c = clean(v[k]); if (c !== null){ out[k] = c; n++; } });
-    return n ? out : null;
+    if (!n) return null;
+    // As the real database answers: keys that are all whole numbers, more than half of them
+    // filled from 0 up, come back as a list.
+    var kept = Object.keys(out), max = -1;
+    for (var i = 0; i < kept.length; i++){ if (!/^(0|[1-9][0-9]*)$/.test(kept[i])) return out; max = Math.max(max, +kept[i]); }
+    if (kept.length * 2 <= max + 1) return out;
+    var arr = []; for (var j = 0; j <= max; j++) arr.push(j in out ? out[j] : null);
+    return arr;
   }
   function getAt(p){
     var node = tree;
