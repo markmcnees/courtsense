@@ -161,6 +161,10 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .src-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);background:var(--gray-lighter);border-radius:4px;padding:2px 6px;margin-right:6px;}
 .btn-gold{background:var(--accent);color:var(--navy-deep);}
 .btn-gold:active{filter:brightness(.95);}
+#amb-apply-btn:disabled{opacity:.55;cursor:default;}
+.amb-bar-lbl{display:flex;justify-content:space-between;font-size:15px;margin-top:10px;}
+.amb-track{height:14px;background:#E4DDCF;border-radius:7px;overflow:hidden;margin-top:4px;}
+.amb-fill{height:100%;width:0;background:#217F7F;border-radius:7px;}
 
 .gated{display:none;}
 .gated.on{display:block;}
@@ -237,6 +241,51 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
   <!-- OVERVIEW TAB: read-only stat blocks ported from community/dashboard. Default
        tab on load. once('value') reads only; no writes from this tab. -->
   <div id="tab-overview" class="tab-panel active">
+
+    <!-- AMBASSADOR: the Pickup Ambassador program. Shown when the address carries
+         ?ambassador=1 (the link on /ambassador/) or the player has applied. Status and
+         progress come from the worker's /ambassador/mine; the application goes to
+         /ambassador/apply. Typed answers and every worker string are set as text. -->
+    <section class="section" id="amb-card" style="display:none;border-left:4px solid #F2B22E;">
+      <h3>Pickup Ambassador</h3>
+      <div id="amb-loading" class="help">Checking the Ambassador program...</div>
+      <div id="amb-apply" style="display:none;">
+        <p class="sub">Host 4 games on CourtSense in 8 weeks with 20 different players between them, and we'll send you an official Wilson AVP OPTX game ball, mailed within 2 weeks of completing the challenge. <span id="amb-left"></span></p>
+        <div class="fg">
+          <label class="lbl" for="amb-city">Your city</label>
+          <input class="inp" id="amb-city" type="text" maxlength="60" autocomplete="address-level2">
+        </div>
+        <div class="fg" style="margin-top:12px;">
+          <label class="lbl" for="amb-game">The game you run</label>
+          <textarea class="inp" id="amb-game" rows="3" maxlength="300" placeholder="Where and when you play, and about how many players come"></textarea>
+        </div>
+        <label class="sms-agree" style="margin-top:12px;">
+          <input type="checkbox" id="amb-adult">
+          <span>I am 18 or older.</span>
+        </label>
+        <label class="sms-agree">
+          <input type="checkbox" id="amb-agree">
+          <span>I agree to the program terms: only games I host on CourtSense count, and only players with a confirmed CourtSense account who are in the game (not me). The 8 weeks start at my first game with 3 or more players besides me. One ball per person. If I earn a ball, I'll post a photo with it on my own account, and CourtSense may reshare it. Limited to 10 balls. First come, first served. CourtSense may end the program at any time.</span>
+        </label>
+        <div class="err" id="amb-err"></div>
+        <div class="actions" style="margin-top:12px;">
+          <button type="button" class="btn btn-gold btn-w" id="amb-apply-btn" onclick="doAmbApply()" disabled>Apply</button>
+        </div>
+      </div>
+      <div id="amb-msg" class="note" style="display:none;"></div>
+      <div id="amb-progress" style="display:none;">
+        <div class="amb-bars">
+          <div class="amb-bar-lbl"><span>Games</span><strong id="amb-games"></strong></div>
+          <div class="amb-track"><div class="amb-fill" id="amb-games-fill"></div></div>
+          <div class="amb-bar-lbl"><span>Different players</span><strong id="amb-players"></strong></div>
+          <div class="amb-track"><div class="amb-fill" id="amb-players-fill"></div></div>
+        </div>
+        <div class="help" id="amb-when" style="font-size:14px;margin-top:8px;"></div>
+        <div class="actions" style="margin-top:12px;">
+          <a class="btn btn-gold btn-w" href="/pickup/">Post a game</a>
+        </div>
+      </div>
+    </section>
 
     <!-- 1) RATING CARD -->
     <section class="section">
@@ -1999,8 +2048,70 @@ async function onLogin(player){
   // Overview is the default tab, so it must render on first paint for a logged-in
   // user. Read-only; defensive (unrated players hit the empty state, not an error).
   loadOverview();
+  loadAmbassador();
   maybeShowWelcome();
   maybeOpenTab();
+}
+
+// ── Pickup Ambassador ────────────────────────────────────────────────────────
+// The worker decides who may apply and counts the games and players; this page only shows
+// the state it answers with. Typed answers leave the page only in the apply call.
+const AMB_LINK = (function(){ try { return new URLSearchParams(window.location.search).get('ambassador') === '1'; } catch(e){ return false; } })();
+function ambPart(id){ ['amb-loading','amb-apply','amb-msg','amb-progress'].forEach(function(x){ $(x).style.display = x === id ? '' : 'none'; }); }
+function ambMsg(text){ $('amb-msg').textContent = text; ambPart('amb-msg'); }
+function ambDay(ms){ return new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+function ambUpdateBtn(){ $('amb-apply-btn').disabled = !($('amb-adult').checked && $('amb-agree').checked && $('amb-city').value.trim().length >= 2 && $('amb-game').value.trim()); }
+async function ambPost(path, body){
+  try {
+    const r = await fetch(AUTH_WORKER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(function(){ return null; });
+    return { status: r.status, j: j || {} };
+  } catch(e){ return { status: 0, j: {} }; }
+}
+function ambShowProgress(app, p){
+  ambPart('amb-progress');
+  const g = Math.min(p.games, p.goalGames), n = Math.min(p.players, p.goalPlayers);
+  $('amb-games').textContent = p.games + ' of ' + p.goalGames;
+  $('amb-players').textContent = p.players + ' of ' + p.goalPlayers;
+  $('amb-games-fill').style.width = Math.round(100 * g / p.goalGames) + '%';
+  $('amb-players-fill').style.width = Math.round(100 * n / p.goalPlayers) + '%';
+  let when;
+  if(app.status === 'shipped') when = 'You did it. Your ball is on its way. Thank you for growing the game.';
+  else if(app.qualifiedAt) when = 'You did it. We are checking your games now, and your ball will be in the mail by ' + ambDay(app.shipBy) + '.';
+  else if(p.expired) when = 'Your 8 weeks ended on ' + ambDay(p.endsAt) + '. Questions? Email mark@courtsense.app.';
+  else if(p.startAt) when = p.daysLeft + (p.daysLeft === 1 ? ' day' : ' days') + ' left. Your 8 weeks end ' + ambDay(p.endsAt) + '.';
+  else when = 'Your 8 weeks start at your first game on CourtSense with 3 or more players besides you.';
+  $('amb-when').textContent = when;
+}
+async function loadAmbassador(){
+  const token = (CourtSenseAuth.isVerified && CourtSenseAuth.isVerified()) ? CourtSenseAuth.getSessionToken() : null;
+  if(!token){ if(AMB_LINK){ $('amb-card').style.display = ''; ambMsg('Sign out and back in to apply.'); } return; }
+  if(AMB_LINK) $('amb-card').style.display = '';
+  ambPart('amb-loading');
+  const res = await ambPost('/ambassador/mine', { sessionToken: token });
+  if(res.status !== 200 || !res.j.ok){ if(AMB_LINK) ambMsg('Could not load the Ambassador program. Refresh to try again.'); return; }
+  const j = res.j, app = j.app;
+  if(!app && !AMB_LINK) return;
+  $('amb-card').style.display = '';
+  if(app && app.status === 'pending'){ ambMsg('Thanks for applying. We review every application and will email you soon.'); return; }
+  if(app && app.status === 'declined'){ ambMsg('Thanks for applying. This round is full for your area. We would still love to have your games on CourtSense.'); return; }
+  if(app && j.progress){ ambShowProgress(app, j.progress); return; }
+  if(!j.eligible){ ambMsg('The Ambassador program is for adult organizers with a confirmed email. Check your inbox for the confirm link, then come back here.'); return; }
+  if(!j.left){ ambMsg('All 10 Ambassador spots are taken. Thanks for your interest.'); return; }
+  $('amb-left').textContent = j.left + ' of ' + j.spots + ' spots open.';
+  ambPart('amb-apply');
+  ambUpdateBtn();
+}
+async function doAmbApply(){
+  const token = CourtSenseAuth.getSessionToken();
+  if(!token){ ambMsg('Sign out and back in to apply.'); return; }
+  const btn = $('amb-apply-btn');
+  btn.disabled = true; $('amb-err').textContent = '';
+  const res = await ambPost('/ambassador/apply', { sessionToken: token, city: $('amb-city').value, game: $('amb-game').value, adult: $('amb-adult').checked, agree: $('amb-agree').checked });
+  if(res.status === 200 && res.j.ok){ ambMsg('Thanks for applying. We review every application and will email you soon.'); toast('Application sent.'); return; }
+  if(res.status === 409 && res.j.code === 'already_applied'){ loadAmbassador(); return; }
+  $('amb-err').textContent = res.status === 0 ? 'Could not reach CourtSense. Check your connection and try again.' : (res.j.error || 'Could not send your application. Try again in a moment.');
+  ambUpdateBtn();
 }
 
 function onLogout(){
@@ -2020,6 +2131,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   ['sms-confirm-consent','sms-confirm-adult'].forEach(function(id){ $(id).addEventListener('change', smsConfirmUpdateBtn); });
   $('push-adult').addEventListener('change', function(){ $('push-on-btn').disabled = !$('push-adult').checked; });
+  ['amb-city','amb-game'].forEach(function(id){ $(id).addEventListener('input', ambUpdateBtn); });
+  ['amb-adult','amb-agree'].forEach(function(id){ $(id).addEventListener('change', ambUpdateBtn); });
   // Opened signed out at #sms-card: the sign-in card instead of the overlay (smsSignInOpen).
   const smsLink = smsLinkOpen();
   CourtSenseAuth.init({

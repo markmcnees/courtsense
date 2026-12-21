@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Pickup Ambassadors &middot; CourtSense</title>
+<meta name="description" content="Run a beach or grass pickup game in Florida? Host 4 games on CourtSense in 8 weeks with 20 different players and earn an official Wilson AVP OPTX game ball.">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap">
+<script src="/signup-source.js?v=432bd540"></script>
+<style>
+  :root{
+    --navy:#082A4F;
+    --gold:#F2B22E;
+    --teal:#217F7F;
+    --paper:#FBF7F0;
+    --ink:#13243A;
+    --slate:#5C6B7A;
+    --white:#FFFFFF;
+    --line:#E4DDCF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Barlow',-apple-system,Segoe UI,Roboto,sans-serif;background:var(--paper);color:var(--ink);font-size:17px;line-height:1.55;}
+  .hero{background:var(--navy);color:var(--white);text-align:center;padding:30px 18px 28px;}
+  .hero a{color:var(--white);text-decoration:none;font-family:'Bebas Neue',sans-serif;letter-spacing:3px;font-size:18px;opacity:.9;}
+  .hero h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:46px;letter-spacing:2px;line-height:1.02;margin:10px 0 8px;}
+  .hero p{margin:0 auto;max-width:440px;font-size:18px;}
+  .spots{display:inline-block;margin-top:14px;background:var(--gold);color:var(--navy);font-weight:700;border-radius:999px;padding:6px 14px;font-size:16px;}
+  .page{max-width:520px;margin:0 auto;padding:20px 16px 32px;}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(8,42,79,.05);}
+  .card h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--navy);margin:0 0 10px;}
+  .card p{margin:0 0 12px;}
+  ol,ul{margin:0;padding-left:22px;}
+  li{margin-bottom:8px;}
+  .btn{display:block;width:100%;border:none;border-radius:10px;padding:16px 18px;min-height:56px;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1.5px;text-align:center;text-decoration:none;background:var(--gold);color:var(--navy);}
+  .spots[hidden]{display:none;}
+  .fine{font-size:16px;color:var(--ink);}
+  footer{text-align:center;color:var(--slate);font-size:14px;padding:0 16px 28px;}
+  footer a{color:var(--teal);}
+</style>
+</head>
+<body>
+<div class="hero">
+  <a href="/pickup/">CourtSense</a>
+  <h1>Pickup Ambassadors</h1>
+  <p>Run a beach or grass pickup game in Florida? We're looking for 10 game organizers to be our first Ambassadors.</p>
+  <div class="spots" id="spots" hidden></div>
+</div>
+<div class="page">
+  <div class="card">
+    <h2>The challenge</h2>
+    <p>Host 4 games on CourtSense in 8 weeks with 20 different players between them, and we'll send you an official Wilson AVP OPTX game ball, mailed within 2 weeks of completing the challenge.</p>
+    <p>Run your games on CourtSense for free: headcounts, waitlist and reminders, all in one place.</p>
+  </div>
+  <div class="card">
+    <h2>How it works</h2>
+    <ol>
+      <li>Apply below with your CourtSense account. We review every application.</li>
+      <li>Once you're approved, post your games on CourtSense pickup.</li>
+      <li>Your 8 weeks start at your first game with 3 or more players besides you. Your profile shows your games and players as you go.</li>
+      <li>Hit 4 games and 20 different players, and your ball is in the mail within 2 weeks.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>The fine print</h2>
+    <ul class="fine">
+      <li>Open to adult organizers (18 and older).</li>
+      <li>Only games you host on CourtSense count, and only players with a confirmed CourtSense account who are in the game. You don't count toward your own 20.</li>
+      <li>One ball per person. If you earn one, post a photo with it on your own account, and CourtSense may reshare it.</li>
+      <li>Limited to 10 balls. First come, first served. CourtSense may end the program at any time.</li>
+    </ul>
+  </div>
+  <a class="btn" id="apply" href="/community/profile/?ambassador=1">Apply now</a>
+  <p class="fine" style="text-align:center;margin-top:12px;">Always free for players and pickup organizers.</p>
+</div>
+<footer>We're a small Florida startup building more and better games with players at their level. &middot; <a href="/">courtsense.app</a></footer>
+<script>
+// The spots line, from the worker's public count. Nothing else leaves the page.
+(function(){
+  var WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev';
+  fetch(WORKER + '/ambassador/spots').then(function(r){ return r.json(); }).then(function(j){
+    if(!j || j.ok !== true || typeof j.left !== 'number') return;
+    var el = document.getElementById('spots');
+    if(j.left <= 0){
+      el.textContent = 'All 10 spots are taken';
+      var a = document.getElementById('apply');
+      a.textContent = 'Post a pickup game'; a.href = '/pickup/';
+    } else {
+      el.textContent = j.left + ' of ' + j.spots + ' spots open';
+    }
+    el.hidden = false;
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
