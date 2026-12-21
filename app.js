@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.271';
+const APP_VERSION='1.1.272';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1559,6 +1559,8 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .demo-creds-inline{background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:10px 14px;margin:0 0 16px;font-size:13px;color:var(--charcoal);text-align:center;letter-spacing:0.3px;line-height:1.6;}
 body.demo{padding-top:32px;}
 .demo-guide-btn{position:fixed;bottom:20px;right:20px;z-index:99996;background:var(--red);color:var(--on-red);padding:12px 20px;border-radius:50px;font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1.5px;box-shadow:0 4px 16px rgba(0,0,0,0.2);cursor:pointer;border:none;display:flex;align-items:center;gap:8px;transition:transform 0.2s,box-shadow 0.2s;}
+/* The demo's floating buttons step aside while the sample parent view is open (it has its own nav). */
+body.pv-demo-open .demo-guide-btn,body.pv-demo-open .cs-setup-cta{display:none !important;}
 .demo-guide-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,0.25);}
 .demo-guide-btn .icon{font-size:18px;}
 .demo-guide-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99997;display:none;align-items:flex-end;justify-content:center;padding:20px;}
@@ -1850,7 +1852,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     <div class="login-toggle">
       <button class="login-toggle-btn active" onclick="switchLogin('coach')">${COACH_LABEL.toUpperCase()}</button>
       <button class="login-toggle-btn" onclick="switchLogin('player')">Player</button>
-      ${HS_ACCOUNT_SIGNIN?`<button class="login-toggle-btn" onclick="switchLogin('parent')">Parent</button>`:''}
+      ${(HS_ACCOUNT_SIGNIN||_hsDemoOn())?`<button class="login-toggle-btn" onclick="switchLogin('parent')">Parent</button>`:''}
     </div>
     ` : ''}
     <div class="login-section active" id="login-coach">
@@ -1909,13 +1911,14 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <div id="hs-parent-offer" style="display:none;"></div>
     </div>
     ` : ''}
-    ${HS_ACCOUNT_SIGNIN ? `
-    <!-- Parent side on a live high school: a parent or guardian's CourtSense account. -->
+    ${(HS_ACCOUNT_SIGNIN||_hsDemoOn()) ? `
+    <!-- Parent side on a live high school: a parent or guardian's CourtSense account. On the HS
+         demo it signs in a sample parent of Suzie Spiker, with the fields filled in. -->
     <div class="login-section" id="login-parent">
       <div style="font-family:'Bebas Neue';font-size:14px;letter-spacing:1.5px;color:var(--charcoal);margin-bottom:8px;">Parents Sign In With Your Email</div>
       <div style="font-family:'Barlow',sans-serif;font-size:13px;color:var(--gray);line-height:1.5;margin:0 0 8px;">Use the account you confirmed your player's sign-up with.</div>
-      <input type="email" style="width:100%;padding:12px 14px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;" id="parent-login-email" placeholder="Email" autocomplete="email" autocapitalize="none" spellcheck="false">
-      <input type="password" style="width:100%;padding:12px 14px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;margin-top:8px;" id="parent-login-pw" placeholder="Password" autocomplete="current-password">
+      <input type="email" style="width:100%;padding:12px 14px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;" id="parent-login-email" placeholder="Email" autocomplete="email" autocapitalize="none" spellcheck="false"${_hsDemoOn()?' value="spiker.family@example.com"':''}>
+      <input type="password" style="width:100%;padding:12px 14px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;margin-top:8px;" id="parent-login-pw" placeholder="Password" autocomplete="current-password"${_hsDemoOn()?' value="Demo2026"':''}>
       <label style="display:flex;align-items:center;gap:8px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--charcoal);margin-top:10px;cursor:pointer;min-height:44px;"><input type="checkbox" id="parent-login-keep" checked style="width:18px;height:18px;"> Keep me signed in</label>
       <div class="login-error" id="parent-pw-error"></div>
       <button class="login-btn" id="parent-login-btn" onclick="parentLoginEmail()">Sign in</button>
@@ -2929,7 +2932,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   </div>
 </div>
 </div><!-- end app-wrapper -->
-${HS_ACCOUNT_SIGNIN?'<div class="pv" id="parent-view" style="display:none;"></div>':''}
+${(HS_ACCOUNT_SIGNIN||_hsDemoOn())?'<div class="pv" id="parent-view" style="display:none;"></div>':''}
 <div class="toast" id="toast"></div>
 
 
@@ -3994,6 +3997,11 @@ function initFB(){
     };
     D.goals       = JSON.parse(JSON.stringify(_DEMO.goals));
     D.liveScoring = JSON.parse(JSON.stringify(_DEMO.liveScoring));
+    // Two sample announcements, so Communicate, the players' view and the parent view read live.
+    D.broadcasts  = {
+      bc_demo1:{audience:'all', subject:'Practice moved to 4 PM', body:'Practice moves to 4 PM at Shoreline Park this week. Bring water and both jerseys.', coachName:'Coach Rivera', createdAt:Date.now()-2*86400000},
+      bc_demo2:{audience:'parents', subject:'Team photos Friday', body:'Team photos are Friday after practice. Players wear the home jersey. Parents are welcome to stay.', coachName:'Coach Rivera', createdAt:Date.now()-5*86400000}
+    };
     profilesData  = {
       skills:     JSON.parse(JSON.stringify(_DEMO.skills)),
       jumpTests:  JSON.parse(JSON.stringify(_DEMO.jumpTests)),
@@ -7707,7 +7715,7 @@ function switchLogin(mode){
   document.querySelectorAll('.login-section').forEach(s=>s.classList.remove('active'));
   const _coachBtn=document.querySelector('.login-toggle-btn:nth-child(1)');
   const _playerBtn=document.querySelector('.login-toggle-btn:nth-child(2)');
-  const _parentSec=HS_ACCOUNT_SIGNIN?document.getElementById('login-parent'):null;
+  const _parentSec=(HS_ACCOUNT_SIGNIN||_hsDemoOn())?document.getElementById('login-parent'):null;
   if(mode==='coach'){
     if(_coachBtn)_coachBtn.classList.add('active');
     document.getElementById('login-coach').classList.add('active');
@@ -8405,6 +8413,211 @@ function hsClearDeviceSignin(){
   try{ localStorage.removeItem('courtsenseAuth'); }catch(e){}
   try{ sessionStorage.removeItem('courtsenseAuth'); }catch(e){}
 }
+// ── Demo: the parent view, answered in memory ──
+// On the HS demo the Parent side signs in a sample parent of Suzie Spiker (sd01) and every
+// /hs/parent/* call is answered here from the demo team, so the parent screens run their live
+// code. teamView and childView below are the worker's own (hs-parent.ts), types stripped, held
+// word for word by the worker check scripts/hs-demo-sandbox-check.mjs. As on a live school with
+// team texts running, the parent's number is confirmed and the skills check is shown. Settings
+// change in memory only. Nothing is stored or sent; live schools never reach this (_hsDemoOn).
+var PV_DEMO_TOKEN='d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0';
+var PV_DEMO_CHILD='sd01';
+var _pvDemoWorker=(function(){
+  const BROADCAST_CAP = 50;
+  const SKILL_KEYS = ['serving', 'passing', 'setting', 'hitting', 'blocking', 'defense', 'courtSense', 'communication'];
+  const SET_STAT_KEYS = ['k', 'b', 'a', 'se', 're', 'he', 'de'];
+  function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? (v) : null; }
+  function list(v) { return Array.isArray(v) ? v : obj(v) ? Object.values(v) : []; }
+  function str(v, max = 200) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; }
+  function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
+  function numOrNull(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+  function scoreOrNull(v) {
+    if (typeof v === 'number' && isFinite(v)) return v;
+    if (typeof v === 'string' && /^\d{1,3}$/.test(v.trim())) return parseInt(v.trim(), 10);
+    return null;
+  }
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function dateStr(v) { return typeof v === 'string' && DATE_RE.test(v) ? v : ''; }
+  function inSeason(r, seasonId) { return r.seasonId == null || String(r.seasonId) === seasonId; }
+  function lastInitial(v) { const s = str(v, 80); return s ? s.charAt(0).toUpperCase() : ''; }
+  function teamView(data, seasonId) {
+    const games = list(data.schedule).map(obj).filter((g) => !!g && inSeason(g, seasonId))
+      .map((g) => ({
+        date: dateStr(g.date),
+        time: str(g.time, 20),
+        opponent: str(g.opponent, 80),
+        location: g.location === 'away' ? 'away' : g.location === 'home' ? 'home' : '',
+        type: g.type === 'scrimmage' ? 'scrimmage' : str(g.type, 20),
+        scoreUs: scoreOrNull(g.scoreUs),
+        scoreThem: scoreOrNull(g.scoreThem),
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    let w = 0, l = 0;
+    for (const g of games) {
+      if (g.type === 'scrimmage' || g.scoreUs == null || g.scoreThem == null) continue;
+      if (g.scoreUs > g.scoreThem) w++; else l++;
+    }
+    const st = obj(data.standings) || {};
+    const standings = Object.keys(st).map((team) => { const s = obj(st[team]) || {}; return { team: team.slice(0, 80), w: num(s.w), l: num(s.l) }; });
+    const broadcasts = list(data.broadcasts).map(obj)
+      .filter((m) => !!m && (m.audience === 'all' || m.audience === 'parents'))
+      .sort((a, b) => num(b.createdAt) - num(a.createdAt))
+      .slice(0, BROADCAST_CAP)
+      .map((m) => ({ subject: str(m.subject, 200), body: str(m.body, 5000), coachName: str(m.coachName, 80), createdAt: numOrNull(m.createdAt) }));
+    return { seasonId, schedule: games, record: { w, l }, standings, broadcasts };
+  }
+  function setStats(s, pid) {
+    const all = obj(s.stats) || {};
+    const mine = obj(all[pid]) || {};
+    const o = {};
+    for (const k of SET_STAT_KEYS) o[k] = num(mine[k]);
+    return o;
+  }
+  function emptyTotals() { return { matches: 0, matchesWon: 0, matchesLost: 0, setsWon: 0, setsLost: 0, pointsFor: 0, pointsAgainst: 0, k: 0, b: 0, a: 0, se: 0, re: 0, he: 0, de: 0 }; }
+  function childView(input
+  ) {
+    const { pid, roster, seasonId } = input;
+    const first = (id) => { const p = obj((obj(input.players) || {})[id]); return p ? str(p.firstName, 40) : ''; };
+    const totals = { official: emptyTotals(), exhibition: emptyTotals(), scrimmage: emptyTotals(), queens: { matches: 0, wins: 0, losses: 0, pointsFor: 0, pointsAgainst: 0 } };
+    const lines = [];
+    const ext = (kind, arr) => {
+      for (const m of list(arr).map(obj)) {
+        if (!m || !inSeason(m, seasonId) || !list(m.pair).includes(pid)) continue;
+        const court = numOrNull(m.court);
+        const bucket = kind === 'scrimmage' ? totals.scrimmage : court != null && court > 5 ? totals.exhibition : totals.official;
+        const sets = list(m.sets).map(obj).filter((s) => !!s).map((s) => {
+          const us = num(s.scoreUs), them = num(s.scoreThem), st = setStats(s, pid);
+          bucket.pointsFor += us; bucket.pointsAgainst += them;
+          if (us > them) bucket.setsWon++; else bucket.setsLost++;
+          for (const k of SET_STAT_KEYS) bucket[k] += st[k];
+          return { us, them, stats: st };
+        });
+        bucket.matches++;
+        const sw = sets.filter((s) => s.us > s.them).length, sl = sets.length - sw;
+        let won = null;
+        if (sets.length) { won = sw > sl; if (won) bucket.matchesWon++; else bucket.matchesLost++; }
+        lines.push({ kind, date: dateStr(m.date), court, opponent: str(m.opponent, 80), sets, won });
+      }
+    };
+    ext('gameday', input.gamedays);
+    ext('scrimmage', input.scrimmages);
+    for (const m of list(input.matches).map(obj)) {
+      if (!m || !inSeason(m, seasonId)) continue;
+      const t1 = list(m.team1).includes(pid), t2 = list(m.team2).includes(pid);
+      if (!t1 && !t2) continue;
+      const pf = t1 ? num(m.score1) : num(m.score2), pa = t1 ? num(m.score2) : num(m.score1);
+      totals.queens.matches++; totals.queens.pointsFor += pf; totals.queens.pointsAgainst += pa;
+      if (pf > pa) totals.queens.wins++; else totals.queens.losses++;
+      lines.push({ kind: 'queens', date: dateStr(m.date), scoreFor: pf, scoreAgainst: pa, won: pf > pa });
+    }
+    lines.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const upcoming = [];
+    for (const a of list(input.assignments).map(obj)) {
+      if (!a) continue;
+      const date = dateStr(a.date);
+      if (!date || date < input.today) continue;
+      for (const slot of list(a.courts).map(obj)) {
+        if (!slot) continue;
+        const pair = [slot.p1, slot.p2].map((x) => (typeof x === 'string' ? x : ''));
+        const split = list(slot.splitPair).map((x) => (typeof x === 'string' ? x : ''));
+        const inPair = pair.indexOf(pid), inSplit = split.indexOf(pid);
+        if (inPair < 0 && inSplit < 0) continue;
+        const partner = inPair >= 0 ? pair[1 - inPair] : split[1 - inSplit];
+        upcoming.push({ date, type: str(a.type, 20), opponent: str(a.opponent, 80), court: numOrNull(slot.court), partnerFirstName: partner ? first(partner) : '' });
+      }
+    }
+    upcoming.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const pg = numOrNull(roster.pg);
+    const out = {
+      status: 'rostered',
+      firstName: str(roster.firstName, 40),
+      lastInitial: lastInitial(roster.lastName),
+      classYear: ['FR', 'SO', 'JR', 'SR'].indexOf(str(roster.classYear, 4)) >= 0 ? str(roster.classYear, 4) : '',
+      jersey: numOrNull(roster.jersey),
+      practiceGroup: pg,
+      seasonId,
+      totals,
+      matches: lines,
+      upcoming,
+      showSkills: input.showSkills === true,
+    };
+    if (input.showSkills === true) {
+      const sk = obj(input.skills) || {};
+      const skills = {};
+      for (const k of SKILL_KEYS) { const n = sk[k]; if (typeof n === 'number' && n >= 1 && n <= 10) skills[k] = n; }
+      const mine = (arr) => list(arr).map(obj).filter((r) => !!r && (r.playerId === pid || r.player === pid));
+      out.skills = skills;
+      out.jumpTests = mine(input.jumpTests).map((r) => ({ date: dateStr(r.date), blockJump: str(r.blockJump, 12), approachJump: str(r.approachJump, 12) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      out.starDrills = mine(input.starDrills).map((r) => ({ date: dateStr(r.date), time: numOrNull(r.time) }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+    return out;
+  }
+  return { teamView:teamView, childView:childView };
+})();
+var _pvDemoPrefs=null;
+function pvDemoPrefsReset(){
+  var g={}; PV_NOTIFY.forEach(function(t){ g[t[0]]={ email:true, text:true }; });
+  _pvDemoPrefs={ player:true, status:'confirmed', last4:'0142', grid:g };
+}
+function pvDemoPrefsAnswer(){
+  var p=_pvDemoPrefs, ready=p.status==='confirmed', n={};
+  PV_NOTIFY.forEach(function(t){ n[t[0]]={ email:p.grid[t[0]].email, text:ready&&p.grid[t[0]].text }; });
+  return { ok:true, textChoice:'none', playerTexts:p.player, otherOff:false,
+    myTexts:{ status:p.status, last4:p.status==='off'?'':p.last4, cellOf:[] }, teamTexts:'approved', notify:n };
+}
+// The demo season is spring 2026. Like the demo's lineups (moved to today at boot), the
+// matches not yet played move to today and a week from today, so Next match and Schedule read live.
+function pvDemoSchedule(){
+  var t=pvToday(), d=new Date(t+'T12:00:00'); d.setDate(d.getDate()+7);
+  var wk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var k=0;
+  return (D.schedule||[]).map(function(g){
+    if(g.scoreUs!=null&&g.scoreThem!=null) return g;
+    var c=Object.assign({},g); c.date=k===0?t:wk; k++; return c;
+  });
+}
+function pvDemoPost(path,body){
+  var ok=function(j){ return Promise.resolve({ status:200, j:j }); };
+  var pl=(D.players||[]).find(function(p){ return p.id===PV_DEMO_CHILD; })||{};
+  var school=SC.schoolName||SC.displayName||'';
+  if(path==='/hs/parent/children'){
+    pvDemoPrefsReset();
+    return ok({ ok:true, children:[{ schoolName:school, slug:'demo', dbRoot:DB_ROOT, childKey:PV_DEMO_CHILD,
+      firstName:pl.firstName||'', lastInitial:(pl.lastName||'').charAt(0).toUpperCase(), classYear:pl.classYear||'', status:'rostered' }] });
+  }
+  if(path==='/hs/parent/team'){
+    return ok(Object.assign({ ok:true, schoolName:school, slug:'demo', dbRoot:DB_ROOT },
+      _pvDemoWorker.teamView({ schedule:pvDemoSchedule(), standings:D.standings, broadcasts:D.broadcasts }, '2026')));
+  }
+  if(path==='/hs/parent/child'){
+    var pf=(typeof profilesData==='object'&&profilesData)||{};
+    var byId={}; (D.players||[]).forEach(function(x){ if(x&&x.id) byId[x.id]=x; }); // the school node keys players by id
+    var child=_pvDemoWorker.childView({ pid:PV_DEMO_CHILD, roster:pl, seasonId:'2026', today:pvToday(), players:byId,
+      gamedays:D.gamedays, scrimmages:D.scrimmages, matches:D.matches, assignments:D.assignments, showSkills:true,
+      skills:(pf.skills||{})[PV_DEMO_CHILD], jumpTests:pf.jumpTests, starDrills:pf.starDrills });
+    return ok({ ok:true, dbRoot:DB_ROOT, childKey:PV_DEMO_CHILD, child:child });
+  }
+  if(path==='/hs/parent/prefs'){
+    if(!_pvDemoPrefs) pvDemoPrefsReset();
+    var p=_pvDemoPrefs;
+    if(body.action==='set'){
+      if(typeof body.playerTexts==='boolean') p.player=body.playerTexts;
+      else if(body.notify&&p.grid[body.notify.type]&&(body.notify.channel==='email'||(body.notify.channel==='text'&&p.status==='confirmed'))) p.grid[body.notify.type][body.notify.channel]=body.notify.on===true;
+      else if(body.myTexts&&body.myTexts.on===false) p.status='off';
+      else if(body.myTexts&&body.myTexts.on===true){
+        var dg=String(body.myTexts.mobile||'').replace(/\D/g,''); if(dg.length===11&&dg.charAt(0)==='1') dg=dg.slice(1);
+        if(dg.length!==10) return Promise.resolve({ status:400, j:{ ok:false, code:'bad_mobile' } });
+        p.status='pending'; p.last4=dg.slice(-4);
+      }
+    }
+    return ok(pvDemoPrefsAnswer());
+  }
+  if(path==='/auth/player-logout') return ok({ ok:true });
+  return Promise.resolve({ status:404, j:{ ok:false, code:'not_found' } });
+}
+
 // ── HS parent view (live high schools, HS_ACCOUNT_SIGNIN) ───────────────────
 // A confirmed parent or guardian signs in with their CourtSense account on the Parent side of
 // the toggle (or is offered the parent view from the Player side) and sees their own player's
@@ -8448,6 +8661,7 @@ function pvDeviceToken(){
   return '';
 }
 async function pvPost(path,body){
+  if(_hsDemoOn()) return pvDemoPost(path,body||{});
   try{
     var r=await fetch(AUTH_WORKER+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     var j=await r.json().catch(function(){ return null; });
@@ -8480,23 +8694,29 @@ function parentRouteFor(children){
 // any failure leaves the Parent sign-in as it was.
 async function parentEnter(token,keep,opts){
   opts=opts||{};
-  if(!HS_ACCOUNT_SIGNIN||typeof token!=='string'||!PV_TOKEN_RE.test(token)) return false;
+  if(!(HS_ACCOUNT_SIGNIN||_hsDemoOn())||typeof token!=='string'||!PV_TOKEN_RE.test(token)) return false;
   var res=await pvChildren(token);
   if(res.expired){ parentSessionClear(); if(!opts.fromDevice) parentShowSignin('Your sign-in ended. Sign in again.'); return false; }
   if(res.error){ if(!opts.fromDevice) parentShowSignin('Could not reach CourtSense. Check your connection and try again.'); return false; }
   if(opts.fromDevice&&!res.children.length) return false;
-  parentSessionSave(token,keep);
+  if(!_hsDemoOn()) parentSessionSave(token,keep);
   var route=parentRouteFor(res.children);
   parentState={ token:token, keep:!!keep, children:res.children,
     here:res.children.filter(function(c){ return c.dbRoot===DB_ROOT; }), others:res.children.filter(function(c){ return c.dbRoot!==DB_ROOT; }),
     active:route.active, view:route.view, team:null, child:{}, prefs:{}, prefMsg:{}, txt:{} };
   currentRole='parent';
-  if(typeof hsListenRole==='function')hsListenRole(); // a parent keeps no school listener (HS lockdown L3)
-  if(typeof fbPassSoon==='function')fbPassSoon(); // quiet Firebase pass for this parent's account session (HS lockdown P1)
+  if(!_hsDemoOn()){
+    if(typeof hsListenRole==='function')hsListenRole(); // a parent keeps no school listener (HS lockdown L3)
+    if(typeof fbPassSoon==='function')fbPassSoon(); // quiet Firebase pass for this parent's account session (HS lockdown P1)
+  }
   _hsParentOffer=null;
   var ov=document.getElementById('login-overlay'); if(ov) ov.classList.add('hidden');
   var aw=document.getElementById('app-wrapper'); if(aw) aw.style.display='none';
   var pv=document.getElementById('parent-view'); if(pv) pv.style.display='block';
+  if(_hsDemoOn()&&document.body){
+    document.body.classList.add('pv-demo-open');
+    var bn=document.querySelector('.demo-banner'); if(pv&&bn&&bn.offsetHeight>0) pv.style.top=bn.offsetHeight+'px'; // below the DEMO DATA banner
+  }
   pvShow(route.view);
   return true;
 }
@@ -8515,7 +8735,8 @@ async function parentRestore(){
   return false;
 }
 function parentShowSignin(msg){
-  if(!HS_ACCOUNT_SIGNIN) return;
+  if(!(HS_ACCOUNT_SIGNIN||_hsDemoOn())) return;
+  if(document.body) document.body.classList.remove('pv-demo-open');
   var pv=document.getElementById('parent-view'); if(pv){ pv.style.display='none'; pv.innerHTML=''; }
   var ov=document.getElementById('login-overlay'); if(ov) ov.classList.remove('hidden');
   switchLogin('parent');
@@ -8523,13 +8744,14 @@ function parentShowSignin(msg){
 }
 // Parent side of the toggle: the same account check as the Player side.
 async function parentLoginEmail(){
-  if(_parentBusy||!HS_ACCOUNT_SIGNIN) return;
+  if(_parentBusy||!(HS_ACCOUNT_SIGNIN||_hsDemoOn())) return;
   var emailEl=document.getElementById('parent-login-email'), pwEl=document.getElementById('parent-login-pw');
   var errEl=document.getElementById('parent-pw-error'), keepEl=document.getElementById('parent-login-keep');
   var email=(emailEl?emailEl.value:'').trim().toLowerCase(), pw=pwEl?pwEl.value:'';
   if(!email){ if(errEl) errEl.textContent='Enter your email'; return; }
   if(!pw){ if(errEl) errEl.textContent='Enter your password'; return; }
   var keep=!!(keepEl&&keepEl.checked);
+  if(_hsDemoOn()){ if(errEl) errEl.textContent=''; await parentEnter(PV_DEMO_TOKEN,false,{}); return; }
   _parentBusy=true;
   var btn=document.getElementById('parent-login-btn'); if(btn) btn.disabled=true;
   if(errEl) errEl.textContent='Checking...';
@@ -8554,7 +8776,7 @@ async function parentSignOut(){
   var s=parentState, tok=s?s.token:'';
   parentState=null; parentSessionClear();
   if(currentRole==='parent') currentRole=null;
-  if(typeof fbPassSignOut==='function')fbPassSignOut(); // the Firebase pass ends with the parent sign-in
+  if(!_hsDemoOn()&&typeof fbPassSignOut==='function')fbPassSignOut(); // the Firebase pass ends with the parent sign-in
   // The device sign-in goes too, but only when it is this same session (a shared family phone
   // keeps a player's own sign-in).
   if(tok&&pvDeviceToken()===tok&&typeof hsClearDeviceSignin==='function') hsClearDeviceSignin();
