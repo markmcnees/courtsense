@@ -4807,7 +4807,7 @@ function moreWaysHTML(){
   const n = (typeof trnLoadFailed !== 'undefined' && trnLoadFailed) ? 0 : trnUpcoming().length;
   return '<h2 class="home-h">More ways to play</h2><div class="more-list">'
     + moreRow('href="#" onclick="showView(\'tournaments\');return false;"', 'Tournaments', n ? n + ' coming up' : 'See the tournament directory')
-    + moreRow('href="/partners/"', 'Find a tournament partner', "See who's looking for a team")
+    + moreRow('href="/demo/partners/"', 'Find a tournament partner', "See who's looking for a team")
     + moreRow('href="#" onclick="startNewEvent();return false;"', 'King/Queen of the Beach night', 'Ranked, live scoring, counts toward your rating')
     + (_hasPastNights ? moreRow('href="#" onclick="togglePastNights();return false;"', 'Past ranked nights', _pastOpen ? 'Hide the results' : 'Results from earlier nights') : '')
     + moreRow('href="#" onclick="openGroupsModal();return false;"', 'Your groups', 'Save a crew to invite just them')

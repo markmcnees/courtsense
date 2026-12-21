@@ -100,7 +100,26 @@
     } catch (e) {}
   }
   demo.toast = demoToast;
-  // Links stay inside /demo/: a tap on a link to any other page shows a note instead.
+  // Links stay inside /demo/: a link to a live page that has a demo copy opens the copy, and a
+  // tap on a link to any other page shows a note instead.
+  var TWINS = ['/pickup/poll/', '/pickup/', '/partners/'];
+  function twinOf(href){
+    var u; try { u = new URL(href, location.href); } catch (e) { return ''; }
+    if (u.origin !== location.origin) return '';
+    for (var i = 0; i < TWINS.length; i++) if (u.pathname === TWINS[i]) return '/demo' + u.pathname + u.search + u.hash;
+    return '';
+  }
+  demo.twinOf = twinOf;
+  // The address bar too: a page that rewrites its own address to a live path gets the demo
+  // copy's path, so a refresh stays in the demo.
+  ['pushState', 'replaceState'].forEach(function(n){
+    var real = history[n];
+    if (typeof real !== 'function') return;
+    history[n] = function(state, title, url){
+      if (url != null){ var t = twinOf(String(url)); if (t) url = t; else if (!insideDemo(String(url))) return; }
+      return real.call(history, state, title, url);
+    };
+  });
   function insideDemo(href){
     var u; try { u = new URL(href, location.href); } catch (e) { return false; }
     return u.origin === location.origin && /^\/demo\//.test(u.pathname);
@@ -113,6 +132,8 @@
     if (h.charAt(0) === '#' || /^javascript:/i.test(h) || insideDemo(h)) return;
     e.preventDefault();
     e.stopPropagation();
+    var twin = twinOf(h);
+    if (twin){ location.href = twin; return; }
     net.blocked.push('link ' + h);
     demoToast('That page opens in the live version.');
   }, true);
