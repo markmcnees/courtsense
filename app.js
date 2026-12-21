@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.269';
+const APP_VERSION='1.1.270';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -671,16 +671,16 @@ const _DEMO = {
     ]}
   ],
   matches: [
-    {id:'qm01', date:'2026-04-05', team1:['sd01','sd05'], team2:['sd02','sd06'], score1:21, score2:17},
-    {id:'qm02', date:'2026-04-05', team1:['sd03','sd07'], team2:['sd04','sd08'], score1:21, score2:15},
-    {id:'qm03', date:'2026-04-05', team1:['sd01','sd06'], team2:['sd03','sd09'], score1:21, score2:19},
-    {id:'qm04', date:'2026-04-12', team1:['sd02','sd04'], team2:['sd05','sd10'], score1:21, score2:16},
-    {id:'qm05', date:'2026-04-12', team1:['sd01','sd08'], team2:['sd03','sd05'], score1:19, score2:21},
-    {id:'qm06', date:'2026-04-12', team1:['sd06','sd07'], team2:['sd02','sd09'], score1:18, score2:21},
-    {id:'qm07', date:'2026-04-19', team1:['sd01','sd03'], team2:['sd02','sd05'], score1:21, score2:14},
-    {id:'qm08', date:'2026-04-19', team1:['sd04','sd06'], team2:['sd07','sd08'], score1:15, score2:21},
-    {id:'qm09', date:'2026-04-26', team1:['sd01','sd02'], team2:['sd03','sd04'], score1:21, score2:19},
-    {id:'qm10', date:'2026-04-26', team1:['sd05','sd09'], team2:['sd06','sd10'], score1:21, score2:17}
+    {id:'qm01', date:'2026-04-05', court:1, team1:['sd01','sd05'], team2:['sd02','sd06'], score1:21, score2:17},
+    {id:'qm02', date:'2026-04-05', court:2, team1:['sd03','sd07'], team2:['sd04','sd08'], score1:21, score2:15},
+    {id:'qm03', date:'2026-04-05', court:3, team1:['sd01','sd06'], team2:['sd03','sd09'], score1:21, score2:19},
+    {id:'qm04', date:'2026-04-12', court:1, team1:['sd02','sd04'], team2:['sd05','sd10'], score1:21, score2:16},
+    {id:'qm05', date:'2026-04-12', court:2, team1:['sd01','sd08'], team2:['sd03','sd05'], score1:19, score2:21},
+    {id:'qm06', date:'2026-04-12', court:3, team1:['sd06','sd07'], team2:['sd02','sd09'], score1:18, score2:21},
+    {id:'qm07', date:'2026-04-19', court:1, team1:['sd01','sd03'], team2:['sd02','sd05'], score1:21, score2:14},
+    {id:'qm08', date:'2026-04-19', court:2, team1:['sd04','sd06'], team2:['sd07','sd08'], score1:15, score2:21},
+    {id:'qm09', date:'2026-04-26', court:1, team1:['sd01','sd02'], team2:['sd03','sd04'], score1:21, score2:19},
+    {id:'qm10', date:'2026-04-26', court:2, team1:['sd05','sd09'], team2:['sd06','sd10'], score1:21, score2:17}
   ],
   jumpTests: {
     jt01a:{id:'jt01a', playerId:'sd01', player:'sd01', date:'2026-03-20', standingReach:"7'5\"", blockJump:"9'3\"", approachJump:"9'7\""},
@@ -803,10 +803,17 @@ const _DEMO_CLUB = {
     {id:'gc20', firstName:'Dana',    lastName:'Whitfield', classYear:'SR', court:3, active:true, leadership:'faculty', gender:'F'},
     {id:'gc21', firstName:'Jamie',   lastName:'Ortiz',     classYear:'FR', court:3, active:true, status:'prospect', tierRequest:'gold',   gender:'F'},
     {id:'gc22', firstName:'Alex',    lastName:'Moreno',    classYear:'FR', court:3, active:true, status:'prospect', tierRequest:'garnet', gender:'M'},
-    {id:'gc23', firstName:'Sam',     lastName:'Whitaker',  classYear:'SO', court:3, active:false, status:'prospect', gender:'F'}
+    {id:'gc23', firstName:'Sam',     lastName:'Whitaker',  classYear:'SO', court:3, active:false, status:'prospect', gender:'F'},
+    // Prospects with a TruVolley number and the starting rating the club signup seeds from it
+    // (worker truvolley-seed.ts bands), so the Recruiting list shows rated and unrated players.
+    {id:'gc24', firstName:'Kai',     lastName:'Navarro',   classYear:'SO', court:3, active:true, status:'prospect', tierRequest:'gold',   gender:'M', truVolley:5.2, rating:1600, rd:200},
+    {id:'gc25', firstName:'Tessa',   lastName:'Lund',      classYear:'FR', court:3, active:true, status:'prospect', tierRequest:'garnet', gender:'F', truVolley:3.1, rating:1450, rd:250},
+    {id:'gc26', firstName:'Marco',   lastName:'Bellamy',   classYear:'JR', court:3, active:true, status:'prospect', tierRequest:'gold',   gender:'M', truVolley:7.4, rating:1800, rd:150},
+    {id:'gc27', firstName:'Lena',    lastName:'Castillo',  classYear:'FR', court:3, active:true, status:'prospect', gender:'F', truVolley:1.6, rating:1300, rd:300}
   ],
   // Rating records keyed the way ratings.js keys them (Ratings.nameKey of the full name). Under 5
-  // games reads Unrated, the same rule pickup uses. The prospects have no record yet.
+  // games reads Unrated, the same rule pickup uses. The prospects have no record yet; gc24 to gc27
+  // carry a TruVolley seed on the roster record instead.
   ratings: {
     avery_lane:{name:'Avery Lane', rating:1512, rd:96, volatility:0.06, gamesPlayed:14},
     jordan_pike:{name:'Jordan Pike', rating:1488, rd:102, volatility:0.06, gamesPlayed:12},
@@ -907,8 +914,9 @@ function _demoClubHydrate(){
   // Sessions: two tryouts (one past, one coming up) and the practices behind each Kings Night.
   var S={}, A={}, T={};
   S['ts-demo-fall1']={name:'Fall Tryouts Night 1', date:day(-10), time:'6:00 PM', location:'Shoreline Park', createdAt:now-300*H};
-  S['ts-demo-fall2']={name:'Fall Tryouts Night 2', date:day(3), time:'6:00 PM', location:'Shoreline Park', createdAt:now-200*H, invited:{gc21:now-30*H, gc22:now-30*H}};
-  A['ts-demo-fall1']={gc21:{present:true, at:now-240*H, method:'qr'}, gc22:{present:true, at:now-240*H, method:'manual'}};
+  S['ts-demo-fall2']={name:'Fall Tryouts Night 2', date:day(3), time:'6:00 PM', location:'Shoreline Park', createdAt:now-200*H, invited:{gc21:now-30*H, gc22:now-30*H, gc24:now-30*H, gc25:now-30*H, gc26:now-30*H, gc27:now-30*H}};
+  A['ts-demo-fall1']={gc21:{present:true, at:now-240*H, method:'qr'}, gc22:{present:true, at:now-240*H, method:'manual'},
+    gc24:{present:true, at:now-240*H, method:'qr'}, gc25:{present:true, at:now-239*H, method:'qr'}, gc26:{present:true, at:now-239*H, method:'manual'}};
   var squadIds=function(sq){ return C.players.filter(function(p){ return p.tier===sq&&p.active!==false; }).map(function(p){ return p.id; }); };
   var practice=function(sq,date){
     var sid='pr-'+sq+'-'+date;
@@ -2448,7 +2456,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       </div>
       <input type="text" class="form-input" id="hs-bc-subject" placeholder="Subject" style="margin-bottom:8px;">
       <textarea class="form-input" id="hs-bc-body" rows="4" oninput="hsBcTextSync()" placeholder="Your announcement..." style="margin-bottom:8px;resize:vertical;"></textarea>
-      ${HS_ACCOUNT_SIGNIN?`<div id="hs-bc-text" style="margin-bottom:8px;">
+      ${(HS_ACCOUNT_SIGNIN||_hsDemoOn())?`<div id="hs-bc-text" style="margin-bottom:8px;">
         <label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:14px;color:var(--charcoal);font-weight:600;"><input type="checkbox" id="hs-bc-sendtext" onchange="hsBcTextSync()" disabled style="width:20px;height:20px;flex:none;"> <span id="hs-bc-text-label">Also send as a text to parents who chose texts</span></label>
         <div id="hs-bc-text-note" style="font-size:13px;color:var(--gray);"></div>
         <div id="hs-bc-text-more" style="display:none;">
@@ -3973,6 +3981,9 @@ function initFB(){
     D.gamedays    = _stampSeason(_DEMO.gamedays);
     D.scrimmages  = _stampSeason(_DEMO.scrimmages);
     D.matches     = _stampSeason(_DEMO.matches);
+    // The demo is always the 2026 season. New results are stamped with this id, so a practice
+    // match recorded on the demo after New Year still counts in the 2026 stats it reads.
+    _currentSeasonId='2026';
     D.tierRequests= {};
     // Layer 5a demo seed: a couple of starter messages across channels so switching shows content. Authored by existing demo player ids.
     D.chat        = {
@@ -14882,6 +14893,7 @@ let hsBcTextTimer=null, hsBcAsk=0, hsBcCountAsk=0;
 function hsBcSession(){ let s=null; try{s=JSON.parse(sessionStorage.getItem('csCoachSession'));}catch(e){} return (s&&s.token&&s.dbRoot===DB_ROOT)?s:null; }
 function hsBcEl(id){ return document.getElementById('hs-bc-'+id); }
 async function hsBcPreview(more){
+  if(_hsDemoOn()) return hsBcDemoPreview(more||{});
   const s=hsBcSession(); if(!s) return null;
   try{
     const r=await fetch(AUTH_WORKER+'/hs/broadcast',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -14890,7 +14902,7 @@ async function hsBcPreview(more){
   }catch(e){ return null; }
 }
 async function hsBcCountsLoad(){
-  if(!HS_ACCOUNT_SIGNIN||!hsBcEl('text')) return;
+  if(!(HS_ACCOUNT_SIGNIN||_hsDemoOn())||!hsBcEl('text')) return;
   const ask=++hsBcCountAsk;
   hsBcInfo=null; hsBcTextSync();
   if(hsBcAudience==='players') return;
@@ -14934,12 +14946,92 @@ function renderHsBroadcastList(){
       '<div style="font-size:12.5px;color:var(--gray);white-space:pre-wrap;margin-top:2px;">'+esc(m.body||'')+'</div></div>';
   }).join('');
 }
+// ── Demo: Also send as a text, worked out in memory ──
+// The HS demo shows the box the way a live school with team texts running has it. The counts are
+// the demo team's sample numbers, and the text is built here by a copy of the worker's noteText
+// and its helpers (hs-note-texts.ts, sms.ts), held word for word by the worker check
+// scripts/hs-demo-sandbox-check.mjs. Nothing is sent: Send keeps the announcement in memory and
+// says what a live send would. Live schools never reach any of this (_hsDemoOn is false there).
+const HS_BC_DEMO={players:10,parents:18,textParents:12};
+const _hsDemoGsmBasic=new Set(Array.from('@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'));
+const _hsDemoGsmExt=new Set(Array.from('^{}\\[~]|€\f'));
+const _hsDemoPlain={};
+[[0x2018,"'"],[0x2019,"'"],[0x201c,'"'],[0x201d,'"'],[0x2013,'-'],[0x2014,'-'],[0x2026,'...'],[0x00a0,' ']]
+  .forEach(function(p){ _hsDemoPlain[String.fromCharCode(p[0])]=p[1]; });
+function _hsDemoGsmLength(s){
+  let n=0;
+  for(const ch of s){ if(_hsDemoGsmBasic.has(ch)) n+=1; else if(_hsDemoGsmExt.has(ch)) n+=2; else return -1; }
+  return n;
+}
+function _hsDemoTokenLink(body){
+  for(const word of body.split(/\s+/)){
+    const w=word.replace(/[.,;:!)]+$/,'');
+    const looksLink=/^https?:\/\//i.test(w)||/^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(w)||/^[a-z0-9-]+\.(app|com|org|net|io|co|us)$/i.test(w);
+    if(!looksLink) continue;
+    if(/[?#=&]/.test(w)) return true;
+    if(w.replace(/^https?:\/\//i,'').split(/[/.]/).some(function(seg){ return /^[A-Za-z0-9_-]{16,}$/.test(seg); })) return true;
+  }
+  return false;
+}
+function _hsDemoPlainLine(v){
+  let s=Array.from(String(v||'')).map(function(ch){ return _hsDemoPlain[ch]!==undefined?_hsDemoPlain[ch]:ch; }).join('');
+  s=Array.from(s).filter(function(ch){ return _hsDemoGsmBasic.has(ch)||_hsDemoGsmExt.has(ch); }).join('');
+  const words=s.replace(/[\r\n\f]+/g,' ').replace(/\s+/g,' ').trim().split(' ');
+  const kept=words.filter(function(w){ return !_hsDemoTokenLink(w); });
+  return {text:kept.join(' '),dropped:kept.length!==words.length};
+}
+function _hsDemoCleanLastName(v){
+  return _hsDemoPlainLine(typeof v==='string'?v:'').text.replace(/[^\p{L} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,30).trim();
+}
+function hsBcDemoNoteText(lastName,note){
+  const head='CourtSense team note from Coach '+lastName+': ';
+  const pl=_hsDemoPlainLine(note), text=pl.text;
+  if(text&&!pl.dropped&&_hsDemoGsmLength(head+text)<=160) return head+text;
+  const tail='Full note in your email.';
+  const room=160-_hsDemoGsmLength(head)-_hsDemoGsmLength('... '+tail);
+  let part=text;
+  if(_hsDemoGsmLength(text)>room){
+    const chars=Array.from(text);
+    while(chars.length&&_hsDemoGsmLength(chars.join(''))>room) chars.pop();
+    part=chars.join('');
+    const sp=part.lastIndexOf(' ');
+    if(text.charAt(part.length)!==' '&&sp>room/2) part=part.slice(0,sp);
+  }
+  part=part.replace(/[\s.,;:!-]+$/,'');
+  return head+(part?part+'... ':'')+tail;
+}
+// The worker's preview answer, worked out from the demo numbers: counts for the audience picked,
+// or the exact text while the coach types.
+function hsBcDemoPreview(more){
+  if(more.counts===false) return {ok:true,preview:true,text:hsBcDemoNoteText(_hsDemoCleanLastName(more.coachLastName),String(more.body||''))};
+  const toParents=hsBcAudience!=='players', parents=toParents?HS_BC_DEMO.parents:0;
+  const total=parents+(hsBcAudience!=='parents'?HS_BC_DEMO.players:0);
+  return {ok:true,preview:true,emails:{parents:parents,total:total},texts:{parents:toParents?HS_BC_DEMO.textParents:0,skipped:{}},teamTexts:'approved',text:''};
+}
+// Send on the demo: the announcement lands in memory (Recent announcements and the players'
+// view show it) and the status line reads as a live send with texts would. No email, no text.
+function hsBcDemoSend(subject,body,setStatus){
+  const textBox=hsBcEl('sendtext'), sendText=!!(textBox&&textBox.checked&&!textBox.disabled&&hsBcAudience!=='players'), lastName=hsBcLastName();
+  if(sendText&&!lastName){setStatus('Add your last name for the text.',false);return;}
+  if(sendText){ try{ localStorage.setItem('csCoachLastName_'+DB_ROOT,lastName); }catch(e){} }
+  fbSet('broadcasts/'+gi('bc'),{audience:hsBcAudience,subject:subject,body:body,coachName:SC.coachLabel||'Coach',createdAt:Date.now()});
+  renderHsBroadcastList();
+  const n=(hsBcAudience!=='parents'?HS_BC_DEMO.players:0)+(hsBcAudience!=='players'?HS_BC_DEMO.parents:0), t=HS_BC_DEMO.textParents;
+  let msg='Sent to '+n+' '+(n===1?'person':'people')+(sendText?' by email':'')+'.';
+  if(sendText) msg+=' Texted '+t+' '+(t===1?'parent':'parents')+'.';
+  setStatus(msg,true);
+  hsBcPending=null;
+  const subEl=document.getElementById('hs-bc-subject'), bodyEl=document.getElementById('hs-bc-body');
+  if(subEl)subEl.value=''; if(bodyEl)bodyEl.value='';
+  if(textBox){ textBox.checked=false; hsBcTextSync(); }
+}
 function sendHsBroadcast(){
   const subEl=document.getElementById('hs-bc-subject'), bodyEl=document.getElementById('hs-bc-body');
   const subject=(subEl?subEl.value:'').trim(), body=(bodyEl?bodyEl.value:'').trim();
   const status=document.getElementById('hs-bc-status');
   const setStatus=(msg,ok)=>{if(status){status.textContent=msg;status.style.color=ok?'var(--green)':'var(--loss-red)';}};
   if(!subject||!body){setStatus('Enter a subject and a message.',false);return;}
+  if(_hsDemoOn()){ hsBcDemoSend(subject,body,setStatus); return; }
   let session=null; try{session=JSON.parse(sessionStorage.getItem('csCoachSession'));}catch(e){}
   if(!session||!session.token||session.dbRoot!==DB_ROOT){setStatus('Coach session expired. Log in again.',false);return;}
   const coachName=SC.coachLabel||'Coach';
