@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.266';
+const APP_VERSION='1.1.267';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -16493,11 +16493,9 @@ function hsRecRender(){
   if(_hsRec.waiting>0){
     card.appendChild(_hrEl('div',{'class':'hs-rec-waiting',style:'font-size:13px;color:var(--gray);margin:0 0 10px;'},hsRecWaitingText(_hsRec.waiting)));
   }
-  if(!_hsRec.rows.length){
-    card.appendChild(_hrEl('p',{'class':'hs-rec-empty',style:'font-size:14px;color:var(--charcoal);line-height:1.5;margin:6px 0;'},
-      hsSignupCardMode()==='live'?'No confirmed sign-ups yet.':'Share your sign-up link when tryouts open. Confirmed sign-ups show up here.'));
-    return;
-  }
+  // With no sign-ups yet the chips still show, so the coach can reach Tryout ratings and set up
+  // station phones before tryouts.
+  var none=!_hsRec.rows.length;
 
   // Stage chips: one row that scrolls sideways inside itself on a phone.
   var chips=_hrEl('div',{'class':'hs-rec-chips',style:'display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;padding:2px 0 8px;margin:0 0 6px;'});
@@ -16514,6 +16512,11 @@ function hsRecRender(){
   hsRecChipIntoView(chips);
   if(onRanked){ hsRecRenderRanked(card); return; }
 
+  if(none){
+    card.appendChild(_hrEl('p',{'class':'hs-rec-empty',style:'font-size:14px;color:var(--charcoal);line-height:1.5;margin:6px 0;'},
+      hsSignupCardMode()==='live'?'No confirmed sign-ups yet.':'Share your sign-up link when tryouts open. Confirmed sign-ups show up here.'));
+    return;
+  }
   var shown=_hsRec.rows.filter(function(r){ return (r.stage||'new')===_hsRec.stage; });
   if(!shown.length){
     card.appendChild(_hrEl('p',{style:'font-size:14px;color:var(--gray);margin:6px 0;'},'Nobody in '+hsRecStageLabel(_hsRec.stage)+' right now.'));
