@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.268';
+const APP_VERSION='1.1.269';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -16346,7 +16346,8 @@ function glRefreshRoster(pid){
 //   stages, ratings and Made team change memory only, and no contact appears.
 // - Tryout ratings: each sign-up carries a 1 to 10 rating per station (/hs/prospects/rate,
 //   coach only). The Tryout ratings chip ranks everyone in Tryout by their average over the
-//   stations rated; a blank station is unrated, never a 0.
+//   stations rated; a blank station is unrated, never a 0. On Made team the worker copies each
+//   rated station into the new player's skills (unrated stations stay unassessed).
 // - Station phones: on the Tryout ratings chip the coach sets one 4 digit station PIN
 //   (/hs/station-pin). Each station opens /hs/station/?s={slug} on its own phone, enters the
 //   PIN and rates Tryout players with no coach sign-in. What the coach types is held in memory
@@ -16364,6 +16365,13 @@ var _hsRec={status:'idle',rows:[],waiting:0,stage:'new',seq:0,loadedAt:0,detail:
 // The eight tryout stations, in the order the station pages run them. The ids are the worker's
 // TRYOUT_STATIONS (src/hs-prospects.ts); keep the two in step.
 var HS_REC_STATIONS=[['serve','Serving'],['pass','Passing'],['defense','Defense'],['hit','Hitting'],['block','Blocking'],['set','Setting'],['court','Court Sense'],['comm','Communication']];
+// On Made team each rated station becomes the matching roster skill (the worker's STATION_SKILL).
+var HS_REC_STATION_SKILL={serve:'serving',pass:'passing',defense:'defense',hit:'hitting',block:'blocking',set:'setting',court:'courtSense',comm:'communication'};
+function hsRecSkillsFromRatings(r){
+  var out={};
+  HS_REC_STATIONS.forEach(function(s){ var v=r&&r[s[0]]; if(typeof v==='number'&&v===Math.floor(v)&&v>=1&&v<=10) out[HS_REC_STATION_SKILL[s[0]]]=v; });
+  return out;
+}
 // Average over the stations with a real rating (1 to 10), and how many that is.
 function hsRecScore(ratings){
   var sum=0,n=0;
@@ -16765,7 +16773,8 @@ function hsRecRenderDetail(card){
     team.appendChild(_hrEl('div',{style:'font-weight:700;color:#059669;font-size:15px;margin-bottom:8px;'},'On the roster'));
     team.appendChild(_hrBtn('Send app invite','width:100%;padding:12px;'+_HR_PRIMARY,function(){ hsRecInvite(d.rosterPid); }));
   }else if(d.confirm==='ask'){
-    team.appendChild(_hrEl('p',{style:'font-size:14px;margin:0 0 8px;'},'Add '+first+' to the roster?'));
+    var nR=Object.keys(hsRecSkillsFromRatings(d.prospect.ratings)).length;
+    team.appendChild(_hrEl('p',{style:'font-size:14px;margin:0 0 8px;'},'Add '+first+' to the roster?'+(nR?' Their tryout ratings become their starting skills.':'')));
     var row=_hrEl('div',{style:'display:flex;gap:8px;'});
     row.appendChild(_hrBtn('Add to roster','flex:1;padding:12px;'+_HR_PRIMARY,function(){ hsRecMadeTeam(false); },d.busy));
     row.appendChild(_hrBtn('Cancel','flex:1;padding:12px;'+_HR_GHOST,function(){ d.confirm=''; hsRecRender(); },d.busy));
@@ -16863,10 +16872,13 @@ function hsRecMadeTeam(confirmDuplicate){
     // Demo: the new player joins the in-memory roster (db is null, so fbSet is the demo
     // writer). The same roster id the worker would use.
     var pid='phs'+d.id.slice(3), pr=d.prospect;
-    if(!db&&!gP(pid)) fbSet('players/'+pid,{id:pid,firstName:pr.firstName||'',lastName:pr.lastName||'',classYear:_importClassYear(pr.gradYear)||'FR',court:1,jersey:null,active:true});
+    var fresh=!db&&!gP(pid), sk=hsRecSkillsFromRatings(pr.ratings), nSk=Object.keys(sk).length;
+    if(fresh) fbSet('players/'+pid,{id:pid,firstName:pr.firstName||'',lastName:pr.lastName||'',classYear:_importClassYear(pr.gradYear)||'FR',court:1,jersey:null,active:true});
+    // The tryout ratings become the new player's starting skills, in memory only.
+    if(fresh&&nSk&&typeof profilesData!=='undefined'&&profilesData){ if(!profilesData.skills) profilesData.skills={}; profilesData.skills[pid]=sk; }
     d.rosterPid=pid; d.confirm=''; pr.stage='made_team'; pr.rosterPid=pid;
     hsRecPatchRow(d.id,{stage:'made_team',rosterPid:pid});
-    toast('Added to the roster.'); hsRecRender(); return;
+    toast(hsRecMadeTeamToast(false,nSk)); hsRecRender(); return;
   }
   var token=_hsCoachToken();
   if(!token){ d.status='signin'; hsRecRender(); return; }
@@ -16881,7 +16893,7 @@ function hsRecMadeTeam(confirmDuplicate){
       d.rosterPid=j.rosterPid; d.confirm='';
       d.prospect.stage='made_team'; d.prospect.rosterPid=j.rosterPid;
       hsRecPatchRow(d.id,{stage:'made_team',rosterPid:j.rosterPid});
-      toast(j.already?'Already on the roster.':'Added to the roster.');
+      toast(hsRecMadeTeamToast(!!j.already,typeof j.skillsCopied==='number'?j.skillsCopied:0));
     }else if(res.status===409&&j&&j.code==='possible_duplicate'){
       d.confirm='dup';
     }else{
@@ -16890,6 +16902,10 @@ function hsRecMadeTeam(confirmDuplicate){
     }
     hsRecRender();
   });
+}
+function hsRecMadeTeamToast(already,n){
+  if(already) return 'Already on the roster.';
+  return n?'Added to the roster. Tryout ratings saved as '+(n===1?'a starting skill':'starting skills')+'.':'Added to the roster.';
 }
 // The app invite reuses the roster's own invite flow. The roster listener brings the new
 // player in a moment after Made team; until then there is nothing to invite.
