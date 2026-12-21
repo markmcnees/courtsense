@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.267';
+const APP_VERSION='1.1.268';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -16349,8 +16349,9 @@ function glRefreshRoster(pid){
 //   stations rated; a blank station is unrated, never a 0.
 // - Station phones: on the Tryout ratings chip the coach sets one 4 digit station PIN
 //   (/hs/station-pin). Each station opens /hs/station/?s={slug} on its own phone, enters the
-//   PIN and rates Tryout players with no coach sign-in. The PIN is never kept in memory or
-//   storage here; the worker answers only whether one is set.
+//   PIN and rates Tryout players with no coach sign-in. What the coach types is held in memory
+//   only while the box is open, so a data refresh redraw keeps it; it is dropped once sent or
+//   cancelled, and never stored. The worker answers only whether a PIN is set.
 // - Data refreshes (refreshCurrent) re-render from memory; the list is fetched again only when
 //   it is first shown or older than a minute, so an open sign-up never closes under the coach.
 var HS_REC_STAGES=[['new','Signed up'],['tryout','Tryout'],['made_team','Made team'],['not_this_year','Not this year']];
@@ -16381,7 +16382,7 @@ function hsRecRanked(){
 // Demo only: a fresh copy of the made-up sign-ups.
 function hsRecDemoRows(){ return JSON.parse(JSON.stringify((typeof _DEMO!=='undefined'&&_DEMO.prospects)||[])); }
 function hsRecMode(){ return !SC.tiersEnabled; }
-function hsRecClear(){ _hsRec={status:'idle',rows:[],waiting:0,stage:'new',seq:_hsRec.seq+1,loadedAt:0,detail:null}; if(typeof _hsStation!=='undefined') _hsStation={status:'idle',set:false,busy:false,msg:'',edit:false,seq:_hsStation.seq+1}; }
+function hsRecClear(){ _hsRec={status:'idle',rows:[],waiting:0,stage:'new',seq:_hsRec.seq+1,loadedAt:0,detail:null}; if(typeof _hsStation!=='undefined') _hsStation={status:'idle',set:false,busy:false,msg:'',edit:false,seq:_hsStation.seq+1,draft:'',focus:false}; }
 function hsRecStageLabel(s){ for(var i=0;i<HS_REC_STAGES.length;i++){ if(HS_REC_STAGES[i][0]===s) return HS_REC_STAGES[i][1]; } return 'Signed up'; }
 function hsRecWaitingText(n){ return n>0?(n+' waiting on a parent or guardian'):''; }
 // A refusal as one of three plain messages. Raw worker text is never shown.
@@ -16469,6 +16470,9 @@ function hsRecProblem(box,kind,retry){
 }
 function hsRecRender(){
   var pane=document.getElementById('tab-recruiting'); if(!pane) return;
+  // Was the coach typing a station PIN? Checked before the redraw removes the box.
+  var ae=document.activeElement;
+  _hsStation.focus=!!(ae&&ae.classList&&ae.classList.contains('hs-station-pin'));
   pane.textContent='';
   var card=_hrEl('div',{'class':'card',style:'max-width:100%;overflow:hidden;'});
   var title=_hrEl('div',{'class':'card-title'});
@@ -16575,7 +16579,7 @@ function hsRecRenderRanked(card){
 
 // ---- Station phones --------------------------------------------------------------
 // status: idle, loading, ok, or an hsRecErr kind. set: whether the worker holds a PIN.
-var _hsStation={status:'idle',set:false,busy:false,msg:'',edit:false,seq:0};
+var _hsStation={status:'idle',set:false,busy:false,msg:'',edit:false,seq:0,draft:'',focus:false};
 function hsStationUrl(){ var s=hsSignupSlug(); return s?location.origin+'/hs/station/?s='+encodeURIComponent(s):''; }
 function hsStationPinProblem(pin){
   if(!/^\d{4}$/.test(pin)) return 'The PIN must be exactly 4 digits.';
@@ -16587,7 +16591,7 @@ function hsStationCall(action,pin){
   var token=_hsCoachToken();
   if(!token){ _hsStation.status='signin'; hsRecRender(); return; }
   var body={dbRoot:DB_ROOT,token:token,action:action};
-  if(action==='set') body.pin=pin;
+  if(action==='set'){ body.pin=pin; _hsStation.draft=''; }
   var seq=++_hsStation.seq;
   if(action==='status') _hsStation.status='loading'; else { _hsStation.busy=true; _hsStation.msg=''; }
   hsRecRender();
@@ -16635,14 +16639,19 @@ function hsStationRender(card){
     var row=_hrEl('div',{style:'display:flex;gap:8px;align-items:center;margin:0 0 8px;'});
     var inp=_hrEl('input',{type:'text',inputmode:'numeric',pattern:'[0-9]*',maxlength:'4',autocomplete:'off','class':'hs-station-pin','aria-label':'New station PIN',placeholder:'4 digits',style:'flex:1;min-width:0;min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--gray-lighter,#E6DDCC);border-radius:8px;letter-spacing:4px;'});
     if(_hsStation.busy) inp.disabled=true;
+    // Every data refresh redraws this card; carry the digits typed so far (and the cursor) across.
+    inp.value=_hsStation.draft;
+    inp.addEventListener('input',function(){ _hsStation.draft=String(inp.value||'').replace(/\D/g,'').slice(0,4); if(inp.value!==_hsStation.draft) inp.value=_hsStation.draft; });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); setBtn.click(); } });
     row.appendChild(inp);
-    row.appendChild(_hrBtn(_hsStation.set?'Save PIN':'Set PIN','flex:0 0 auto;min-height:44px;'+_HR_PRIMARY,function(){
-      var pin=String(inp.value||'').trim(); inp.value='';
+    var setBtn=row.appendChild(_hrBtn(_hsStation.set?'Save PIN':'Set PIN','flex:0 0 auto;min-height:44px;'+_HR_PRIMARY,function(){
+      var pin=String(inp.value||'').trim();
       var bad=hsStationPinProblem(pin);
       if(bad){ _hsStation.msg=bad; hsRecRender(); return; }
       hsStationCall('set',pin);
     },_hsStation.busy));
     box.appendChild(row);
+    if(_hsStation.focus&&!_hsStation.busy) setTimeout(function(){ try{ inp.focus(); var n=inp.value.length; inp.setSelectionRange(n,n); }catch(e){} },0);
   }
   if(_hsStation.msg) box.appendChild(_hrEl('p',{'class':'hs-station-msg',role:'status',style:'font-size:13px;color:var(--charcoal);margin:0 0 8px;'},_hsStation.msg));
   var acts=_hrEl('div',{style:'display:flex;gap:8px;flex-wrap:wrap;'});
@@ -16650,7 +16659,7 @@ function hsStationRender(card){
     acts.appendChild(_hrBtn('Change PIN',_HR_GHOST,function(){ _hsStation.edit=true; _hsStation.msg=''; hsRecRender(); },_hsStation.busy));
     acts.appendChild(_hrBtn('Turn off',_HR_GHOST,function(){ hsStationCall('clear'); },_hsStation.busy));
   }
-  if(_hsStation.edit) acts.appendChild(_hrBtn('Cancel',_HR_GHOST,function(){ _hsStation.edit=false; _hsStation.msg=''; hsRecRender(); },_hsStation.busy));
+  if(_hsStation.edit) acts.appendChild(_hrBtn('Cancel',_HR_GHOST,function(){ _hsStation.edit=false; _hsStation.msg=''; _hsStation.draft=''; hsRecRender(); },_hsStation.busy));
   acts.appendChild(_hrBtn('Refresh ratings',_HR_GHOST,function(){ hsRecLoad(); },_hsStation.busy));
   box.appendChild(acts);
 }
