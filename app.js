@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.270';
+const APP_VERSION='1.1.271';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2976,9 +2976,10 @@ ${HS_ACCOUNT_SIGNIN?'<div class="pv" id="parent-view" style="display:none;"></di
     <div id="lf-roster"></div>
 
     <!-- Stay Updated: fan alerts by email, text or both, through the worker (/fans/subscribe),
-         which keeps fan contacts in a worker-only node. Live high schools only: the club and the
-         demo never render it. Static markup only; the consent text is set with textContent. -->
-    ${(HS_ACCOUNT_SIGNIN&&hsSignupSlug())?`
+         which keeps fan contacts in a worker-only node. Live high schools, plus the HS demo, which
+         answers in memory with no Turnstile box (fanFormDemoDone); the club never renders it.
+         Static markup only; the consent text is set with textContent. -->
+    ${((HS_ACCOUNT_SIGNIN&&hsSignupSlug())||_hsDemoOn())?`
     <div id="lf-alerts" style="margin-top:24px;background:rgba(var(--on-red-rgb),var(--on-red-card));border:1px solid rgba(var(--on-red-rgb),0.2);border-radius:14px;padding:18px;box-sizing:border-box;max-width:100%;">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--on-red);margin-bottom:4px;">Stay Updated</div>
       <div style="font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red-soft);margin-bottom:14px;line-height:1.4;">Get schedule changes and final results by email, text or both.</div>
@@ -2998,7 +2999,7 @@ ${HS_ACCOUNT_SIGNIN?'<div class="pv" id="parent-view" style="display:none;"></di
           <label style="display:flex;align-items:flex-start;gap:8px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red);line-height:1.45;margin:0 0 8px;cursor:pointer;"><input type="radio" name="lf-alerts-age" id="lf-alerts-age-teen" value="teen" style="width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--on-red);"><span>I'm 13 to 17 and my parent or guardian is OK with me getting these texts</span></label>
           <div style="font-family:'Barlow',sans-serif;font-size:12px;color:var(--on-red-soft);line-height:1.45;">Texts are for ages 13 and up.</div>
         </div>
-        <div id="lf-alerts-ts" style="margin:4px 0 12px;min-height:65px;max-width:100%;overflow:hidden;"></div>
+        ${_hsDemoOn()?'':`<div id="lf-alerts-ts" style="margin:4px 0 12px;min-height:65px;max-width:100%;overflow:hidden;"></div>`}
         <button type="button" id="lf-alerts-send" onclick="fanFormSubmit()" style="width:100%;box-sizing:border-box;padding:12px;background:var(--on-red);color:var(--on-ink-text);font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;border:none;border-radius:10px;cursor:pointer;">Sign Me Up</button>
         <div id="lf-alerts-msg" role="status" aria-live="polite" style="font-family:'Barlow',sans-serif;font-size:13px;color:var(--on-red);margin-top:8px;text-align:center;min-height:1.2em;"></div>
       </form>
@@ -16180,7 +16181,7 @@ const FAN_SMS_CONSENT_TEXT =
 var FAN_TS_SITE_KEY='0x4AAAAAAFkHEY06nnevuhhM';
 var FAN_TS_SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 var _fanTs={token:'',widget:null,busy:false};
-function fanFormOn(){ return HS_ACCOUNT_SIGNIN&&!!hsSignupSlug()&&!!document.getElementById('lf-alerts-form'); }
+function fanFormOn(){ return ((HS_ACCOUNT_SIGNIN&&!!hsSignupSlug())||_hsDemoOn())&&!!document.getElementById('lf-alerts-form'); }
 function fanSchoolLabel(){ return SC.schoolName||SC.shortName||SC.displayName||'the team'; }
 // Fills the consent line (text only, then the two links) and draws Turnstile, once.
 function fanFormInit(){
@@ -16193,6 +16194,7 @@ function fanFormInit(){
     span.appendChild(a1); span.appendChild(document.createTextNode(' \u00b7 ')); span.appendChild(a2);
   }
   fanFormPhoneChanged();
+  if(_hsDemoOn()) return; // the demo has no Turnstile box and loads no script
   function draw(){
     if(!window.turnstile||_fanTs.widget!==null) return;
     try{
@@ -16227,7 +16229,7 @@ function fanFormProblem(f){
   if(!f.results&&!f.schedule) return 'Choose game results, schedule changes or both.';
   if(f.phone&&f.smsConsent!==true) return 'Check the box to agree to texts, or clear the mobile number.';
   if(f.phone&&f.ageBand!=='adult'&&f.ageBand!=='teen') return 'Choose your age to get texts, or clear the mobile number.';
-  if(!f.turnstileToken) return 'Complete the check first.';
+  if(!f.turnstileToken&&!_hsDemoOn()) return 'Complete the check first.';
   return '';
 }
 function fanFormRead(){
@@ -16256,6 +16258,7 @@ function fanFormSubmit(){
   var f=fanFormRead();
   var p=fanFormProblem(f);
   if(p){ if(msg) msg.textContent=p; return; }
+  if(_hsDemoOn()){ fanFormDemoDone(f); return; }
   _fanTs.busy=true; if(btn) btn.disabled=true; if(msg) msg.textContent='Sending...';
   var body={ slug:hsSignupSlug(), email:f.email, phone:f.phone, results:f.results, schedule:f.schedule, smsConsent:f.smsConsent, turnstileToken:f.turnstileToken };
   if(f.phone) body.ageBand=f.ageBand;
@@ -16275,6 +16278,15 @@ function fanFormSubmit(){
       if(msg) msg.textContent=(res.status===429)?"We're busy right now. Try again in a minute.":'Something went wrong. Try again.';
       fanTsReset();
     });
+}
+
+// The HS demo: the sign-up reads as a live one with texts running, and nothing leaves the page.
+function fanFormDemoDone(f){
+  var msg=document.getElementById('lf-alerts-msg'), form=document.getElementById('lf-alerts-form'), done=document.getElementById('lf-alerts-done');
+  if(msg) msg.textContent='';
+  if(form){ form.reset(); form.style.display='none'; }
+  fanFormPhoneChanged();
+  if(done){ done.textContent=fanFormDoneText(f,true); done.style.display='block'; }
 }
 
 // ── Coach triggers ──
