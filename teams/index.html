@@ -25,9 +25,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-
 <style>
 :root{
   --navy:#1a3a6b;
@@ -398,7 +395,7 @@ body{
 .brand-swatch-2{background:var(--teal);border:3px solid var(--gold);}
 .brand-swatch-3{background:var(--gold);border:3px solid var(--navy);}
 
-/* SIGNUP FORM */
+/* START YOUR SEASON */
 #notify{scroll-margin-top:80px;}
 .contact{background:var(--white);}
 .contact .section-head{text-align:center;margin-bottom:32px;}
@@ -412,78 +409,12 @@ body{
   padding:32px 28px;
   box-shadow:var(--shadow);
 }
-.fg{margin-bottom:18px;}
-.lbl{
-  display:block;
-  font-size:12px;
-  font-weight:600;
-  letter-spacing:0.5px;
-  color:var(--navy-deep);
-  text-transform:uppercase;
-  margin-bottom:6px;
-}
-.req{color:var(--gold);margin-left:2px;}
-.inp{
-  width:100%;
-  padding:13px 14px;
-  border:1.5px solid #d1d5db;
-  border-radius:10px;
-  font-family:'Barlow',-apple-system,sans-serif;
-  font-size:15px;
-  color:var(--ink);
-  background:var(--white);
-  min-height:48px;
-  transition:border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.inp::placeholder{color:#9ca3af;}
-.inp:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(26,58,107,0.10);}
-.inp.err-on{border-color:#dc2626;background:#fef2f2;}
-select.inp{
-  -webkit-appearance:none;
-  appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;
-  background-position:right 14px center;
-  padding-right:36px;
-}
-.err{
-  font-size:12px;
-  color:#dc2626;
-  font-weight:600;
-  margin-top:5px;
-  min-height:14px;
-  line-height:1.2;
-}
-.btn-submit{
-  width:100%;
-  font-family:'Bebas Neue',sans-serif;
-  font-size:16px;
-  letter-spacing:2px;
-  padding:16px 24px;
-  border-radius:10px;
-  border:none;
-  background:var(--gold);
-  color:var(--navy-deep);
-  cursor:pointer;
-  transition:all 0.2s ease;
-  margin-top:6px;
-}
-.btn-submit:hover{background:var(--gold-deep);transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,0.12);}
-.btn-submit:active{transform:translateY(0);}
-.btn-submit:disabled{opacity:0.6;cursor:not-allowed;transform:none;box-shadow:none;}
-.success-title{
-  font-family:'Bebas Neue',sans-serif;
-  font-size:26px;
-  letter-spacing:1.5px;
-  color:var(--navy);
-  margin-bottom:10px;
-  line-height:1.15;
-}
-.success-body{
-  color:var(--ink-soft);
-  font-size:15px;
-  line-height:1.55;
-}
+.start-card{text-align:center;}
+.start-card .btn-primary{font-size:17px;padding:16px 40px;}
+.start-alt{margin-top:16px;font-size:14px;color:var(--ink-soft);}
+.start-alt a{color:var(--navy);font-weight:600;}
+.hero-tour{margin-top:18px;font-size:14px;}
+.hero-tour a{color:rgba(255,255,255,0.85);}
 
 /* DEMO CALLOUT (slim band above footer) */
 .demo-cta{
@@ -614,7 +545,7 @@ footer{
       <img src="/logo.png" alt="CourtSense.app">
       <span class="hdr-wordmark">CourtSense<span class="tld">.app</span></span>
     </a>
-    <a class="btn-admin" href="#notify">Get Demo Notified</a>
+    <a class="btn-admin" href="/coach/?src=teams">Start your season</a>
   </div>
 </header>
 
@@ -622,11 +553,12 @@ footer{
   <div class="hero-inner">
     <div class="hero-eyebrow">Ready for the 2027 season</div>
     <h1>Complete Beach Volleyball <span class="accent">Team Management</span></h1>
-    <p>Built for high school and college beach volleyball programs. Beta-tested in 2026, launching for the 2027 season.</p>
+    <p>Built for high school and college beach volleyball programs. Free for the 2027 season if you are set up by January 15.</p>
     <div class="cta-row">
-      <a href="#notify" class="btn-primary">Get Notified of the Next Demo</a>
-      <a href="/teams/tour/" class="btn-outline-light">Take Self-Guided Tour</a>
+      <a href="/coach/?src=teams" class="btn-primary">Start your season</a>
+      <a href="/demo/?src=teams" class="btn-outline-light">See the demo</a>
     </div>
+    <div class="hero-tour"><a href="/teams/tour/">Or take the self-guided tour</a></div>
   </div>
 </section>
 
@@ -658,7 +590,7 @@ footer{
       </div>
 
     </div>
-    <div class="transparency-footnote">Reveal and move warning are live for high school teams. Timed 24-hour reveal is coming for the 2027 season.</div>
+    <div class="transparency-footnote">Both lineups unlock together when both coaches post, or when the dual starts. It works even when your opponent is not on CourtSense yet: they get a private link, no account needed.</div>
   </div>
 </section>
 
@@ -764,43 +696,14 @@ footer{
 <section class="section contact" id="notify">
   <div class="section-inner">
     <div class="section-head">
-      <div class="section-eyebrow">Get on the List</div>
-      <h2>Get Notified of the Next Demo</h2>
-      <p class="lede">Beta-tested in 2026, launching for the 2027 season. We run regular Zoom demos for coaches. Sign up and we will email you when the next one is scheduled.</p>
+      <div class="section-eyebrow">Start Your Season</div>
+      <h2>Free for 2027</h2>
+      <p class="lede">Set up by January 15 and your whole 2027 season is free. The only fee is feedback. It takes about five minutes.</p>
     </div>
 
-    <div class="contact-card" id="notify-card">
-      <div class="fg">
-        <label class="lbl" for="nf-name">Coach Name<span class="req">*</span></label>
-        <input class="inp" id="nf-name" type="text" placeholder="Your name" maxlength="80" autocomplete="name">
-        <div class="err" id="err-nf-name"></div>
-      </div>
-      <div class="fg">
-        <label class="lbl" for="nf-email">Email<span class="req">*</span></label>
-        <input class="inp" id="nf-email" type="email" placeholder="you@example.com" maxlength="120" autocomplete="email" inputmode="email">
-        <div class="err" id="err-nf-email"></div>
-      </div>
-      <div class="fg">
-        <label class="lbl" for="nf-program">Program or School Name<span class="req">*</span></label>
-        <input class="inp" id="nf-program" type="text" placeholder="Your program or school" maxlength="120" autocomplete="organization">
-        <div class="err" id="err-nf-program"></div>
-      </div>
-      <div class="fg">
-        <label class="lbl" for="nf-level">Level</label>
-        <select class="inp" id="nf-level">
-          <option value="">Level (optional)</option>
-          <option value="High School">High School</option>
-          <option value="College">College</option>
-          <option value="Club">Club</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-      <button class="btn-submit" id="nf-submit" onclick="submitNotify()" type="button">Get Notified of the Next Demo</button>
-    </div>
-
-    <div class="contact-card" id="notify-success" style="display:none;text-align:center;" role="status" aria-live="polite">
-      <div class="success-title">You're on the list.</div>
-      <p class="success-body">We will email you when the next Zoom demo is scheduled.</p>
+    <div class="contact-card start-card">
+      <a href="/coach/?src=teams" class="btn-primary">Start your season</a>
+      <p class="start-alt">Prefer a walkthrough first? Email <a href="mailto:mark@courtsense.app">mark@courtsense.app</a></p>
     </div>
   </div>
 </section>
@@ -818,129 +721,6 @@ footer{
   <div class="foot-line">&copy; 2026 CourtSense. All rights reserved.</div>
   <div class="foot-line">Built in the sand, USA.</div>
 </footer>
-
-<script>
-// FIREBASE
-const FB_CFG = {
-  apiKey: "AIzaSyC8Ue06XPvGXo1XTloewPvDRBWtK5tDAj8",
-  authDomain: "leon-beach-volleyball.firebaseapp.com",
-  databaseURL: "https://leon-beach-volleyball-default-rtdb.firebaseio.com",
-  projectId: "leon-beach-volleyball",
-  storageBucket: "leon-beach-volleyball.firebasestorage.app",
-  messagingSenderId: "937804799976",
-  appId: "1:937804799976:web:02121e68655b4febeb8e5d"
-};
-let db = null;
-function initFB(){
-  try{
-    if(!firebase.apps.length) firebase.initializeApp(FB_CFG);
-    db = firebase.database();
-  }catch(e){ console.error(e); }
-}
-
-// SIGNUP FORM
-function slugify(s){
-  return (s||'').toLowerCase().trim()
-    .replace(/[^a-z0-9]+/g,'-')
-    .replace(/^-+|-+$/g,'')
-    .slice(0,40) || 'program';
-}
-function clearErrors(){
-  ['name','email','program'].forEach(k => {
-    const e = document.getElementById('err-nf-'+k);
-    if(e) e.textContent = '';
-    const i = document.getElementById('nf-'+k);
-    if(i) i.classList.remove('err-on');
-  });
-}
-function setError(field, msg){
-  const e = document.getElementById('err-nf-'+field);
-  if(e) e.textContent = msg;
-  const i = document.getElementById('nf-'+field);
-  if(i) i.classList.add('err-on');
-}
-function submitNotify(){
-  clearErrors();
-  const name    = document.getElementById('nf-name').value.trim();
-  const email   = document.getElementById('nf-email').value.trim();
-  const program = document.getElementById('nf-program').value.trim();
-  const level   = document.getElementById('nf-level').value;
-
-  let bad = false;
-  if(!name){ setError('name', 'Coach name is required.'); bad = true; }
-  if(!email){ setError('email', 'Email is required.'); bad = true; }
-  else if(!/^\S+@\S+\.\S+$/.test(email)){ setError('email', 'Please enter a valid email address.'); bad = true; }
-  if(!program){ setError('program', 'Program or school name is required.'); bad = true; }
-  if(bad){
-    const firstBad = document.querySelector('.inp.err-on');
-    if(firstBad) firstBad.focus();
-    return;
-  }
-
-  if(!db){
-    setError('email', 'Could not connect. Please try again in a moment.');
-    return;
-  }
-
-  const submitBtn = document.getElementById('nf-submit');
-  submitBtn.disabled = true;
-  submitBtn.textContent = 'Submitting...';
-
-  const now = Date.now();
-  const orgSlug = slugify(program);
-  const leadKey = now + '_' + orgSlug;
-  const submittedAtIso = new Date(now).toISOString();
-
-  // 1) Write lead record to courtsense_leads/. Durable; independent of email worker.
-  //    Mirrors league's key shape (name, email, organization, createdAt) and adds type + source
-  //    so team-demo leads land in the same node but are distinguishable from league leads.
-  const lead = {
-    type: 'team_demo',
-    source: 'teams',
-    name: name,
-    email: email,
-    organization: program,
-    level: level || '',
-    createdAt: now
-  };
-  db.ref('courtsense_leads/' + leadKey).set(lead);
-
-  // 2) Queue email notification (worker drains tally_kotb_pickup/email_queue/).
-  //    Worker must learn the team_demo_received type before this dispatches. Lead is still
-  //    captured in courtsense_leads regardless of worker state.
-  const eid = 'em' + now.toString(36) + Math.random().toString(36).slice(2,5);
-  const emailItem = {
-    type: 'team_demo_received',
-    to: 'markmcnees@gmail.com',
-    data: {
-      lead_name: name,
-      lead_email: email,
-      organization: program,
-      level: level || '',
-      submitted_at: submittedAtIso
-    },
-    relatedRegistration: null,
-    createdAt: now,
-    status: 'queued'
-  };
-  // Enqueue via the worker /notify endpoint (no direct email_queue write).
-  fetch('https://courtsense-email-worker.markmcnees-479.workers.dev/auth/notify', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: emailItem.type, data: emailItem.data })
-  }).catch(function(e){ console.warn('notify failed', e); });
-
-  // UI feedback. Fire-and-forget writes do not resolve a promise reliably,
-  // so we swap to the success card after a short delay rather than awaiting.
-  setTimeout(function(){
-    const card = document.getElementById('notify-card');
-    const succ = document.getElementById('notify-success');
-    if(card) card.style.display = 'none';
-    if(succ) succ.style.display = 'block';
-  }, 350);
-}
-
-initFB();
-</script>
 
 </body>
 </html>

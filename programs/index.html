@@ -209,7 +209,7 @@ footer a:hover{text-decoration:underline;}
       btn.textContent = 'Request a walkthrough';
       if(res.status === 429){ formErr.textContent = 'Too many requests. Try again later.'; return; }
       if(res.j.field && FIELDS.indexOf(res.j.field) >= 0){ setErr(res.j.field, res.j.error || 'Check this field.'); return; }
-      formErr.textContent = 'Something went wrong. Try again in a moment, or email hello@courtsense.app.';
+      formErr.textContent = 'Something went wrong. Try again in a moment, or email mark@courtsense.app.';
     }).catch(function(){
       btn.disabled = false;
       btn.textContent = 'Request a walkthrough';
