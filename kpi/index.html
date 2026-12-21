@@ -551,12 +551,17 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
   // ── end Court pins ────────────────────────────────────────────────────────
 
   // ── Ambassadors ───────────────────────────────────────────────────────────
-  // The Pickup Ambassador program (worker src/ambassador.ts): applications, Approve and
-  // Decline, each ambassador's games and different players against the 4 and 20 goal, the
+  // The Pickup Ambassador program (worker src/ambassador.ts): applications from the public
+  // form with their selection score, Approve (which also adds or moves the organizer on /bd/)
+  // and Decline, each ambassador's games and new players against the 4 and 20 goal, every
+  // player the worker looked at with the reason they did not count and any flags, the
   // qualified date and the ship-by date, and Mark shipped. Names, emails and typed answers
   // are set with textContent only.
   const AMB = { rows: null, spots: 10, left: null, loading: false, err: '', busy: '' };
   const AMB_WORDS = { pending: 'Waiting for you', approved: 'Ambassador', declined: 'Declined', shipped: 'Ball shipped' };
+  const AMB_MISS = { not_usable: 'account not usable', email_unconfirmed: 'email not confirmed', minor: 'under 18', host_added: 'added by the host', not_joined: 'did not join', not_confirmed: 'not confirmed in the game', not_new: 'account made before approval', no_phone: 'phone not verified', disposable_email: 'throwaway email', no_checkin: 'did not check in', not_first_game: 'not their first game', email_dup: 'same email as another player' };
+  const AMB_WHY = { no_court_pin: 'court has no map pin: players cannot check in', too_few_players_or_outside_window: 'under 3 counted players, or outside the 8 weeks' };
+  const AMB_CHANNEL = { groupme: 'GroupMe', whatsapp: 'WhatsApp', facebook: 'Facebook group', instagram: 'Instagram', text: 'Group text', other: 'Other' };
   function ambDate(ms){ return ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
   async function ambPost(body){
     const res = await adminPost('/admin/ambassadors', body);
@@ -577,7 +582,8 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     const res = await ambPost({ action, accountId });
     AMB.busy = '';
     if(!KEY) return;
-    if(!(res.status === 200 && res.j && res.j.ok)){ AMB.err = errText(res); drawAmb(); return; }
+    if(!(res.status === 200 && res.j && res.j.ok)){ AMB.err = res.j && res.j.code === 'no_account' ? 'They do not have a CourtSense account yet. Approve once they make one with the email they applied with.' : errText(res); drawAmb(); return; }
+    if(action === 'approve' && (res.j.bd === 'failed' || res.j.bd === 'busy')) AMB.err = 'Approved and emailed, but the /bd/ update did not save. Add them on /bd/ by hand.';
     await loadAmb();
   }
   function ambRow(list, r){
@@ -585,27 +591,50 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     const head = el('div', 'row2');
     head.appendChild(el('strong', null, r.name || 'No name'));
     head.appendChild(el('span', 'chip' + (r.status === 'pending' ? ' chip-pending' : r.status === 'declined' ? ' chip-hidden' : ' chip-live'), AMB_WORDS[r.status] || r.status));
+    if(typeof r.score === 'number') head.appendChild(el('span', 'chip', 'Score ' + r.score));
     row.appendChild(head);
-    row.appendChild(el('div', 'note', [r.city, r.email].filter(Boolean).join(' | ')));
+    row.appendChild(el('div', 'note', [r.city + (r.surface ? ' (' + r.surface + ')' : ''), r.email, r.cell].filter(Boolean).join(' | ')));
     if(r.game) row.appendChild(el('div', null, r.game));
+    const facts = [];
+    if(r.size) facts.push('about ' + r.size + ' players');
+    if(r.channel) facts.push('organizes on ' + (AMB_CHANNEL[r.channel] || r.channel));
+    if(r.instagram) facts.push('@' + r.instagram);
+    facts.push(r.hasAccount ? 'has a CourtSense account' + (r.accountName && r.accountName !== r.name ? ' (' + r.accountName + ')' : '') : 'no CourtSense account yet');
+    if(r.srcTag) facts.push('link tag ' + r.srcTag);
+    row.appendChild(el('div', 'note', facts.join(' | ')));
+    if(r.channelLink && /^https:\/\//.test(r.channelLink)){ const a = el('a', null, 'Their group'); a.href = r.channelLink; a.target = '_blank'; a.rel = 'noopener noreferrer'; const d = el('div'); d.appendChild(a); row.appendChild(d); }
     row.appendChild(el('div', 'note', 'Applied ' + ambDate(r.at) + (r.approvedAt ? ' | approved ' + ambDate(r.approvedAt) : '') + (r.declinedAt ? ' | declined ' + ambDate(r.declinedAt) : '')));
     const p = r.progress;
     if(p){
-      const line = p.games + ' of ' + p.goalGames + ' games, ' + p.players + ' of ' + p.goalPlayers + ' different players';
-      const when = p.startAt ? (p.qualified ? '' : p.expired ? ' | 8 weeks ended ' + ambDate(p.endsAt) : ' | ' + p.daysLeft + ' days left') : ' | clock starts at their first game with 3 or more players';
+      const line = p.games + ' of ' + p.goalGames + ' games, ' + p.players + ' of ' + p.goalPlayers + ' new players';
+      const when = p.startAt ? (p.qualified ? '' : p.expired ? ' | 8 weeks ended ' + ambDate(p.endsAt) : ' | ' + p.daysLeft + ' days left') : ' | clock starts at their first game with 3 or more new players';
       row.appendChild(el('div', 'okline', line + when));
-      (p.counted || []).forEach(g => { const a = el('a', null, ambDate(g.startMs) + ': ' + g.players + ' players'); a.href = '/pickup/?invite=' + encodeURIComponent(g.inviteId); a.target = '_blank'; a.rel = 'noopener'; const d = el('div'); d.appendChild(a); row.appendChild(d); });
+      (p.review || []).forEach(g => {
+        const gd = el('div', 'note');
+        const a = el('a', null, ambDate(g.startMs) + (g.counts ? ': counts' : ': does not count')); a.href = '/pickup/?invite=' + encodeURIComponent(g.inviteId); a.target = '_blank'; a.rel = 'noopener';
+        gd.appendChild(a);
+        if(g.why) gd.appendChild(el('span', null, ' (' + (AMB_WHY[g.why] || g.why) + ')'));
+        row.appendChild(gd);
+        (g.players || []).forEach(pl => {
+          let t = (pl.counted ? 'Counted: ' : 'Not counted: ') + (pl.name || pl.accountId);
+          if(!pl.counted) t += ' (' + (AMB_MISS[pl.miss] || pl.miss) + ')';
+          if(pl.flags && pl.flags.length) t += ' | check: ' + pl.flags.map(f => f === 'shared_network' ? 'verified from the same network as another counted player' : f).join(', ');
+          row.appendChild(el('div', pl.flags && pl.flags.length ? 'warnbox' : 'note', t));
+        });
+      });
     }
     if(r.qualifiedAt) row.appendChild(el('div', r.status === 'shipped' ? 'okline' : 'warnbox', r.status === 'shipped' ? 'Qualified ' + ambDate(r.qualifiedAt) + ' | shipped ' + ambDate(r.shippedAt) : 'Qualified ' + ambDate(r.qualifiedAt) + '. Check their games, then mail the ball by ' + ambDate(r.shipBy) + '.'));
     const acts = el('div', 'bar-row');
     const busy = AMB.busy === r.accountId;
     if(r.status === 'pending'){
-      const ok = btn('Approve', 'b-gold', () => ambAct('approve', r.accountId)); ok.disabled = busy || AMB.left === 0; acts.appendChild(ok);
+      const ok = btn('Approve', 'b-gold', () => ambAct('approve', r.accountId)); ok.disabled = busy || AMB.left === 0 || !r.hasAccount; acts.appendChild(ok);
+      if(!r.hasAccount) row.appendChild(el('div', 'note', 'Approve opens once they make a CourtSense account with ' + (r.email || 'this email') + '.'));
       const no = btn('Decline', 'b-link', () => { if(confirm('Decline ' + (r.name || 'this application') + '? This cannot be undone here.')) ambAct('decline', r.accountId); }); no.disabled = busy; acts.appendChild(no);
     }
     if(r.status === 'approved' && r.qualifiedAt){
       const sh = btn('Mark ball shipped', 'b-gold', () => ambAct('shipped', r.accountId)); sh.disabled = busy; acts.appendChild(sh);
     }
+    if(r.status !== 'pending' && r.status !== 'declined' && r.email){ const bd = el('a', null, 'Organizer card on /bd/'); bd.href = '/bd/'; bd.target = '_blank'; bd.rel = 'noopener'; acts.appendChild(bd); }
     if(acts.children.length) row.appendChild(acts);
     list.appendChild(row);
   }
@@ -623,7 +652,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     if(!rows.length){ if(!AMB.err) box.appendChild(el('p', 'note', 'No applications yet.')); return; }
     const order = { pending: 0, approved: 1, shipped: 2, declined: 3 };
     const list = el('div', 'list');
-    rows.slice().sort((a, b) => (order[a.status] - order[b.status]) || ((a.at || 0) - (b.at || 0))).forEach(r => ambRow(list, r));
+    rows.slice().sort((a, b) => (order[a.status] - order[b.status]) || (a.status === 'pending' ? ((b.score || 0) - (a.score || 0)) : 0) || ((a.at || 0) - (b.at || 0))).forEach(r => ambRow(list, r));
     box.appendChild(list);
   }
   // ── end Ambassadors ───────────────────────────────────────────────────────
