@@ -161,7 +161,9 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .src-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gray);background:var(--gray-lighter);border-radius:4px;padding:2px 6px;margin-right:6px;}
 .btn-gold{background:var(--accent);color:var(--navy-deep);}
 .btn-gold:active{filter:brightness(.95);}
-#amb-apply-btn:disabled{opacity:.55;cursor:default;}
+#amb-card button:disabled{opacity:.55;cursor:default;}
+.amb-game{border:1px solid #E4DDCF;border-radius:10px;padding:12px;margin-top:10px;}
+.amb-game .help{font-size:14px;}
 .amb-bar-lbl{display:flex;justify-content:space-between;font-size:15px;margin-top:10px;}
 .amb-track{height:14px;background:#E4DDCF;border-radius:7px;overflow:hidden;margin-top:4px;}
 .amb-fill{height:100%;width:0;background:#217F7F;border-radius:7px;}
@@ -242,34 +244,19 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
        tab on load. once('value') reads only; no writes from this tab. -->
   <div id="tab-overview" class="tab-panel active">
 
-    <!-- AMBASSADOR: the Pickup Ambassador program. Shown when the address carries
-         ?ambassador=1 (the link on /ambassador/) or the player has applied. Status and
-         progress come from the worker's /ambassador/mine; the application goes to
-         /ambassador/apply. Typed answers and every worker string are set as text. -->
+    <!-- AMBASSADOR: the Pickup Ambassador program. The organizer part shows when the address
+         carries ?ambassador=1 or the player has applied; applications go through the public
+         form on /ambassadors/. The player part (verify your phone, check in at the court) shows
+         when the address carries ?checkin=1 or the player is in an Ambassador's game soon.
+         Everything comes from the worker's /ambassador/mine and /ambassador/checkins, and every
+         worker string is set as text. -->
     <section class="section" id="amb-card" style="display:none;border-left:4px solid #F2B22E;">
       <h3>Pickup Ambassador</h3>
       <div id="amb-loading" class="help">Checking the Ambassador program...</div>
       <div id="amb-apply" style="display:none;">
-        <p class="sub">Host 4 games on CourtSense in 8 weeks with 20 different players between them, and we'll send you an official Wilson AVP OPTX game ball, mailed within 2 weeks of completing the challenge. <span id="amb-left"></span></p>
-        <div class="fg">
-          <label class="lbl" for="amb-city">Your city</label>
-          <input class="inp" id="amb-city" type="text" maxlength="60" autocomplete="address-level2">
-        </div>
-        <div class="fg" style="margin-top:12px;">
-          <label class="lbl" for="amb-game">The game you run</label>
-          <textarea class="inp" id="amb-game" rows="3" maxlength="300" placeholder="Where and when you play, and about how many players come"></textarea>
-        </div>
-        <label class="sms-agree" style="margin-top:12px;">
-          <input type="checkbox" id="amb-adult">
-          <span>I am 18 or older.</span>
-        </label>
-        <label class="sms-agree">
-          <input type="checkbox" id="amb-agree">
-          <span>I agree to the program terms: only games I host on CourtSense count, and only players with a confirmed CourtSense account who are in the game (not me). The 8 weeks start at my first game with 3 or more players besides me. One ball per person. If I earn a ball, I'll post a photo with it on my own account, and CourtSense may reshare it. Limited to 10 balls. First come, first served. CourtSense may end the program at any time.</span>
-        </label>
-        <div class="err" id="amb-err"></div>
+        <p class="sub">Host 4 games on CourtSense in 8 weeks with 20 players who are new to CourtSense, and we'll send you an official Wilson AVP OPTX game ball, mailed within 2 weeks of completing the challenge. <span id="amb-left"></span></p>
         <div class="actions" style="margin-top:12px;">
-          <button type="button" class="btn btn-gold btn-w" id="amb-apply-btn" onclick="doAmbApply()" disabled>Apply</button>
+          <a class="btn btn-gold btn-w" href="/ambassadors/">See the program and apply</a>
         </div>
       </div>
       <div id="amb-msg" class="note" style="display:none;"></div>
@@ -277,13 +264,43 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
         <div class="amb-bars">
           <div class="amb-bar-lbl"><span>Games</span><strong id="amb-games"></strong></div>
           <div class="amb-track"><div class="amb-fill" id="amb-games-fill"></div></div>
-          <div class="amb-bar-lbl"><span>Different players</span><strong id="amb-players"></strong></div>
+          <div class="amb-bar-lbl"><span>New players</span><strong id="amb-players"></strong></div>
           <div class="amb-track"><div class="amb-fill" id="amb-players-fill"></div></div>
         </div>
         <div class="help" id="amb-when" style="font-size:14px;margin-top:8px;"></div>
+        <div class="help" id="amb-waiting" style="font-size:14px;margin-top:8px;display:none;"></div>
+        <div class="err" id="amb-nopin" style="display:none;"></div>
+        <div class="help" style="font-size:14px;margin-top:8px;">A new player counts once they join your game themselves, verify their phone, and check in at the court. Send them to courtsense.app/community/profile/?checkin=1 on game day.</div>
         <div class="actions" style="margin-top:12px;">
           <a class="btn btn-gold btn-w" href="/pickup/">Post a game</a>
         </div>
+      </div>
+
+      <div id="amb-player" style="display:none;margin-top:4px;">
+        <h4 style="margin:12px 0 6px;">Your game check-in</h4>
+        <div id="amb-phone-ok" class="note" style="display:none;"></div>
+        <div id="amb-phone" style="display:none;">
+          <p class="sub">Verify your phone once with a text code. One phone number per player.</p>
+          <div class="fg">
+            <label class="lbl" for="amb-cell">Cell number</label>
+            <input class="inp" id="amb-cell" type="tel" inputmode="tel" maxlength="20" autocomplete="tel">
+          </div>
+          <div class="actions" style="margin-top:10px;">
+            <button type="button" class="btn btn-gold btn-w" id="amb-send-btn" onclick="ambSendCode()">Text me a code</button>
+          </div>
+          <div id="amb-code-row" style="display:none;margin-top:12px;">
+            <div class="fg">
+              <label class="lbl" for="amb-code">6-digit code</label>
+              <input class="inp" id="amb-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+            </div>
+            <div class="actions" style="margin-top:10px;">
+              <button type="button" class="btn btn-gold btn-w" id="amb-verify-btn" onclick="ambVerifyCode()">Verify</button>
+            </div>
+          </div>
+          <div class="err" id="amb-phone-err"></div>
+        </div>
+        <div id="amb-games-list"></div>
+        <div class="err" id="amb-checkin-err"></div>
       </div>
     </section>
 
@@ -2054,13 +2071,17 @@ async function onLogin(player){
 }
 
 // ── Pickup Ambassador ────────────────────────────────────────────────────────
-// The worker decides who may apply and counts the games and players; this page only shows
-// the state it answers with. Typed answers leave the page only in the apply call.
+// The worker decides who counts and counts the games and players; this page only shows the
+// state it answers with. Applications go through the public form on /ambassadors/. Players
+// verify their phone and check in at the court here; their location leaves the page only in
+// the check-in call, and the page keeps none of it.
 const AMB_LINK = (function(){ try { return new URLSearchParams(window.location.search).get('ambassador') === '1'; } catch(e){ return false; } })();
+const AMB_CHECKIN_LINK = (function(){ try { return new URLSearchParams(window.location.search).get('checkin') === '1'; } catch(e){ return false; } })();
 function ambPart(id){ ['amb-loading','amb-apply','amb-msg','amb-progress'].forEach(function(x){ $(x).style.display = x === id ? '' : 'none'; }); }
 function ambMsg(text){ $('amb-msg').textContent = text; ambPart('amb-msg'); }
 function ambDay(ms){ return new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
-function ambUpdateBtn(){ $('amb-apply-btn').disabled = !($('amb-adult').checked && $('amb-agree').checked && $('amb-city').value.trim().length >= 2 && $('amb-game').value.trim()); }
+function ambTime(ms){ return new Date(ms).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function ambToken(){ return (CourtSenseAuth.isVerified && CourtSenseAuth.isVerified()) ? CourtSenseAuth.getSessionToken() : null; }
 async function ambPost(path, body){
   try {
     const r = await fetch(AUTH_WORKER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -2068,6 +2089,7 @@ async function ambPost(path, body){
     return { status: r.status, j: j || {} };
   } catch(e){ return { status: 0, j: {} }; }
 }
+function ambErrText(res, fallback){ return res.status === 0 ? 'Could not reach CourtSense. Check your connection and try again.' : (res.j.error || fallback); }
 function ambShowProgress(app, p){
   ambPart('amb-progress');
   const g = Math.min(p.games, p.goalGames), n = Math.min(p.players, p.goalPlayers);
@@ -2080,38 +2102,138 @@ function ambShowProgress(app, p){
   else if(app.qualifiedAt) when = 'You did it. We are checking your games now, and your ball will be in the mail by ' + ambDay(app.shipBy) + '.';
   else if(p.expired) when = 'Your 8 weeks ended on ' + ambDay(p.endsAt) + '. Questions? Email mark@courtsense.app.';
   else if(p.startAt) when = p.daysLeft + (p.daysLeft === 1 ? ' day' : ' days') + ' left. Your 8 weeks end ' + ambDay(p.endsAt) + '.';
-  else when = 'Your 8 weeks start at your first game on CourtSense with 3 or more players besides you.';
+  else when = 'Your 8 weeks start at your first game on CourtSense with 3 or more new players.';
   $('amb-when').textContent = when;
+  const w = app.waiting || {}, parts = [];
+  if(w.no_phone) parts.push(w.no_phone + (w.no_phone === 1 ? ' player has' : ' players have') + ' not verified their phone yet');
+  if(w.no_checkin) parts.push(w.no_checkin + (w.no_checkin === 1 ? ' player did' : ' players did') + ' not check in at the court');
+  $('amb-waiting').textContent = parts.length ? 'Not counted yet: ' + parts.join('; ') + '.' : '';
+  $('amb-waiting').style.display = parts.length ? '' : 'none';
+  const np = app.gamesWithoutPin || 0;
+  $('amb-nopin').textContent = np ? np + (np === 1 ? ' of your games is' : ' of your games are') + ' at a court we have not mapped yet, so players cannot check in. Email mark@courtsense.app with the court name.' : '';
+  $('amb-nopin').style.display = np ? '' : 'none';
 }
 async function loadAmbassador(){
-  const token = (CourtSenseAuth.isVerified && CourtSenseAuth.isVerified()) ? CourtSenseAuth.getSessionToken() : null;
-  if(!token){ if(AMB_LINK){ $('amb-card').style.display = ''; ambMsg('Sign out and back in to apply.'); } return; }
+  const token = ambToken();
+  if(!token){ if(AMB_LINK || AMB_CHECKIN_LINK){ $('amb-card').style.display = ''; ambMsg('Sign out and back in to see the Ambassador program.'); } return; }
+  loadAmbCheckins();
   if(AMB_LINK) $('amb-card').style.display = '';
   ambPart('amb-loading');
   const res = await ambPost('/ambassador/mine', { sessionToken: token });
-  if(res.status !== 200 || !res.j.ok){ if(AMB_LINK) ambMsg('Could not load the Ambassador program. Refresh to try again.'); return; }
+  if(res.status !== 200 || !res.j.ok){ if(AMB_LINK) ambMsg('Could not load the Ambassador program. Refresh to try again.'); else ambPart(''); return; }
   const j = res.j, app = j.app;
-  if(!app && !AMB_LINK) return;
+  if(!app && !AMB_LINK){ ambPart(''); return; }
   $('amb-card').style.display = '';
   if(app && app.status === 'pending'){ ambMsg('Thanks for applying. We review every application and will email you soon.'); return; }
   if(app && app.status === 'declined'){ ambMsg('Thanks for applying. This round is full for your area. We would still love to have your games on CourtSense.'); return; }
   if(app && j.progress){ ambShowProgress(app, j.progress); return; }
-  if(!j.eligible){ ambMsg('The Ambassador program is for adult organizers with a confirmed email. Check your inbox for the confirm link, then come back here.'); return; }
   if(!j.left){ ambMsg('All 10 Ambassador spots are taken. Thanks for your interest.'); return; }
   $('amb-left').textContent = j.left + ' of ' + j.spots + ' spots open.';
   ambPart('amb-apply');
-  ambUpdateBtn();
 }
-async function doAmbApply(){
-  const token = CourtSenseAuth.getSessionToken();
-  if(!token){ ambMsg('Sign out and back in to apply.'); return; }
-  const btn = $('amb-apply-btn');
-  btn.disabled = true; $('amb-err').textContent = '';
-  const res = await ambPost('/ambassador/apply', { sessionToken: token, city: $('amb-city').value, game: $('amb-game').value, adult: $('amb-adult').checked, agree: $('amb-agree').checked });
-  if(res.status === 200 && res.j.ok){ ambMsg('Thanks for applying. We review every application and will email you soon.'); toast('Application sent.'); return; }
-  if(res.status === 409 && res.j.code === 'already_applied'){ loadAmbassador(); return; }
-  $('amb-err').textContent = res.status === 0 ? 'Could not reach CourtSense. Check your connection and try again.' : (res.j.error || 'Could not send your application. Try again in a moment.');
-  ambUpdateBtn();
+
+// The player part: the Ambassador games this player is in, from 3 hours ago to the next day.
+let ambCheckinState = null;
+async function loadAmbCheckins(){
+  const token = ambToken();
+  if(!token) return;
+  const res = await ambPost('/ambassador/checkins', { sessionToken: token });
+  if(res.status !== 200 || !res.j.ok) return;
+  ambCheckinState = res.j;
+  const games = Array.isArray(res.j.games) ? res.j.games : [];
+  if(!games.length && !AMB_CHECKIN_LINK){ $('amb-player').style.display = 'none'; return; }
+  $('amb-card').style.display = '';
+  $('amb-player').style.display = '';
+  ambDrawPhone();
+  ambDrawGames(games);
+}
+function ambDrawPhone(){
+  const st = ambCheckinState || {};
+  if(st.phoneVerified){
+    $('amb-phone').style.display = 'none';
+    $('amb-phone-ok').textContent = 'Phone verified' + (st.last4 ? ' (ending ' + st.last4 + ')' : '') + '.';
+    $('amb-phone-ok').style.display = '';
+  } else {
+    $('amb-phone-ok').style.display = 'none';
+    $('amb-phone').style.display = '';
+  }
+}
+function ambDrawGames(games){
+  const box = $('amb-games-list');
+  box.textContent = '';
+  if(!games.length){
+    const p = document.createElement('div'); p.className = 'help'; p.style.marginTop = '10px';
+    p.textContent = 'No Ambassador games for you in the next day. Join a game on CourtSense pickup, then come back here at the court.';
+    box.appendChild(p);
+    return;
+  }
+  games.forEach(function(g){
+    const row = document.createElement('div'); row.className = 'amb-game';
+    const t = document.createElement('strong'); t.textContent = g.title || 'Pickup game'; row.appendChild(t);
+    const w = document.createElement('div'); w.className = 'help'; w.textContent = ambTime(g.startMs); row.appendChild(w);
+    const note = document.createElement('div'); note.className = 'help'; note.style.marginTop = '6px';
+    if(g.checkedIn){ note.textContent = 'Checked in. Have a great game.'; row.appendChild(note); }
+    else if(g.open){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-gold btn-w'; b.style.marginTop = '8px';
+      b.textContent = 'Check in at the court';
+      b.addEventListener('click', function(){ ambCheckin(g.inviteId, b); });
+      row.appendChild(b);
+      note.textContent = 'Check in from the court. Your phone will ask to share your location once.';
+      row.appendChild(note);
+    } else if(Date.now() < g.opensAt){ note.textContent = 'Check-in opens at ' + ambTime(g.opensAt) + ', 30 minutes before the start.'; row.appendChild(note); }
+    else { note.textContent = 'Check-in for this game has closed.'; row.appendChild(note); }
+    box.appendChild(row);
+  });
+}
+async function ambSendCode(){
+  const token = ambToken();
+  if(!token){ $('amb-phone-err').textContent = 'Sign out and back in, then try again.'; return; }
+  const btn = $('amb-send-btn');
+  btn.disabled = true; $('amb-phone-err').textContent = '';
+  const res = await ambPost('/ambassador/phone/start', { sessionToken: token, phone: $('amb-cell').value });
+  btn.disabled = false;
+  if(res.status === 200 && res.j.ok){
+    $('amb-code-row').style.display = '';
+    btn.textContent = 'Text me a new code';
+    toast('Code sent to the number ending ' + (res.j.last4 || ''));
+    $('amb-code').focus();
+    return;
+  }
+  if(res.status === 409 && res.j.code === 'already_verified'){ loadAmbCheckins(); return; }
+  $('amb-phone-err').textContent = ambErrText(res, 'Could not send a code. Try again in a moment.');
+}
+async function ambVerifyCode(){
+  const token = ambToken();
+  if(!token){ $('amb-phone-err').textContent = 'Sign out and back in, then try again.'; return; }
+  const btn = $('amb-verify-btn');
+  btn.disabled = true; $('amb-phone-err').textContent = '';
+  const res = await ambPost('/ambassador/phone/verify', { sessionToken: token, code: $('amb-code').value.trim() });
+  btn.disabled = false;
+  if(res.status === 200 && res.j.ok){
+    ambCheckinState = Object.assign({}, ambCheckinState || {}, { phoneVerified: true, last4: res.j.last4 });
+    ambDrawPhone();
+    toast('Phone verified.');
+    return;
+  }
+  $('amb-phone-err').textContent = ambErrText(res, 'Could not check the code. Try again in a moment.');
+}
+function ambCheckin(inviteId, btn){
+  const token = ambToken();
+  if(!token){ $('amb-checkin-err').textContent = 'Sign out and back in, then try again.'; return; }
+  if(!navigator.geolocation){ $('amb-checkin-err').textContent = 'This browser cannot share your location. Try your phone\'s main browser.'; return; }
+  btn.disabled = true; $('amb-checkin-err').textContent = '';
+  navigator.geolocation.getCurrentPosition(async function(pos){
+    const c = pos.coords;
+    const res = await ambPost('/ambassador/checkin', { sessionToken: token, inviteId: inviteId, lat: c.latitude, lon: c.longitude, accuracy: c.accuracy });
+    btn.disabled = false;
+    if(res.status === 200 && res.j.ok){ toast('Checked in.'); loadAmbCheckins(); return; }
+    $('amb-checkin-err').textContent = ambErrText(res, 'Could not check you in. Try again in a moment.');
+  }, function(err){
+    btn.disabled = false;
+    $('amb-checkin-err').textContent = err && err.code === 1
+      ? 'Location is off for this site. Turn it on in your browser settings, then try again.'
+      : 'Could not get your location. Step outside or wait a moment, then try again.';
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 
 function onLogout(){
@@ -2131,8 +2253,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   ['sms-confirm-consent','sms-confirm-adult'].forEach(function(id){ $(id).addEventListener('change', smsConfirmUpdateBtn); });
   $('push-adult').addEventListener('change', function(){ $('push-on-btn').disabled = !$('push-adult').checked; });
-  ['amb-city','amb-game'].forEach(function(id){ $(id).addEventListener('input', ambUpdateBtn); });
-  ['amb-adult','amb-agree'].forEach(function(id){ $(id).addEventListener('change', ambUpdateBtn); });
   // Opened signed out at #sms-card: the sign-in card instead of the overlay (smsSignInOpen).
   const smsLink = smsLinkOpen();
   CourtSenseAuth.init({
