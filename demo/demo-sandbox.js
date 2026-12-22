@@ -107,6 +107,11 @@
   }
   document.addEventListener('DOMContentLoaded', fitBanner);
   window.addEventListener('resize', fitBanner);
+  // The banner wraps differently once its web font arrives, so it is measured again then.
+  window.addEventListener('load', function(){
+    fitBanner();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBanner);
+  });
   // Links stay inside /demo/: a link to a live page that has a demo copy opens the copy, and a
   // tap on a link to any other page shows a note instead.
   var TWINS = { '/pickup/poll/': '/demo/pickup/poll/', '/pickup/': '/demo/pickup/', '/partners/': '/demo/partners/', '/kotb/': '/demo/kotb/', '/community/profile/': '/demo/profile/' };

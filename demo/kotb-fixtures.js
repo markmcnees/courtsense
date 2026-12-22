@@ -64,7 +64,10 @@
       weeks[wid] = { id: wid, weekNum: w + 1, date: date, absences: null, subs: null, rounds: w <= PLAYED ? wr : null, skipped: false, locked: w < PLAYED ? true : null };
       if (w > PLAYED) continue;
       // Past weeks were scored that evening; tonight's two rounds within the last half hour.
-      ts = Date.now() + (w - PLAYED) * 7 * DAY - 40 * 60000;
+      // Every game of a night keeps that night's date, whatever hour the page is opened.
+      var night = new Date(date + 'T00:00:00').getTime();
+      ts = w < PLAYED ? night + 18.5 * 3600000 : Math.max(night, Date.now() - 40 * 60000);
+      var gap = w < PLAYED ? 4 * 60000 : Math.min(4 * 60000, (Date.now() - ts) / 5);
       wr.forEach(function(rd){
         if (w === PLAYED && rd.round > TONIGHT_SCORED) return;
         rd.courts.forEach(function(c){
@@ -72,7 +75,7 @@
           var t1wins = rnd() < 0.5 + (a - b) * 0.6;
           var lose = 7 + Math.floor(rnd() * 7);
           var id = 'rdemo' + side[0] + wid + 'r' + rd.round + 'c' + c.court;
-          ts += 4 * 60000;
+          ts += gap;
           results[id] = { id: id, weekId: wid, round: rd.round, court: c.court, t1: c.t1, t2: c.t2, s1: t1wins ? 15 : lose, s2: t1wins ? lose : 15, isForfeit: false, ts: ts };
           [c.t1, c.t2].forEach(function(team, ti){
             var won = (ti === 0) === t1wins;
@@ -85,11 +88,29 @@
       config: { dayOfWeek: new Date(Date.now()).getDay(), startDate: ymd(-PLAYED * 7), numWeeks: WEEKS, courts: courts, winScore: 15, skipDates: [] },
       players: players, weeks: weeks, results: results
     };
+    // Each player's rating history is these same games, keyed by result as live scoring keys
+    // them, and ends at the rating shown.
     list.forEach(function(p){
-      var g = games[p[0]] || { gp: 0, w: 0, diff: 0 };
+      var pid = p[0], g = games[pid], mine = Object.keys(results).map(function(k){ return results[k]; })
+        .filter(function(x){ return x.t1.concat(x.t2).indexOf(pid) >= 0; }).sort(function(x, y){ return x.ts - y.ts; });
+      var steps = mine.map(function(x){
+        var one = x.t1.indexOf(pid) >= 0, us = one ? x.s1 : x.s2, them = one ? x.s2 : x.s1, won = us > them;
+        return { x: x, team: one ? x.t1 : x.t2, opp: one ? x.t2 : x.t1, us: us, them: them, won: won, change: (won ? 1 : -1) * (4 + Math.abs(us - them)) };
+      });
+      var rating = Math.round(1450 + p[2] * 400 + g.diff * 0.8), rd = 48 + Math.round(rnd() * 14);
+      var at = rating - steps.reduce(function(n, st){ return n + st.change; }, 0), peak = 0, peakAt = 0, history = {};
+      steps.forEach(function(st){
+        var before = at; at += st.change;
+        if (at > peak){ peak = at; peakAt = st.x.ts; }
+        history[st.x.id] = {
+          timestamp: st.x.ts, source: 'league_' + side, partner: players[st.team.filter(function(q){ return q !== pid; })[0]].name,
+          opponent1: players[st.opp[0]].name, opponent2: players[st.opp[1]].name, score: st.us, opponentScore: st.them,
+          ratingBefore: before, ratingAfter: at, ratingChange: st.change, rdBefore: rd, rdAfter: rd, won: st.won
+        };
+      });
       ratings[nk(p[1])] = {
-        name: p[1], rating: Math.round(1450 + p[2] * 400 + g.diff * 0.8), rd: 48 + Math.round(rnd() * 14),
-        vol: 0.06, gamesPlayed: g.gp + 12, wins: g.w, losses: g.gp - g.w, lastUpdated: ts
+        name: p[1], rating: rating, rd: rd, volatility: 0.06, gamesPlayed: steps.length,
+        peakRating: peak, peakRatingDate: peakAt, lastUpdated: ts, history: history
       };
     });
   });
