@@ -109,12 +109,11 @@
   window.addEventListener('resize', fitBanner);
   // Links stay inside /demo/: a link to a live page that has a demo copy opens the copy, and a
   // tap on a link to any other page shows a note instead.
-  var TWINS = ['/pickup/poll/', '/pickup/', '/partners/'];
+  var TWINS = { '/pickup/poll/': '/demo/pickup/poll/', '/pickup/': '/demo/pickup/', '/partners/': '/demo/partners/', '/kotb/': '/demo/kotb/', '/community/profile/': '/demo/profile/' };
   function twinOf(href){
     var u; try { u = new URL(href, location.href); } catch (e) { return ''; }
     if (u.origin !== location.origin) return '';
-    for (var i = 0; i < TWINS.length; i++) if (u.pathname === TWINS[i]) return '/demo' + u.pathname + u.search + u.hash;
-    return '';
+    return Object.prototype.hasOwnProperty.call(TWINS, u.pathname) ? TWINS[u.pathname] + u.search + u.hash : '';
   }
   demo.twinOf = twinOf;
   // The address bar too: a page that rewrites its own address to a live path gets the demo
@@ -328,6 +327,7 @@
     init: function(o){
       opts = o || {};
       setTimeout(function(){ if (demo.player && opts.onLogin) opts.onLogin(demo.player); }, 0);
+      return Promise.resolve(demo.player);
     },
     currentPlayer: function(){ return demo.player; },
     getSessionToken: function(){ return demo.player ? TOKEN : null; },
