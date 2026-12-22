@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.272';
+const APP_VERSION='1.1.273';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -28416,7 +28416,7 @@ function renderAthleteCard(pid){
 
 // The fan page as it was before the public copy. The club and both demos keep it exactly.
 function _renderFansLegacy(){
-  var BN='font-family:"Bebas Neue",sans-serif';
+  var BN="font-family:'Bebas Neue',sans-serif";
   // School colors only: the main color (or its deepest shade when white text on it would be
   // hard to read), the deepest shade, and the school's own light background for chips.
   var WIN_C='#0a9e5c',LOSS_C='#e63946',RED=fanMainColor(),DARK_RED=CS_INK.redTextDeep,CHIP_BG=SC.colors.primaryBg||'#f2f2f2';
@@ -28475,7 +28475,7 @@ function _renderFansLegacy(){
           +'<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#4ade80;animation:pulse 1.5s infinite;flex-shrink:0;"></span>'
           +'<div><div style="'+BN+';font-size:11px;letter-spacing:3px;color:#4ade80;margin-bottom:2px;">LIVE NOW</div>'
           +'<div style="'+BN+';font-size:20px;color:var(--on-red);">vs '+schedToday.opponent+'</div>'
-          +(schedToday.location?'<div style="font-size:11px;color:#555;">\uD83D\uDCCD '+schedToday.location+'</div>':'')
+          +(schedToday.location?'<div style="font-size:11px;color:var(--on-red-muted);">\uD83D\uDCCD '+schedToday.location+'</div>':'')
           +'</div></div>';
         bannerEl.style.cssText='border-radius:12px;padding:14px;margin-bottom:14px;background:rgba(6,95,55,0.35);border:1px solid rgba(74,222,128,0.6);';
       }
@@ -28764,7 +28764,7 @@ function renderFans(){
     ?(_fanPub.mode==='public'&&_fanPub.data?_fanModelFromPublic(_fanPub.data)
       :{ loading:true, unavailable:_fanPub.mode==='unavailable', schedule:[], results:{}, live:{}, standings:{}, roster:[] })
     :_fanModelFromD();
-  var E=_fanEsc, BN='font-family:"Bebas Neue",sans-serif';
+  var E=_fanEsc, BN="font-family:'Bebas Neue',sans-serif";
   var WIN_C='#0a9e5c',LOSS_C='#e63946',RED=fanMainColor(),DARK_RED=CS_INK.redTextDeep,CHIP_BG=SC.colors.primaryBg||'#f2f2f2';
   var today=td(), mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var dShort=function(dt){ var p=String(dt||'').split('-'); return p.length>=3?mon[parseInt(p[1])-1]+' '+parseInt(p[2]):''; };
@@ -28792,7 +28792,7 @@ function renderFans(){
       } else {
         bannerEl.innerHTML='<div style="display:flex;align-items:center;gap:12px;"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#4ade80;animation:pulse 1.5s infinite;flex-shrink:0;"></span>'
           +'<div><div style="'+BN+';font-size:11px;letter-spacing:3px;color:#4ade80;margin-bottom:2px;">LIVE NOW</div><div style="'+BN+';font-size:20px;color:var(--on-red);">vs '+E(schedToday.o)+'</div>'
-          +(place(schedToday.h)?'<div style="font-size:11px;color:#555;">📍 '+place(schedToday.h)+'</div>':'')+'</div></div>';
+          +(place(schedToday.h)?'<div style="font-size:11px;color:var(--on-red-muted);">📍 '+place(schedToday.h)+'</div>':'')+'</div></div>';
         bannerEl.style.cssText='border-radius:12px;padding:14px;margin-bottom:14px;background:rgba(6,95,55,0.35);border:1px solid rgba(74,222,128,0.6);';
       }
     } else if(upcoming.length){
