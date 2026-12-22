@@ -117,7 +117,7 @@
   var sent = {};
   function me(){
     return { ok: true, display: ME.name, adult: true, hsBlocked: false, partnerEmails: true, teamsEnabled: true, configured: true,
-      selfRefs: selfRefs(), registeredIn: {}, requests: [], sentRefs: JSON.parse(JSON.stringify(sent)), teamThreads: {} };
+      selfRefs: selfRefs(), registeredIn: {}, requests: openRequests(), sentRefs: JSON.parse(JSON.stringify(sent)), teamThreads: {} };
   }
 
   var R = demo.route;
@@ -132,7 +132,7 @@
   var core = kit['partner-board-core'], short = core.displayName;
   // A conversation's id is built from the row it is with, so its link still opens after the
   // page loads again (every load starts the demo over; the note typed before is not kept).
-  var THREADS = {};
+  var THREADS = {}, teamN = 0;
   // Which row a ref names: a free agent (an invite to team up) or a forming team (an ask to join).
   function target(tid, ref){
     var t = TOURNAMENTS[tid]; if (!t) return null;
@@ -142,19 +142,34 @@
     return found;
   }
   function names(ids){ return ids.map(function(a){ return short(byId[a].name); }); }
-  // The worker's requestView (src/partner-messaging.ts) for the requests the demo makes: open,
-  // sent by Jamie, waiting on the other side. pickup-demo-check compares it with the worker's.
+  // The worker's requestView (src/partner-messaging.ts) for the requests the demo holds: invites
+  // and asks, sent by Jamie or to her, open, maybe, answered, ignored or withdrawn.
+  // demo-pages-check compares it with the worker's own.
   demo.partnerRequestView = function(r, acct){
-    var nameOf = function(a){ return short(byId[a] ? byId[a].name : ''); };
+    var nameOf = function(a){ return short(byId[a] ? byId[a].name : '') || 'A player'; };
     var side = r.from === acct ? 'from' : 'to', mine = side === 'from';
-    var kind = r.type === 'ask' ? 'ask' : r.teamId ? 'team_invite' : 'invite';
-    var others = r.type === 'ask' ? names(Object.keys(TEAMS[r.tid][r.teamId].members)) : [nameOf(r.to)];
-    var yourTurn = (r.turn === 'from' ? 'from' : 'to') === side;
-    var label = r.type === 'ask' ? (r.from === acct ? 'You asked to join this team' : nameOf(r.from) + ' wants to join your team')
-      : r.from === acct ? 'You asked ' + nameOf(r.to) + ' to team up' : mine ? nameOf(r.from) + ' asked ' + nameOf(r.to) + ' to join your team' : nameOf(r.from) + ' wants to team up';
-    var open = r.status === 'pending';
-    var state = open ? (yourTurn ? 'Waiting for an answer' : 'No reply yet') : mine ? 'Withdrawn' : 'Withdrawn';
-    return { mine: mine, kind: kind, status: r.status, open: open, yourTurn: open && yourTurn, label: label, state: state, note: r.text || '', waitingOn: others.join(' + ') || 'them' };
+    var kind = r.type === 'ask' ? 'ask' : r.added && r.teamId ? 'team_add' : r.teamId ? 'team_invite' : 'invite';
+    var otherAccts = r.type === 'ask' ? (mine ? Object.keys(TEAMS[r.tid][r.teamId].members).filter(function(a){ return a !== r.from; }) : [r.from])
+      : (mine ? (r.to ? [r.to] : []) : [r.from]);
+    var otherNames = otherAccts.map(nameOf);
+    var seen = r.status === 'ignored' && r.ignoredSide !== side ? (r.lastNote ? 'maybe' : 'pending') : r.status;
+    var open = seen === 'pending' || seen === 'maybe';
+    var turn = r.turn === 'from' ? 'from' : 'to';
+    var yourTurn = open && r.status !== 'ignored' && turn === side;
+    var waitingOn = otherNames.length ? otherNames.join(' + ') : 'them';
+    var maybeBy = r.lastNoteBy ? (r.lastNoteBy === acct ? 'You' : nameOf(r.lastNoteBy)) : 'They';
+    var asked = r.type === 'ask' ? (r.from === acct ? 'You asked to join this team' : nameOf(r.from) + ' wants to join your team')
+      : r.from === acct ? 'You asked ' + nameOf(r.to || '') + ' to team up'
+        : mine ? nameOf(r.from) + ' asked ' + nameOf(r.to || '') + ' to join your team' : nameOf(r.from) + ' wants to team up';
+    var label = yourTurn && seen === 'maybe' ? maybeBy + ' said maybe' : asked;
+    var by = r.respondedBy === acct ? 'You' : r.respondedBy ? nameOf(r.respondedBy) : 'They';
+    var bySide = !!r.respondedBy && (r.respondedSide || 'to') === side;
+    var state;
+    if (open) state = seen === 'maybe' ? (yourTurn ? maybeBy + ' said maybe' : 'Waiting on ' + waitingOn) : (yourTurn ? 'Waiting for an answer' : 'No reply yet');
+    else if (seen === 'ignored') state = (r.respondedBy === acct ? 'You' : by) + ' ignored this request';
+    else if (mine && !bySide) state = seen === 'accepted' ? 'Accepted' : seen === 'declined' ? 'Declined' : seen === 'withdrawn' ? 'Withdrawn' : 'Expired';
+    else state = seen === 'accepted' ? by + ' said yes' : seen === 'declined' ? by + ' said no thanks' : seen === 'withdrawn' ? 'Withdrawn' : 'Expired';
+    return { mine: mine, kind: kind, status: seen, open: open, yourTurn: yourTurn, label: label, state: state, note: seen === 'maybe' && r.lastNote ? r.lastNote : (r.text || ''), waitingOn: waitingOn };
   };
   R('POST', /^\/partners\/message$/, function(q){
     var b = q.body || {}, x = target(b.tid, b.ref), now = Date.now();
@@ -172,10 +187,10 @@
     var th = THREADS[id], t = TOURNAMENTS[th.tid], d = core.divIdParts(th.div), v = demo.partnerRequestView(th.req, ME.id);
     return { ok: true, threadId: id, tid: th.tid, tournamentName: t.name, div: th.div, divLabel: core.isAdult(d) ? core.divLabel(d) : '', kind: th.req.type === 'ask' ? 'team' : 'person',
       people: names(th.parts.filter(function(a){ return a !== ME.id; })),
-      messages: th.messages.map(function(m){ return { id: m.id, mine: m.from === ME.id, from: short(byId[m.from].name), text: m.text, at: m.at, kind: 'msg' }; }),
-      requests: [{ id: 'rq' + id, type: th.req.type, kind: v.kind, status: v.status, at: th.req.at, canRespond: false, canWithdraw: v.open, yourTurn: v.yourTurn, waitingOn: v.waitingOn,
-        mine: v.mine, from: short(ME.name), note: v.note, label: v.label, state: v.state }],
-      team: null, teamsEnabled: true };
+      messages: th.messages.map(function(m){ return { id: m.id, mine: m.from === ME.id, from: m.from === 'system' ? 'CourtSense' : short(byId[m.from].name), text: m.text, at: m.at, kind: m.from === 'system' ? 'system' : (m.kind || 'msg'), answer: m.answer }; }),
+      requests: [{ id: 'rq' + id, type: th.req.type, kind: v.kind, status: v.status, at: th.req.at, canRespond: v.yourTurn, canWithdraw: v.open && th.req.from === ME.id, yourTurn: v.yourTurn, waitingOn: v.waitingOn,
+        mine: v.mine, from: short(byId[th.req.from].name), note: v.note, label: v.label, state: v.state }],
+      team: myTeamOn(th.tid, th.div.slice(0, 10)), teamsEnabled: true };
   }
   function rebuild(id){
     if (THREADS[id] || !/^thd[A-Za-z0-9]{22}$/.test(id)) return;
@@ -213,6 +228,76 @@
     sent[th.tid] = (sent[th.tid] || []).filter(function(x){ return x !== ref; });
     return { ok: true, status: 'withdrawn' };
   });
+  // Open requests for /partners/me, newest first, as the worker's openRequestsFor lists them.
+  function openRequests(){
+    var out = {};
+    Object.keys(THREADS).forEach(function(id){
+      var th = THREADS[id], r = th.req, v = demo.partnerRequestView(r, ME.id);
+      if (!v.open) return;
+      var d = core.divIdParts(r.div);
+      (out[r.tid] = out[r.tid] || []).push({ id: 'rq' + id, threadId: id, kind: v.kind, status: v.status, divLabel: d && core.isAdult(d) ? core.divLabel(d) : '', at: r.respondedAt || r.at,
+        label: v.label, state: v.state, note: v.note, yourTurn: v.yourTurn, canRespond: v.yourTurn, canWithdraw: r.from === ME.id, waitingOn: v.waitingOn });
+    });
+    Object.keys(out).forEach(function(k){ out[k].sort(function(x, y){ return y.at - x.at; }); });
+    return out;
+  }
+  // The team a conversation shows: Jamie's own team that day, as the worker's threadView finds it.
+  function myTeamOn(tid, day){
+    var id = Object.keys(TEAMS[tid] || {}).filter(function(tm){ var t = TEAMS[tid][tm]; return t.day === day && t.status !== 'disbanded' && t.members[ME.id]; })[0];
+    if (!id) return null;
+    var t = TEAMS[tid][id], ms = names(Object.keys(t.members)).sort();
+    return { ref: refOf('team', tid, id), members: ms, size: t.size, need: Math.max(0, t.size - ms.length), status: t.status, mine: true };
+  }
+
+  // Waiting for Jamie: Brooke asks her to team up in Women's A at the Sunset Open, so the
+  // Yes / Maybe / No / Ignore answer can be filmed. It is there again on every page load.
+  var INCOMING = 'thd' + 'brookeinvitesjamie0001';
+  THREADS[INCOMING] = { tid: 'trndemosunset', div: D1 + '-womens-a', parts: ['demo_brooke', ME.id],
+    req: { type: 'invite', from: 'demo_brooke', to: ME.id, tid: 'trndemosunset', div: D1 + '-womens-a', status: 'pending', turn: 'to', at: Date.now() - 3 * 3600000,
+      text: 'Saw you on the board for Women\'s A. I like to block and you are a defender, so it could work well. Want to team up for the Sunset Open?' },
+    messages: [{ id: 'm1', from: 'demo_brooke', text: 'Saw you on the board for Women\'s A. I like to block and you are a defender, so it could work well. Want to team up for the Sunset Open?', at: Date.now() - 3 * 3600000 }] };
+
+  // Yes / Maybe / No / Ignore, by the worker's rules (handlePartnersTeamRespond).
+  R('POST', /^\/partners\/team\/respond$/, function(q){
+    var b = q.body || {}, answer = String(b.answer || '');
+    if (['yes', 'maybe', 'no', 'ignore'].indexOf(answer) < 0) return { __status: 400, body: { ok: false, code: 'bad_request', error: 'Answer yes, maybe, no or ignore.' } };
+    var rid = String(b.reqId || ''), id = rid.slice(2), th = rid.indexOf('rq') === 0 ? THREADS[id] : null;
+    if (!th || (b.tid && b.tid !== th.tid)) return { __status: 404, body: { ok: false, code: 'not_found', error: 'That request is not available.' } };
+    var r = th.req, side = r.from === ME.id ? 'from' : 'to', now = Date.now();
+    var note = answer === 'ignore' ? '' : String(b.text || '').trim().slice(0, 500);
+    if (answer === 'maybe' && !note) return { __status: 400, body: { ok: false, code: 'text_required', error: 'Add your question or condition for a maybe.' } };
+    if (r.status === 'ignored' && r.ignoredSide === side) return { __status: 409, body: { ok: false, code: 'not_open', error: 'That request was already answered.' } };
+    if (r.status !== 'ignored' && r.status !== 'pending' && r.status !== 'maybe') return { __status: 409, body: { ok: false, code: 'not_open', error: 'That request was already answered.' } };
+    var turn = r.turn === 'from' ? 'from' : 'to', yourTurn = r.status !== 'ignored' && turn === side;
+    if (!yourTurn && !(r.status !== 'ignored' && side === 'to' && (answer === 'yes' || answer === 'no'))) return { __status: 409, body: { ok: false, code: 'not_your_turn', error: 'This one is waiting on their answer. You will hear when they reply.' } };
+    function say(fallback){
+      th.messages.push(note ? { id: 'm' + (th.messages.length + 1), from: ME.id, text: note, at: now, kind: 'answer', answer: answer } : { id: 'm' + (th.messages.length + 1), from: 'system', text: fallback, at: now });
+    }
+    if (answer === 'ignore'){
+      r.status = 'ignored'; r.ignoredSide = side; r.respondedAt = now; r.respondedBy = ME.id; r.respondedSide = side;
+      return { ok: true, status: 'ignored', threadId: id };
+    }
+    if (answer === 'no' || answer === 'maybe'){
+      r.status = answer === 'no' ? 'declined' : 'maybe'; r.respondedAt = now; r.respondedBy = ME.id; r.respondedSide = side;
+      if (answer === 'maybe'){ r.turn = side === 'to' ? 'from' : null; r.lastNote = note; r.lastNoteBy = ME.id; r.maybes = (r.maybes || 0) + 1; }
+      say(ME.name + ' said no thanks.');
+      return { ok: true, status: r.status, threadId: id };
+    }
+    // Yes: the two of them become a team, complete in a 2s division.
+    var day = r.div.slice(0, 10);
+    if (busyOn(r.tid, day)[ME.id] || busyOn(r.tid, day)[r.from]) return { __status: 409, body: { ok: false, code: 'already_on_team', error: 'One of you is already on a team that day.' } };
+    var t = TOURNAMENTS[r.tid], size = t.format === '4v4' ? 4 : t.format === '3v3' ? 3 : 2;
+    teamN++;
+    var teamId = 'tmjamie' + teamN, mem = {};
+    mem[r.from] = { display: byId[r.from].name, joinedAt: now }; mem[ME.id] = { display: ME.name, joinedAt: now };
+    TEAMS[r.tid][teamId] = { day: day, divIds: ids([r.div]), size: size, status: size <= 2 ? 'complete' : 'forming', members: mem };
+    r.status = 'accepted'; r.respondedAt = now; r.respondedBy = ME.id; r.respondedSide = side; r.teamId = teamId;
+    say(ME.name + ' said yes.');
+    th.messages.push({ id: 'm' + (th.messages.length + 1), from: 'system', text: short(ME.name) + ' is on the team.', at: now + 1 });
+    var need = Math.max(0, size - 2);
+    return { ok: true, status: 'accepted', complete: need === 0, need: need, threadId: id };
+  });
+
   // Post your team: search, start, leave. Teams live in memory like everything else.
   function busyOn(tid, day){
     var out = {};
@@ -230,7 +315,6 @@
       .sort(function(a, b2){ return a.name.localeCompare(b2.name); }).slice(0, 8);
     return { ok: true, results: hits.map(function(p){ var h = { ref: refOf('add', b.tid, p.id), display: short(p.name) }; if (inPool[p.id]) h.hint = 'In the pool'; return h; }) };
   });
-  var teamN = 0;
   R('POST', /^\/partners\/team\/start$/, function(q){
     var b = q.body || {}, t = TOURNAMENTS[b.tid], d = core.divIdParts(String(b.div || ''));
     if (!t || !d || !t.divisions[b.div]) return { __status: 400, body: { ok: false, code: 'bad_division', error: 'Pick one of the divisions this tournament lists.' } };
@@ -257,7 +341,7 @@
   R('POST', /^\/partners\/leave$/, function(q){
     var b = q.body || {}, out = null;
     Object.keys(TEAMS[b.tid] || {}).forEach(function(tm){
-      if (refOf('team', b.tid, tm) === b.teamRef && TEAMS[b.tid][tm].members[ME.id]){ delete TEAMS[b.tid][tm].members[ME.id]; if (!Object.keys(TEAMS[b.tid][tm].members).length) TEAMS[b.tid][tm].status = 'disbanded'; out = { ok: true }; }
+      if (refOf('team', b.tid, tm) === b.teamRef && TEAMS[b.tid][tm].members[ME.id]){ delete TEAMS[b.tid][tm].members[ME.id]; TEAMS[b.tid][tm].status = Object.keys(TEAMS[b.tid][tm].members).length ? 'forming' : 'disbanded'; out = { ok: true }; }
     });
     return out || { __status: 404, body: { ok: false, code: 'not_found', error: 'That team is not available.' } };
   });
