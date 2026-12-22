@@ -74,7 +74,7 @@
     return g;
   }
   var INVITES = {
-    'invdemo1': game('invdemo1', { name: 'Saturday sand 2s', day: 2, start: '09:00', end: '12:00', court: 'pelican-point-park-sandport-fl', courts: [1, 2], slots: 8, min: 4, host: 'demo_jamie',
+    'invdemo1': game('invdemo1', { name: 'Sandport sand 2s', day: 2, start: '09:00', end: '12:00', court: 'pelican-point-park-sandport-fl', courts: [1, 2], slots: 8, min: 4, host: 'demo_jamie',
       desc: 'Friendly 2s, all levels. Bring water and sunscreen.', rsvps: [['demo_jamie', 'confirmed'], ['demo_abby', 'confirmed'], ['demo_eli', 'confirmed'], ['demo_lola', 'confirmed']] }),
     'invdemo2': game('invdemo2', { name: 'Intermediate and up 2s', day: 3, start: '17:30', end: '20:00', court: 'driftwood-beach-courts-sandport-fl', courts: [3, 4], slots: 8, min: 4, host: 'demo_carlos', vibe: 'competitive',
       elig: { baseMode: 'ratingMin', ratingMin: 1500, includeList: [], excludeList: [], excludeAccountIds: [] },
@@ -124,11 +124,28 @@
     var items = Array.isArray(q.body.items) ? q.body.items : [];
     return { ok: true, labels: items.map(function(it){ var n = String((it && it.name) || '').trim().split(/\s+/); return n[0] ? n[0] + (n[1] ? ' ' + n[1].charAt(0) + '.' : '') : ''; }) };
   });
+  // Who a host can invite, seat or leave out, by the worker's rules (pickup-invite-more.ts,
+  // handleInviteCandidates): never the host, and no one already on every game asked about.
+  R('POST', /^\/pickup\/invite-candidates$/, function(q){
+    var b = q.body || {}, purpose = b.purpose === undefined ? 'invite' : b.purpose;
+    if (['invite', 'seat', 'exclude'].indexOf(purpose) < 0) return { __status: 400, body: { ok: false, code: 'bad_request', error: 'Unknown purpose.' } };
+    var tree = demo.tree(), inv = (tree.tally_kotb_pickup && tree.tally_kotb_pickup.invites) || {};
+    var ids = Array.isArray(b.inviteIds) ? b.inviteIds : [];
+    if (ids.some(function(id){ return !inv[id]; })) return { __status: 404, body: { ok: false, code: 'not_found', error: 'That game is not available.' } };
+    function onGame(g, p){
+      var r = (g.rsvps || {})[p.key], el = g.eligibility || {}, inc = [].concat(el.includeList || []);
+      if (purpose === 'invite' && inc.some(function(n){ return nk(n) === p.key; })) return true;
+      return !!r && (r.status === 'confirmed' || r.status === 'waitlist');
+    }
+    return { ok: true, players: PEOPLE.map(function(x){ return byId[x[0]]; }).filter(function(p){
+      return p.id !== ME.id && (purpose === 'exclude' || !ids.length || !ids.every(function(id){ return onGame(inv[id], p); }));
+    }).map(function(p){ return { playerId: p.id, name: p.name }; }).sort(function(x, y){ return x.name.localeCompare(y.name); }) };
+  });
   R('*', /^\/pickup\/join-request\/mine$/, function(){ return { ok: true, status: null }; });
   R('*', /^\/pickup\/join-requests$/, function(){ return { ok: true, requests: [] }; });
   R('*', /^\/pickup\/places$/, function(){ return { ok: true, places: [] }; });
   R('*', /^\/pickup\/poll\/open-list$/, function(){ return { ok: true, polls: [] }; });
-  // ── the poll (Abby's "Weekend sand times"), answered the way the worker answers ──
+  // ── the poll (Abby's "Next sand game"), answered the way the worker answers ──
   // A small copy of the worker's poll view (src/pickup-poll.ts pollView and mineRow) for this
   // poll's settings: one fixed place, invited players only, one game, the first time to reach
   // the minimum becomes the game. hs-demo-sandbox-check compares it with the worker's own.
@@ -156,7 +173,7 @@
   function optLabel(o){ return dateShort(nyEpoch(o.date, '12:00')) + ', ' + fmt12h(o.startTime) + (o.endTime ? ' to ' + fmt12h(o.endTime) : ''); }
   function pollOpt(day, start, end){ var d = ymd(day); return { date: d, startTime: start, endTime: end, startMs: nyEpoch(d, start) }; }
   var POLL = {
-    status: 'open', outcome: null, pollId: POLL_ID, organizerId: 'demo_abby', organizerName: 'Abby Ace', title: 'Weekend sand times',
+    status: 'open', outcome: null, pollId: POLL_ID, organizerId: 'demo_abby', organizerName: 'Abby Ace', title: 'Next sand game',
     description: 'Pick every time that works. Six players makes a game.', locationMode: 'fixed', location: 'Pelican Point Park', areaKey: AREA.areaKey,
     options: { o1: pollOpt(6, '09:00', '11:00'), o2: pollOpt(6, '16:00', '18:00'), o3: pollOpt(7, '09:00', '11:00') },
     optionOrder: ['o1', 'o2', 'o3'], minPlayers: 6, capacity: 8, mode: 'auto', audience: 'invited', games: 'one',
