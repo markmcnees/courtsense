@@ -286,6 +286,9 @@ main{
   z-index:5;
 }
 .acct-link:hover,.acct-link:focus-visible{text-decoration:underline;}
+/* Same look as Sign in, on the other side. */
+.help-links{position:absolute;top:10px;left:8px;z-index:5;display:flex;}
+.help-links .acct-link{position:static;padding:0 10px;}
 
 /* ── FOOTER ── */
 footer{
@@ -352,6 +355,7 @@ footer a:hover{text-decoration:underline;}
 </head>
 <body>
 
+<nav class="help-links" aria-label="Help"><a href="/videos/" class="acct-link">How-to videos</a><a href="/faq/" class="acct-link">FAQ</a></nav>
 <a href="/community/profile/" class="acct-link" id="acct-link">Sign in</a>
 
 <main>
