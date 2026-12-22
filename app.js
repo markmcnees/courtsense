@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.273';
+const APP_VERSION='1.1.274';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -20338,8 +20338,31 @@ function tnWizSet(path,v,redraw){
   if(p[0]==='d'){ var d=w.divs[w.idx]; if(d) d[p[1]]=v; }
   else if(p.length===2) w[p[0]][p[1]]=v;
   else w[p[0]]=v;
-  if(redraw) tnCardRender();
+  // Only step 4 shows anything worked out from its fields. On the other steps a redraw would
+  // replace Next between the press and the release, and the click would be lost.
+  if(redraw&&w.step===4) tnWizRedraw();
 }
+// A field's change event fires while the next button is being pressed. The redraw waits for the
+// release, so the button that was pressed is still there to take the click.
+var _tnWizPress=false, _tnWizWait=false;
+function tnWizRedraw(){
+  if(_tnWizPress){ _tnWizWait=true; return; }
+  _tnWizWait=false;
+  if(_tnWiz) tnCardRender();
+}
+function tnWizPressEnd(){
+  _tnWizPress=false;
+  if(!_tnWizWait) return;
+  setTimeout(function(){
+    if(!_tnWizWait||_tnWizPress) return;
+    var ae=document.activeElement;
+    if(ae&&ae.tagName==='SELECT') return; // an open list stays open; its change or the next click redraws
+    tnWizRedraw();
+  },0);
+}
+document.addEventListener('mousedown',function(){ _tnWizPress=true; },true);
+document.addEventListener('mouseup',tnWizPressEnd,true);
+document.addEventListener('dragend',tnWizPressEnd,true);
 function tnWizAddDiv(preset){ var w=_tnWiz; if(!w) return; w.divs.push(tnWizNewDiv(preset)); w.idx=w.divs.length-1; tnCardRender(); }
 function tnWizRemoveDiv(i){ var w=_tnWiz; if(!w) return; w.divs.splice(i,1); w.idx=Math.max(0,Math.min(w.idx,w.divs.length-1)); tnCardRender(); }
 function tnWizPickDiv(i){ if(_tnWiz){ _tnWiz.idx=i; tnCardRender(); } }
