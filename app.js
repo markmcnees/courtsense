@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.274';
+const APP_VERSION='1.1.275';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1740,6 +1740,34 @@ body.demo .login-error{margin-top:4px;min-height:14px;}
 .pv-saved{font-size:13px;color:#217F7F;margin-top:4px;}
 .pv-steps{margin:0;padding-left:20px;}
 .pv-steps li{margin:6px 0;}
+.rp-top{background:#082A4F;color:#fff;border-radius:14px;padding:22px 18px;text-align:center;}
+.rp-school{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1.5px;color:#F2B22E;}
+.rp-name{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:40px;letter-spacing:1.5px;line-height:1.05;margin:4px 0 0;color:#fff;overflow-wrap:anywhere;}
+.rp-sub{font-size:16px;font-weight:600;margin-top:4px;}
+.rp-role{font-size:15px;margin-top:2px;}
+.rp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:10px;}
+.rp-tile{background:#fff;border:1px solid #E4DCCB;border-radius:12px;padding:12px 6px;text-align:center;}
+.rp-n{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1.1;color:#082A4F;}
+.rp-l{font-size:13px;color:#5C6B7A;}
+.rp-box{background:#fff;border:1px solid #E4DCCB;border-radius:12px;padding:12px 16px;margin-top:10px;color:#13243A;}
+.rp-h{font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:1px;color:#082A4F;}
+.rp-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid #EFE8DA;font-size:16px;overflow-wrap:anywhere;}
+.rp-h+.rp-row{border-top:none;}
+.rp-row a{color:#082A4F;font-weight:700;display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere;}
+.rp-list{margin:4px 0 0;padding-left:20px;font-size:16px;overflow-wrap:anywhere;}
+.rp-list li{margin:6px 0;}
+.rp-video{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;border-radius:10px;background:#217F7F;color:#fff;font-weight:700;font-size:16px;text-decoration:none;}
+/* Recruiting page panels: the player's Athlete Card and the parent view. */
+.rc .pv-card,#rc-coach-note{color:#13243A;}
+.rc p,#rc-coach-note p{margin:8px 0;}
+.rc-group{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;color:#5C6B7A;margin-top:14px;}
+.rc-note{display:block;font-size:13px;font-weight:400;color:#5C6B7A;}
+.rc-msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:#FBF7F0;border:1px solid #F2B22E;color:#13243A;font-weight:600;font-size:15px;}
+.rc-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.rc select,.rc textarea{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:4px;padding:10px 12px;border:1.5px solid #C9BFAC;border-radius:10px;background:#fff;color:#13243A;font-family:'Barlow',sans-serif;font-size:16px;}
+.rc-prev{margin-top:8px;padding:10px;border:1px dashed #C9BFAC;border-radius:14px;background:#FBF7F0;}
+body.demo #athlete-overlay>div{padding-bottom:150px !important;}
+.rc .pv-btn:disabled{opacity:0.45;cursor:default;}
 .pv-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E4DCCB;display:flex;z-index:3;padding-bottom:env(safe-area-inset-bottom);}
 .pv-nav-btn{flex:1;min-width:0;min-height:56px;background:none;border:none;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1px;color:#5C6B7A;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pv-nav-btn.active{color:#082A4F;box-shadow:inset 0 3px 0 #F2B22E;}
@@ -3062,6 +3090,7 @@ ${DEMO_CLUB ? `
       <li><span class="demo-guide-num">6</span><div class="demo-guide-content"><h3>Try the Excel export</h3><p>Manage, then Import/Export. Roster, results, schedule all in one workbook.</p></div></li>
       <li><span class="demo-guide-num">7</span><div class="demo-guide-content"><h3>Check the live scoring view</h3><p>From any dual, tap "Live Score." Mobile-friendly view for keeping score on the sand.</p></div></li>
       <li><span class="demo-guide-num">8</span><div class="demo-guide-content"><h3>Run tryouts</h3><p>Players, then Recruiting. Tap Tryout ratings to see sign-ups ranked by station scores. Open one to rate a station or add them to the roster.</p></div></li>
+      <li><span class="demo-guide-num">9</span><div class="demo-guide-content"><h3>Set up a recruiting page</h3><p>Log in as a player, pick Suzie Spiker, then tap View Athlete Card. Ask a parent, log out, then open the Parent side to approve it.</p></div></li>
     </ol>
   </div>
 </div>
@@ -5217,7 +5246,7 @@ function hsPlayerSplitStop(){
   // L3: signing out leaves no school listener (the sign-in screen needs none).
 }
 // ===== PRIVACY CARD (HS data lockdown P2.4) =====
-// Coaches turn switches 1 to 5 on and off under Manage, Communicate. Read and written through
+// Coaches turn switches 1 to 6 on and off under Manage, Communicate. Read and written through
 // POST /hs/coach/privacy; nothing shows as changed until the worker confirms (Not saved with
 // Retry otherwise). The last 10 changes show under the switches. The HS demo works in memory
 // only; the club and the club demo have no card.
@@ -5226,11 +5255,12 @@ var HS_PRIV_ROWS=[
   ['teammatesSeeSkills','Teammates can see each other\'s skills','Off: each player sees only their own skills check, jump and drill numbers, and where they rank. Coaches always see everyone. Parents follow the Parent view switch.'],
   ['playersSeeRank','Players see their team rank','Each player sees their own place on the team for each skill, never a teammate\'s numbers. Turn off to hide rankings from players.'],
   ['fansSeeSets','Fans see set scores','Your fan page shows set-by-set scores for each court, with each player\'s kills, aces and blocks. Errors are never shown. Fans only ever see first name, last initial and jersey.'],
-  ['scoutsFullNames','Save opponents\' full names in scouting','Off: new scouting saves keep first name and last initial. You\'ll be asked whether to shorten names already saved. Shortening can\'t be undone.']
+  ['scoutsFullNames','Save opponents\' full names in scouting','Off: new scouting saves keep first name and last initial. You\'ll be asked whether to shorten names already saved. Shortening can\'t be undone.'],
+  ['allowRecruitingPages','Allow recruiting pages','A player can ask a parent or guardian to approve a page to share with college coaches. Turn off to hide the page of every player on this roster until you turn it back on. Players who have left the roster are not affected.']
 ];
 // 2026-11-15: scouting hidden from players and full scouting names off by default (a missing
 // setting means off), matching the worker's SWITCH_DEFAULTS and the read lock rules.
-var HS_PRIV_DEFAULTS={ playersSeeScouting:false, teammatesSeeSkills:false, playersSeeRank:true, fansSeeSets:true, scoutsFullNames:false };
+var HS_PRIV_DEFAULTS={ playersSeeScouting:false, teammatesSeeSkills:false, playersSeeRank:true, fansSeeSets:true, scoutsFullNames:false, allowRecruitingPages:true };
 var _hsPriv={ sw:null, history:[], busy:false, demo:null };
 // ===== SCOUTING DEFAULT NOTE (2026-11-15) =====
 // A coach at a live high school sees this once, while scouting is hidden from their players,
@@ -8091,6 +8121,7 @@ function logout(){
   if(HS_ACCOUNT_SIGNIN){ if(typeof hsListenDrop==='function')hsListenDrop(); if(typeof hsLoadingHide==='function')hsLoadingHide(); _hsRetry=null; _hsReadBar=false; _hsPlayerRec=null; } // signed out: no school listener (L3 prep)
   const _wasHsPlayer=HS_ACCOUNT_SIGNIN&&currentRole==='player';
   currentRole=null;currentPlayerId=null;pinEntry='';
+  if(typeof rcClear==='function')rcClear(); // recruiting panels hold nothing for the next person
   if(typeof fbPassSignOut==='function')fbPassSignOut(); // the Firebase pass ends with the CourtSense sign-in (no-op in a demo)
   if(_wasHsPlayer){ hsClearDeviceSignin(); hsPlayerSigninHide(); }
   // Door mode is a full-screen layer above the app; signing out has to take it down with them.
@@ -8618,6 +8649,723 @@ function pvDemoPost(path,body){
   return Promise.resolve({ status:404, j:{ ok:false, code:'not_found' } });
 }
 
+// The page itself, from the worker's own answer. The same function draws the public page
+// (courtsense hs/athlete/index.html), word for word, so the preview is the page.
+function csRecruitPageHtml(p){
+  var e=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+  p=p||{};
+  var sub=[p.jersey?'#'+p.jersey:'', p.gradYear?'Class of '+p.gradYear:''].filter(Boolean).join(' · ');
+  // The roster stores short codes; anything else is shown as it was typed.
+  var say=function(v,m){ return m[String(v).toLowerCase()]||v; };
+  var role=[p.position?say(p.position,{ block:'Blocker', defense:'Defender', split:'Blocks and defends' }):'', p.side?say(p.side,{ l:'Left', r:'Right' })+' side':'', p.hand?say(p.hand,{ l:'Left', r:'Right' })+' handed':''].filter(Boolean).join(' · ');
+  var h='<div class="rp-top"><div class="rp-school">'+e(p.school)+'</div><h1 class="rp-name">'+(p.name?e(p.name):'Beach volleyball player')+'</h1>'
+    +(sub?'<div class="rp-sub">'+e(sub)+'</div>':'')+(role?'<div class="rp-role">'+e(role)+'</div>':'')+'</div>';
+  var tiles=[], j=p.jumps||{}, s=p.stats, t=p.teamRecord;
+  if(p.height) tiles.push([p.height,'Height']);
+  if(p.reach) tiles.push([p.reach,'Standing reach']);
+  if(j.approachJump) tiles.push([j.approachJump,'Approach jump']);
+  if(j.blockJump) tiles.push([j.blockJump,'Block jump']);
+  if(j.starDrill) tiles.push([j.starDrill,'Best star drill']);
+  if(s){ tiles.push([s.k||0,'Kills']); tiles.push([s.a||0,'Aces']); tiles.push([s.b||0,'Blocks']); }
+  if(t) tiles.push([(t.w||0)+'-'+(t.l||0),'Team record']);
+  if(tiles.length) h+='<div class="rp-tiles">'+tiles.map(function(x){ return '<div class="rp-tile"><div class="rp-n">'+e(x[0])+'</div><div class="rp-l">'+e(x[1])+'</div></div>'; }).join('')+'</div>';
+  var links=(Array.isArray(p.videoLinks)?p.videoLinks:[]).filter(function(u){ return /^https:\/\/(www\.)?(youtube\.com|youtu\.be|hudl\.com)\//.test(u); });
+  if(links.length) h+='<div class="rp-box"><div class="rp-h">Video</div>'+links.map(function(u,i){ return '<a class="rp-video" href="'+e(u)+'" target="_blank" rel="noopener noreferrer nofollow">Watch video'+(links.length>1?' '+(i+1):'')+' on '+(/hudl\.com/.test(u.split('/')[2])?'Hudl':'YouTube')+'</a>'; }).join('')+'</div>';
+  var rows=[];
+  if(typeof p.gpa==='number') rows.push(['GPA',p.gpa%1?String(p.gpa):p.gpa.toFixed(1)]);
+  if(p.testScore) rows.push([p.testScore.type,p.testScore.score]);
+  if(rows.length) h+='<div class="rp-box"><div class="rp-h">In the classroom</div>'+rows.map(function(r){ return '<div class="rp-row"><span>'+e(r[0])+'</span><b>'+e(r[1])+'</b></div>'; }).join('')+'</div>';
+  var tn=Array.isArray(p.tournaments)?p.tournaments:[];
+  if(p.clubTeam||tn.length) h+='<div class="rp-box"><div class="rp-h">Club and tournaments</div>'+(p.clubTeam?'<div class="rp-row"><span>Club team</span><b>'+e(p.clubTeam)+'</b></div>':'')
+    +(tn.length?'<ul class="rp-list">'+tn.map(function(x){ return '<li>'+e(x)+'</li>'; }).join('')+'</ul>':'')+'</div>';
+  return h;
+}
+// Contact details, drawn only after a tap.
+function csRecruitContactHtml(c){
+  var e=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(k){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]); }); };
+  c=c||{};
+  var ph=function(v){ var m=/^\+1(\d{3})(\d{3})(\d{4})$/.exec(v); return m?'('+m[1]+') '+m[2]+'-'+m[3]:v; };
+  return [['playerEmail','Player email','mailto:'],['playerCell','Player cell','tel:'],['parentEmail','Parent email','mailto:'],['parentPhone','Parent phone','tel:']].filter(function(r){ return typeof c[r[0]]==='string'&&c[r[0]]; })
+    .map(function(r){ var v=c[r[0]]; return '<div class="rp-row"><span>'+r[1]+'</span><a href="'+r[2]+e(v)+'">'+e(r[2]==='tel:'?ph(v):v)+'</a></div>'; }).join('');
+}
+// ── HS recruiting page (2026-12-23) ─────────────────────────────────────────
+// The player sets up a page on their own Athlete Card and asks a parent. A confirmed parent or
+// guardian sees exactly what it would show, turns each item on or off, and approves it or turns
+// it off. Every answer comes from the worker (/hs/recruit/player and /hs/recruit/parent,
+// hs-recruiting-routes.ts), which checks who is asking each time; nothing is decided here.
+// On the HS demo the same screens run on made-up data in memory (rcDemoPost): no call leaves
+// the page and nothing is sent.
+var RC_LINK_ONLY='This page is private to its link. It is not listed on Google or any search engine, and only people you share the link with can see it.';
+var RC_GROUPS=[
+  ['Name',[['displayName','First name and last initial'],['fullName','Full name'],['school','Jersey number']]],
+  ['About the player',[['gradYear','Graduation year'],['position','Position'],['side','Side'],['hand','Hitting hand'],['height','Height'],['reach','Standing reach']]],
+  ['Results',[['jumpsAndDrills','Jumps and star drill'],['statsKAB','Kills, aces and blocks'],['teamRecord','Team record']]],
+  ['Video, school and club',[['videoLinks','Video links'],['gpa','GPA'],['testScore','SAT or ACT score'],['clubTeam','Club team'],['tournaments','Tournaments']]],
+  ['Contact, shown only after a tap',[['playerEmail','Player email'],['playerCell','Player cell'],['parentEmail','Your email'],['parentPhone','Your phone']]]
+];
+var RC_TYPED=['videoLinks','gpa','testScore','clubTeam','tournaments'];
+// Turned on one at a time by the parent, never by the one button.
+var RC_CAREFUL=['fullName','playerEmail','playerCell','parentEmail','parentPhone'];
+var _rcList=[];            // one entry per panel on screen; its index is in the panel's buttons
+var _rcOpenParam=false;    // ?recruit=1 (the Review button in the parent's email)
+(function(){
+  if(!HS_ACCOUNT_SIGNIN) return;
+  try{
+    var q=new URLSearchParams(location.search);
+    if(!q.has('recruit')) return;
+    _rcOpenParam=true; q.delete('recruit');
+    var rest=q.toString();
+    history.replaceState(history.state,'',location.pathname+(rest?'?'+rest:'')+location.hash);
+  }catch(e){}
+})();
+function rcOn(){ return !!HS_ACCOUNT_SIGNIN||_hsDemoOn(); }
+// The panel for one page. role is who is looking: 'player' or 'parent'.
+function rcState(role,dbRoot,key,token,first){
+  var i=_rcList.findIndex(function(s){ return s.role===role&&s.dbRoot===dbRoot&&s.key===key&&s.token===token; });
+  if(i>=0) return i;
+  _rcList.push({ role:role, dbRoot:dbRoot, key:key, token:token, first:first||'', j:null, failed:'', msg:'', busy:'', ask:'', on:null, vals:null, wants:null, prev:null, rev:'', seq:0, open:false });
+  return _rcList.length-1;
+}
+// Opening the card or the child's screen asks again, so a parent's answer or a player's change
+// shows. Switches or words not saved yet are left alone.
+function rcRefresh(role,key){ _rcList.forEach(function(s,i){ if(s.role===role&&s.key===key&&s.j&&!s.dirty&&!s.typing) rcLoad(i); }); }
+// Signing out drops everything the panels held.
+function rcClear(){ _rcList=[]; _rcMine=null; }
+function rcPost(s,op,extra){
+  var norm=function(r){ return { ok:!!(r&&r.j&&r.j.ok===true), j:(r&&r.j)||null, status:(r&&r.status)||0 }; };
+  if(_hsDemoOn()) return rcDemoPost(s.role,s.key,op,extra||{}).then(norm);
+  if(s.role==='parent') return pvPost('/hs/recruit/parent',Object.assign({ sessionToken:s.token, dbRoot:s.dbRoot, childKey:s.key, op:op },extra||{})).then(norm);
+  return csWorkerPost('/hs/recruit/player',Object.assign({ dbRoot:s.dbRoot, token:s.token||hsPlayerToken(), pid:s.key, op:op },extra||{})).then(function(r){ return { ok:r.ok, j:r.j, status:r.status||0 }; });
+}
+function rcInControl(s){ return !!s.j&&(s.role==='parent'?s.j.control!=='player':s.j.control==='player'); }
+// Takes in one answer from the worker. What is typed or switched but not saved is replaced only
+// by an answer to the person's own action.
+function rcTake(s,j){
+  s.j=j; s.failed=''; s.typing=false;
+  if(s.role==='player'){
+    var d=j.draft||{}, v=d.values||{}, vid=Array.isArray(v.videoLinks)?v.videoLinks:[], ts=v.testScore||{};
+    s.wants=Object.assign({},d.fields||{});
+    s.vals={ v0:vid[0]||'', v1:vid[1]||'', v2:vid[2]||'', gpa:v.gpa!=null?String(v.gpa):'', testType:ts.type||'SAT', testNum:ts.score!=null?String(ts.score):'', clubTeam:v.clubTeam||'', tournaments:(Array.isArray(v.tournaments)?v.tournaments:[]).join('\n') };
+  }
+  if(rcInControl(s)){ s.on=Object.assign({},j.fields||{}); s.prev=j.preview||null; s.rev=j.rev||''; s.dirty=false; }
+}
+function rcFailText(r){
+  var c=r.j&&r.j.code;
+  if(r.status===0) return 'Could not reach CourtSense. Check your connection and try again.';
+  if(c==='bad_value') return ({ videoLinks:'Use a full YouTube or Hudl link that starts with https.', gpa:'Enter a GPA from 0 to 5, like 3.8.', testScore:'Enter an SAT score from 400 to 1600, or an ACT score from 1 to 36.', clubTeam:'Keep the club team under 80 characters, plain text only.', tournaments:'Up to 5 tournaments, one per line, 120 characters each.' })[r.j.field]||'Check what you entered and try again.';
+  if(r.status===401||c==='signed_out') return 'Your sign-in ended. Sign in again.';
+  return (r.j&&typeof r.j.error==='string'&&r.status<500)?r.j.error:'Something went wrong. Try again.';
+}
+async function rcLoad(i){
+  var s=_rcList[i]; if(!s||s.busy) return;
+  s.busy='load';
+  var r=await rcPost(s,'get');
+  s.busy='';
+  if(r.ok) rcTake(s,r.j); else s.failed=rcFailText(r);
+  rcPaint(i);
+}
+// The place a panel sits. Loading starts the first time it is drawn.
+function rcMount(i){
+  var s=_rcList[i];
+  if(!s.j&&!s.failed&&!s.busy) setTimeout(function(){ rcLoad(i); },0);
+  return '<div class="rc" id="rc-box-'+i+'">'+rcHtml(i)+'</div>';
+}
+function rcPaint(i){
+  var el=document.getElementById('rc-box-'+i); if(el) el.innerHTML=rcHtml(i);
+  // The card's own sections (GPA, club) follow what the player saved.
+  if(_rcList[i]&&_rcList[i].role==='player'&&typeof rcCardSections==='function') rcCardSections(_rcList[i]);
+}
+async function rcDo(i,op,extra,done){
+  var s=_rcList[i]; if(!s||s.busy) return false;
+  s.busy=op; s.msg=''; rcPaint(i);
+  var r=await rcPost(s,op,extra);
+  s.busy=''; s.ask='';
+  if(r.ok){ rcTake(s,r.j); s.msg=typeof done==='function'?done(r.j):(done||''); }
+  else{
+    s.msg=rcFailText(r);
+    if(r.j&&(r.j.code==='changed'||r.j.code==='handed_over')){ var g=await rcPost(s,'get'); if(g.ok) rcTake(s,g.j); }
+  }
+  rcPaint(i);
+  return r.ok;
+}
+// ── the player's own side ──
+function rcWant(i,f){ var s=_rcList[i]; if(!s||!s.wants) return; if(s.wants[f]) delete s.wants[f]; else s.wants[f]=true; s.typing=true; s.msg=''; rcPaint(i); }
+function rcVal(i,k,v){ var s=_rcList[i]; if(s&&s.vals){ s.vals[k]=v; s.typing=true; } }
+function rcValues(s){
+  var v=s.vals, out={ videoLinks:[v.v0,v.v1,v.v2].map(function(x){ return x.trim(); }).filter(Boolean), gpa:v.gpa.trim(), clubTeam:v.clubTeam.trim(), tournaments:v.tournaments.split('\n').map(function(x){ return x.trim(); }).filter(Boolean) };
+  if(v.testNum.trim()) out.testScore={ type:v.testType==='ACT'?'ACT':'SAT', score:v.testNum.trim() };
+  return out;
+}
+function rcSave(i){ var s=_rcList[i]; return s&&s.vals?rcDo(i,'save',{ fields:s.wants, values:rcValues(s) },'Saved. Nothing is public.'):Promise.resolve(false); }
+async function rcAsk(i){
+  var s=_rcList[i]; if(!s||!s.vals||s.busy) return;
+  var typed={ videoLinks:s.vals.v0+s.vals.v1+s.vals.v2, gpa:s.vals.gpa, testScore:s.vals.testNum, clubTeam:s.vals.clubTeam, tournaments:s.vals.tournaments };
+  var empty=RC_TYPED.filter(function(f){ return s.wants[f]&&!String(typed[f]).trim(); })[0];
+  if(empty){ s.msg='You turned on '+rcLabel(empty)+' but left it blank. Fill it in or turn it off.'; rcPaint(i); return; }
+  if(!await rcDo(i,'save',{ fields:s.wants, values:rcValues(s) })) return;
+  rcDo(i,'ask',null,function(j){ return _hsDemoOn()?'Asked. On a live team your parent gets an email now. In this demo nothing is sent: log out, open the Parent side and see it there.'
+    :j.emailed>0?'Asked. We emailed your parent or guardian. Nothing is public until they say yes.':'Asked. We could not send the email, so tell your parent to open their parent view.'; });
+}
+function rcAdult(i){ rcDo(i,'adult',{ adult:true },'You control this page now. We let your parents know.'); }
+// ── switches, preview, approve and off, for whoever is in control ──
+function rcAskFirst(i,what){ var s=_rcList[i]; if(!s) return; s.ask=what; s.msg=''; rcPaint(i); }
+function rcToggle(i,f){ var s=_rcList[i]; if(!s||!s.on||s.busy) return; if(s.on[f]) delete s.on[f]; else{ s.on[f]=true; if(f==='fullName') delete s.on.displayName; if(f==='displayName') delete s.on.fullName; } rcPreview(i); }
+function rcAllAsked(i){
+  var s=_rcList[i]; if(!s||!s.on||s.busy) return;
+  Object.keys(s.j.asked||{}).forEach(function(f){ if(RC_CAREFUL.indexOf(f)<0&&(s.j.onFile||[]).indexOf(f)>=0&&!(f==='displayName'&&s.on.fullName)) s.on[f]=true; });
+  rcPreview(i);
+}
+// Every change asks the worker what the page would now show. Approve sends back the mark of the
+// last preview, so what goes live is what was on this screen.
+async function rcPreview(i){
+  var s=_rcList[i]; s.dirty=true; s.msg=''; s.rev=''; var n=++s.seq; rcPaint(i);
+  var r=await rcPost(s,'preview',{ fields:s.on });
+  if(n!==s.seq) return;
+  if(r.ok){ s.prev=r.j.preview||null; s.rev=r.j.rev||''; } else s.msg=rcFailText(r);
+  rcPaint(i);
+}
+function rcApprove(i){
+  var s=_rcList[i]; if(!s||!s.rev) return;
+  rcDo(i,'approve',{ fields:s.on, rev:s.rev },function(j){ return j.newlyLive?'It is live. Copy the link to share it.':'Saved. The page is updated.'; });
+}
+function rcOff(i){ rcDo(i,'off',null,'The page is off and the old link is dead.'); }
+function rcCopy(i){
+  var s=_rcList[i], url=s&&s.j&&s.j.link; if(!url) return;
+  var done=function(){ s.msg='Link copied.'; rcPaint(i); };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done,function(){ prompt('Copy this link',url); }); return; } }catch(e){}
+  prompt('Copy this link',url);
+}
+// ── drawing ──
+function rcLabel(f,s){
+  if(s&&s.role==='player'){ if(f==='playerEmail') return 'My email'; if(f==='playerCell') return 'My cell'; if(f==='parentEmail') return 'Parent email'; if(f==='parentPhone') return 'Parent phone'; }
+  var l=f; RC_GROUPS.forEach(function(g){ g[1].forEach(function(x){ if(x[0]===f) l=x[1]; }); }); return l;
+}
+function rcBtn(i,id,label,call,kind,off){ return '<button type="button" class="pv-btn pv-btn-'+(kind||'navy')+'" id="rc-'+id+'-'+i+'" onclick="'+call+'"'+(off||_rcList[i].busy?' disabled':'')+'>'+label+'</button>'; }
+function rcSwitch(i,f,on,call,note){
+  var s=_rcList[i];
+  return '<div class="pv-tgl-line"><span id="rc-l-'+f+'-'+i+'">'+pvEsc(rcLabel(f,s))+(note?'<span class="rc-note">'+note+'</span>':'')+'</span><button type="button" class="pv-tgl" role="switch" aria-checked="'+!!on+'" aria-labelledby="rc-l-'+f+'-'+i+'" id="rc-s-'+f+'-'+i+'" onclick="'+call+'('+i+',\''+f+'\')"><span></span></button></div>';
+}
+function rcChip(s){
+  var j=s.j, t=j.teamOff?'HIDDEN BY THE TEAM':j.status==='live'?(j.waiting?'LIVE · CHANGE WAITING':'LIVE'):j.status==='asked'?'WAITING FOR A PARENT':j.status==='off'?'OFF':'NOT PUBLIC';
+  return '<span class="pv-chip'+(j.status==='live'&&!j.teamOff?'':' pv-chip-soft')+'" id="rc-chip-'+_rcList.indexOf(s)+'">'+t+'</span>';
+}
+function rcHtml(i){
+  var s=_rcList[i], h='<div class="pv-card"><div class="pv-label">Recruiting page</div>';
+  if(s.failed) return h+'<p class="pv-muted">'+pvEsc(s.failed)+'</p><button class="pv-link" onclick="_rcList['+i+'].failed=\'\';rcLoad('+i+')">Try again</button></div>';
+  if(!s.j) return h+'<p class="pv-muted">Loading...</p></div>';
+  h+=rcChip(s);
+  h+=s.role==='player'?rcPlayerHtml(i,s):rcParentHtml(i,s);
+  if(s.msg) h+='<div class="rc-msg" role="status" id="rc-msg-'+i+'">'+pvEsc(s.msg)+'</div>';
+  return h+'</div>';
+}
+function rcLinkHtml(i,s){
+  if(s.j.status!=='live') return '';
+  return rcBtn(i,'copy','Copy link','rcCopy('+i+')')+'<p class="pv-muted">'+pvEsc(RC_LINK_ONLY)+'</p>';
+}
+function rcTeamOff(s){ return s.j.teamOff?'<p>The coach has turned recruiting pages off for this team, so nobody can see this page right now.'+(s.j.status==='live'?' It comes back when the coach turns them on.':'')+'</p>':''; }
+function rcPlayerHtml(i,s){
+  var j=s.j, own=j.control==='player', h=rcTeamOff(s);
+  if(own) h+='<p>You are 18 or older, so you decide what this page shows and whether it is on.</p>';
+  else if(j.status==='live') h+='<p>'+(j.waiting?'Your change is with your parent. The page people see stays the same until they say yes.':'Your page is live. To change it, edit below and ask your parent again.')+'</p>';
+  else if(j.status==='asked') h+='<p>Your parent has your request. Nothing is public until they say yes.</p>';
+  else if(j.status==='off') h+='<p>Your page is off. A parent can turn it on again, or you can ask with changes.</p>';
+  else h+='<p>Make a page to share with college coaches. You pick what to ask for. Your parent sees it first and decides. Nothing is public until they say yes.</p>';
+  if(!j.teamOff) h+=rcLinkHtml(i,s);
+  if(j.former&&!own) return h+'<p class="pv-muted">You have left this team, so the page keeps the results it had. Your parent can still change it or turn it off.</p>'+rcAdultHtml(i,s);
+  h+=(own?'':'<div class="pv-tgl-row"><div class="pv-big">What to ask for</div>');
+  RC_GROUPS.forEach(function(g){
+    if(own&&g[0]!=='Video, school and club') return;
+    h+='<div class="rc-group">'+(g[0].indexOf('Contact')===0?'Contact, shown only after a tap':g[0])+'</div>';
+    g[1].forEach(function(x){
+      var f=x[0], typed=RC_TYPED.indexOf(f)>=0;
+      if(f==='parentEmail'||f==='parentPhone') return;
+      if(!own) h+=rcSwitch(i,f,s.wants[f],'rcWant',!typed&&(j.onFile||[]).indexOf(f)<0?'Nothing on file yet. Ask your coach to add it.':'');
+      if(typed&&(own||s.wants[f])) h+=rcInput(i,s,f);
+    });
+    if(g[0].indexOf('Contact')===0) h+='<p class="pv-muted">Your parent decides about their own contact details.</p>';
+  });
+  if(own){
+    h+=rcBtn(i,'save','Save my details','rcSave('+i+')','ghost')+'<p class="pv-muted">Saved details show on the page after you publish them below.</p>';
+    return h+rcControlHtml(i,s);
+  }
+  h+='</div>';
+  if(!j.hasParent) h+='<p id="rc-noparent-'+i+'"><b>No parent or guardian is confirmed for you yet, so there is nobody to ask.</b> '+(_hsDemoOn()?'In this demo, sign in as Suzie Spiker to try the whole flow.':'Ask your coach to resend the parent link.')+'</p>';
+  h+=rcBtn(i,'ask',s.busy?'Working...':j.status==='live'?'Send changes to my parent':j.status==='asked'?'Update my request':'Ask my parent','rcAsk('+i+')','navy',!j.hasParent||j.teamOff);
+  h+=rcBtn(i,'save','Save for later','rcSave('+i+')','ghost');
+  return h+rcAdultHtml(i,s);
+}
+function rcAdultHtml(i,s){
+  if(!s.j.canTakeOver) return '';
+  if(s.ask!=='adult') return '<button type="button" class="pv-link" id="rc-adult-'+i+'" onclick="rcAskFirst('+i+',\'adult\')">I am 18 or older now</button>';
+  return '<div class="pv-tgl-row"><p><b>Are you 18 or older?</b> If you say yes, this page becomes yours to control. Your parent loses their switches and gets an email about it.</p>'
+    +rcBtn(i,'adult-yes','Yes, I am 18 or older','rcAdult('+i+')')+rcBtn(i,'adult-no','Not yet','rcAskFirst('+i+',\'\')','ghost')+'</div>';
+}
+function rcInput(i,s,f){
+  var v=s.vals, one=function(k,label,attrs){ return '<label class="pv-field">'+label+'<input id="rc-v-'+k+'-'+i+'" value="'+pvEsc(v[k])+'" '+(attrs||'')+' oninput="rcVal('+i+',\''+k+'\',this.value)"></label>'; };
+  if(f==='videoLinks') return one('v0','YouTube or Hudl link','type="url" inputmode="url" maxlength="300" placeholder="https://"')+one('v1','Second link (optional)','type="url" inputmode="url" maxlength="300"')+one('v2','Third link (optional)','type="url" inputmode="url" maxlength="300"');
+  if(f==='gpa') return one('gpa','Your GPA','inputmode="decimal" maxlength="4" placeholder="3.8"');
+  if(f==='testScore') return '<div class="rc-two"><label class="pv-field">Test<select id="rc-v-testType-'+i+'" onchange="rcVal('+i+',\'testType\',this.value)"><option'+(v.testType==='SAT'?' selected':'')+'>SAT</option><option'+(v.testType==='ACT'?' selected':'')+'>ACT</option></select></label>'+one('testNum','Score','inputmode="numeric" maxlength="4"')+'</div>';
+  if(f==='clubTeam') return one('clubTeam','Your club team','maxlength="80"');
+  return '<label class="pv-field">One per line, up to 5<textarea id="rc-v-tournaments-'+i+'" rows="4" maxlength="640" oninput="rcVal('+i+',\'tournaments\',this.value)">'+pvEsc(v.tournaments)+'</textarea></label>';
+}
+function rcParentHtml(i,s){
+  var j=s.j, n=pvEsc(j.firstName||s.first||'Your player');
+  if(j.control==='player') return '<p>'+n+' told us they are 18 or older, so they control this page now.</p>';
+  if(j.status==='none') return '<p>'+n+' has not asked for a recruiting page. If they do, you get an email and it shows here first. Nothing is public unless you approve it.</p>';
+  var h=rcTeamOff(s);
+  if(j.status==='asked') h+='<p>'+n+' would like a page to share with college coaches. Nothing is public yet. You see exactly what it would show, and you decide each item.</p>';
+  else if(j.waiting) h+='<p>'+n+' changed their page. What people see now stays the same until you approve the change.</p>';
+  else if(j.status==='off') h+='<p>The page is off and nobody can see it. If you turn it on again it gets a new link.</p>';
+  else h+='<p>'+n+'\'s page is live. You can change what it shows or turn it off any time.</p>';
+  if(j.former) h+='<p class="pv-muted">'+n+' has left this team, so the page keeps the results it had.</p>';
+  if(!j.teamOff) h+=rcLinkHtml(i,s);
+  return h+rcControlHtml(i,s);
+}
+function rcControlHtml(i,s){
+  var j=s.j, asked=j.asked||{}, file=j.onFile||[], none=[], h='<div class="pv-tgl-row"><div class="pv-big">What the page shows</div><p class="pv-muted">Everything starts off. Turn on only what you want people to see.</p>';
+  var easy=Object.keys(asked).filter(function(f){ return RC_CAREFUL.indexOf(f)<0&&file.indexOf(f)>=0&&!s.on[f]&&!(f==='displayName'&&s.on.fullName); });
+  if(easy.length>1) h+=rcBtn(i,'all','Turn on what '+pvEsc(j.firstName||s.first||'your player')+' asked for','rcAllAsked('+i+')','ghost')+(RC_CAREFUL.some(function(f){ return asked[f]; })?'<p class="pv-muted">A full name and contact details are left for you to turn on yourself.</p>':'');
+  RC_GROUPS.forEach(function(g){
+    var rows=g[1].filter(function(x){
+      if(s.role==='player'&&(x[0]==='parentEmail'||x[0]==='parentPhone')&&!s.on[x[0]]) return false;
+      if(file.indexOf(x[0])>=0||s.on[x[0]]) return true;
+      none.push(rcLabel(x[0],s)); return false;
+    });
+    if(rows.length) h+='<div class="rc-group">'+g[0]+'</div>'+rows.map(function(x){ return rcSwitch(i,x[0],s.on[x[0]],'rcToggle',asked[x[0]]?pvEsc(j.firstName||'Your player')+' asked for this':''); }).join('');
+  });
+  if(none.length) h+='<p class="pv-muted">Nothing on file for: '+pvEsc(none.join(', '))+'.</p>';
+  h+='</div>';
+  var anyOn=Object.keys(s.on).length>0, contact=s.prev?csRecruitContactHtml(s.prev):'';
+  h+='<div class="pv-tgl-row"><div class="pv-big">Exactly what people will see</div><div class="rc-prev" id="rc-prev-'+i+'"'+(s.rev?'':' style="opacity:0.5;"')+'>'+(anyOn?csRecruitPageHtml(s.prev)+(contact?'<div class="rp-box"><div class="rp-h">Contact, after a tap</div>'+contact+'</div>':''):'<p class="pv-muted">Nothing is on yet.</p>')+'</div></div>';
+  if(j.status!=='live') h+='<p class="pv-muted">'+pvEsc(RC_LINK_ONLY)+'</p>';
+  if(s.role==='parent'&&j.status!=='live') h+='<p class="pv-muted">One parent\'s OK is enough. Either parent can turn it off.</p>';
+  var fresh=j.status!=='live', label=s.busy==='approve'?'Working...':s.role==='player'?(fresh?'Publish my page':'Publish changes'):fresh?'Approve and make it live':j.waiting?'Approve the change':'Save changes';
+  if(fresh||j.waiting||s.dirty||s.role==='player') h+=rcBtn(i,'approve',label,'rcApprove('+i+')','navy',!anyOn||!s.rev||j.teamOff);
+  if(!fresh){
+    if(s.ask==='off') h+='<div class="pv-tgl-row"><p><b>Turn the page off?</b> The link stops working for everyone. If you turn it on again, it gets a new link.</p>'+rcBtn(i,'off-yes','Yes, turn it off','rcOff('+i+')')+rcBtn(i,'off-no','Keep it on','rcAskFirst('+i+',\'\')','ghost')+'</div>';
+    else h+=rcBtn(i,'off','Turn off the page','rcAskFirst('+i+',\'off\')','ghost');
+  }
+  return h;
+}
+// ── the Athlete Card's own slot ──
+// The player on their own card gets the setup. A coach sees where it stands, never the page.
+function rcCardHtml(pid){
+  if(!rcOn()) return '';
+  if(currentRole==='player'&&pid===currentPlayerId){
+    var i=rcState('player',DB_ROOT,pid,'',''); return rcMount(i);
+  }
+  var on=!(_hsPriv.sw&&_hsPriv.sw.allowRecruitingPages===false);
+  return '<div class="pv-card" id="rc-coach-note"><div class="pv-label">Recruiting page</div><p>'+(on?'Players set up their own page here, on their own Athlete Card, and a parent or guardian approves it. There is nothing for you to approve.':'Recruiting pages are off for this team, so nobody can see one.')
+    +'</p><p class="pv-muted">'+(currentRole==='coach'?'The team switch is in Manage, Communicate, Privacy.':'')+'</p></div>';
+}
+// What the player saved, for the card's Academics and Club sections. Null until it has loaded.
+function rcCardInfo(pid){
+  if(currentRole!=='player'||pid!==currentPlayerId) return null;
+  var s=_rcList.find(function(x){ return x.role==='player'&&x.key===pid&&x.j; }); if(!s) return null;
+  var v=(s.j.draft&&s.j.draft.values)||{}, t=v.testScore||{};
+  return { gpa:v.gpa!=null?String(v.gpa):'', sat:t.type==='SAT'?t.score:'', act:t.type==='ACT'?t.score:'', major:'', club:v.clubTeam||'', years:'', tourney:(v.tournaments||[]).join(', '), videos:(v.videoLinks||[]).length };
+}
+// ── pages of players who have left the team ──
+// A parent keeps their say after a player leaves, but the parent view lists only current
+// players, so these come from the worker's own list. Asked after the parent is in.
+async function rcParentFormer(s){
+  if(_hsDemoOn()) return;
+  var r=await pvPost('/hs/recruit/parent',{ sessionToken:s.token, op:'list' });
+  if(parentState!==s||!r.j||r.j.ok!==true||!Array.isArray(r.j.pages)) return;
+  s.former=r.j.pages.filter(function(p){ return p&&p.former===true&&typeof p.dbRoot==='string'&&typeof p.childKey==='string'; });
+  if(s.former.length) pvRender();
+}
+function rcFormerHtml(s){
+  if(!s.former||!s.former.length) return '';
+  return '<div class="pv-label" style="margin-top:16px;">Recruiting pages after leaving a team</div>'+s.former.map(function(p,n){
+    return '<button class="pv-card pv-card-btn" id="rc-former-'+n+'" onclick="rcFormerOpen('+n+')"><div class="pv-card-name">'+pvEsc(pvStr(p.firstName,40)+(p.lastInitial?' '+pvStr(p.lastInitial,2)+'.':''))+'</div><div class="pv-card-sub">'+pvEsc(pvStr(p.schoolName,120))+'</div></button>';
+  }).join('');
+}
+function rcFormerOpen(n){ var s=parentState, p=s&&s.former&&s.former[n]; if(!p) return; s.rc=rcState('parent',p.dbRoot,p.childKey,s.token,pvStr(p.firstName,40)); pvShow('recruit'); }
+// A player who is 18 or older and has left the team opens their page from the sign-in screen.
+var _rcMine=null;
+async function rcMineOffer(token,errEl){
+  var r=await csWorkerPost('/hs/recruit/player',{ token:token, op:'mine' });
+  var pages=r.ok&&Array.isArray(r.j.pages)?r.j.pages.filter(function(p){ return p&&p.dbRoot===DB_ROOT&&typeof p.childKey==='string'; }):[];
+  var box=document.getElementById('hs-parent-offer'); if(!pages.length||!box) return false;
+  _rcMine={ token:token, page:pages[0] };
+  if(errEl) errEl.textContent='';
+  hsDeviceNote('');
+  box.innerHTML='<div class="pv-offer"><div class="pv-offer-title">Your recruiting page</div><p>You are not on this team\'s roster now, but your recruiting page is still yours.</p><button class="pv-btn pv-btn-navy" id="rc-mine-open" onclick="rcMineOpen()">Open my recruiting page</button></div>';
+  box.style.display='';
+  return true;
+}
+function rcMineOpen(){
+  var m=_rcMine, pv=document.getElementById('parent-view'); if(!m||!pv) return;
+  var i=rcState('player',m.page.dbRoot,m.page.childKey,m.token,'');
+  var ov=document.getElementById('login-overlay'); if(ov) ov.classList.add('hidden');
+  pv.innerHTML='<div class="pv-bar"><a class="pv-home" href="https://courtsense.app/">COURTSENSE</a><button class="pv-out" onclick="rcMineClose()">Close</button></div><div class="pv-main">'+rcMount(i)+'</div>';
+  pv.style.display='block';
+}
+function rcMineClose(){
+  rcClear();
+  var pv=document.getElementById('parent-view'); if(pv){ pv.innerHTML=''; pv.style.display='none'; }
+  var ov=document.getElementById('login-overlay'); if(ov) ov.classList.remove('hidden');
+}
+// ── Demo: the worker's answers, in memory ──
+// The page builder and the checks on what is typed are the worker's own, types stripped, held
+// word for word by the worker check scripts/hs-recruiting-app-check.mjs. Suzie Spiker (sd01) is
+// the player with a parent to ask. The coach switch is the demo's own. A refresh resets it all.
+var _rcDemoWorker=(function(){
+  const isObj = (v ) => !!v && typeof v === 'object' && !Array.isArray(v);
+  function str(v , max = 200) {
+    return typeof v === 'string' ? v.trim().slice(0, max) : typeof v === 'number' && isFinite(v) ? String(v).slice(0, max) : '';
+  }
+  function int(v , lo , hi ) {
+    const n = typeof v === 'number' ? v : typeof v === 'string' && /^-?\d{1,6}$/.test(v.trim()) ? parseInt(v, 10) : NaN;
+    return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
+  }
+  function lastInitial(last ) {
+    const m = /[A-Za-zÀ-ɏ]/.exec(str(last, 80));
+    return m ? m[0].toUpperCase() : '';
+  }
+  function firstName(v ) {
+    return str(v, 40).replace(/\s+/g, ' ');
+  }
+  function jerseyOf(v ) {
+    const s = str(v, 4);
+    return /^[0-9A-Za-z]{1,4}$/.test(s) ? s : '';
+  }
+  const PUBLIC_STATS = ['k', 'a', 'b'] ; // kills, aces, blocks. Nothing else, ever.
+  const RECRUIT_VERSION = 1;
+  const RECRUIT_FIELDS = [
+    'displayName', // "Jane S.": the name shown when a name is shown
+    'fullName', // "Jane Smith": only with its own OK, and it replaces displayName
+    'school', // the jersey number beside the school name
+    'gradYear',
+    'position',
+    'side',
+    'hand',
+    'height',
+    'reach',
+    'jumpsAndDrills', // block jump, approach jump, best star drill
+    'csRating',
+    'teamRecord', // team dual record
+    'statsKAB', // kills, aces and blocks only (PUBLIC_STATS)
+    'videoLinks',
+    'gpa',
+    'testScore',
+    'clubTeam',
+    'tournaments',
+    'playerEmail',
+    'playerCell',
+    'parentEmail',
+    'parentPhone',
+  ] ;
+  function defaultFields() {
+    const out = {} ;
+    for (const f of RECRUIT_FIELDS) out[f] = false;
+    return out;
+  }
+  function fieldsFrom(raw ) {
+    const out = defaultFields();
+    if (!isObj(raw)) return out;
+    for (const f of RECRUIT_FIELDS) out[f] = raw[f] === true;
+    return out;
+  }
+  const ok = (value ) => ({ ok: true, value });
+  const no = (code ) => ({ ok: false, code });
+  const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+  const HTML_RE = /[<>]/;
+  function cleanText(v , max ) {
+    if (typeof v !== 'string') return no('not_text');
+    const s = v.replace(CONTROL_RE, '').replace(/\s+/g, ' ').trim();
+    if (HTML_RE.test(s)) return no('html');
+    if (s.length > max) return no('too_long');
+    return ok(s);
+  }
+  const NAME_MAX = 40;
+  const CLUB_MAX = 80;
+  const TOURNAMENT_LINES = 5;
+  const TOURNAMENT_LINE_MAX = 120;
+  const VIDEO_MAX = 3;
+  const URL_MAX = 300;
+  const EMAIL_MAX = 254;
+  function validateName(v ) {
+    const r = cleanText(v, NAME_MAX);
+    if (!r.ok) return r;
+    return r.value ? r : no('empty');
+  }
+  function validateClubTeam(v ) {
+    return cleanText(v, CLUB_MAX);
+  }
+  function validateTournaments(v ) {
+    const lines = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\r?\n/) : null;
+    if (!lines) return no('not_list');
+    const out = [];
+    for (const line of lines) {
+      const r = cleanText(line, TOURNAMENT_LINE_MAX);
+      if (!r.ok) return r;
+      if (r.value) out.push(r.value);
+    }
+    return out.length > TOURNAMENT_LINES ? no('too_many') : ok(out);
+  }
+  function validateGpa(v ) {
+    const s = typeof v === 'number' && isFinite(v) ? String(v) : typeof v === 'string' ? v.trim() : '';
+    if (!/^\d(\.\d{1,2})?$/.test(s)) return no('bad_gpa');
+    const n = Number(s);
+    return n >= 0 && n <= 5 ? ok(Math.round(n * 100) / 100) : no('bad_gpa');
+  }
+  function validateTestScore(v ) {
+    if (v === null || v === undefined) return ok(null);
+    if (!isObj(v)) return no('bad_test');
+    const type = v.type === 'SAT' || v.type === 'ACT' ? v.type : null;
+    if (!type) return no('bad_test');
+    const score = type === 'SAT' ? int(v.score, 400, 1600) : int(v.score, 1, 36);
+    return score === null ? no('bad_test') : ok({ type, score });
+  }
+  function validateEmail(v ) {
+    if (typeof v !== 'string') return no('bad_email');
+    const s = v.trim().toLowerCase();
+    if (s.length > EMAIL_MAX || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/.test(s)) return no('bad_email');
+    return ok(s);
+  }
+  function validatePhone(v ) {
+    if (typeof v !== 'string') return no('bad_phone');
+    const s = v.trim();
+    if (!/^\+?[0-9 ().-]{7,24}$/.test(s)) return no('bad_phone');
+    const d = s.replace(/\D/g, '');
+    if (s.charAt(0) === '+') return /^[1-9]\d{7,14}$/.test(d) ? ok('+' + d) : no('bad_phone');
+    if (d.length === 10 && /^[2-9]/.test(d)) return ok('+1' + d);
+    if (d.length === 11 && d.charAt(0) === '1' && /^[2-9]/.test(d.slice(1))) return ok('+' + d);
+    return no('bad_phone');
+  }
+  const VIDEO_HOSTS = ['youtube.com', 'www.youtube.com', 'youtu.be', 'www.youtu.be', 'hudl.com', 'www.hudl.com'] ;
+  const REDIRECT_PATHS = ['/redirect', '/attribution_link', '/url', '/out'];
+  const REDIRECT_PARAMS = ['url', 'q', 'u', 'redirect', 'redirect_uri', 'redirect_url', 'next', 'continue', 'target', 'dest', 'destination'];
+  function validateVideoLink(v ) {
+    if (typeof v !== 'string') return no('bad_link');
+    const s = v.trim();
+    if (!s || s.length > URL_MAX || /[\s<>"'\\\u0000-\u001f\u007f]/.test(s)) return no('bad_link');
+    let u ;
+    try { u = new URL(s); } catch { return no('bad_link'); }
+    if (u.protocol !== 'https:') return no('not_https');
+    if (u.username || u.password || u.port) return no('bad_link');
+    if ((VIDEO_HOSTS ).indexOf(u.hostname.toLowerCase()) < 0) return no('bad_host');
+    const p = u.pathname.toLowerCase();
+    if (REDIRECT_PATHS.some((r) => p === r || p.indexOf(r + '/') === 0)) return no('redirect');
+    for (const k of u.searchParams.keys()) if (REDIRECT_PARAMS.indexOf(k.toLowerCase()) >= 0) return no('redirect');
+    return ok(u.href);
+  }
+  function validateVideoLinks(v ) {
+    if (!Array.isArray(v)) return no('not_list');
+    if (v.length > VIDEO_MAX) return no('too_many');
+    const out = [];
+    for (const one of v) {
+      const r = validateVideoLink(one);
+      if (!r.ok) return r;
+      out.push(r.value);
+    }
+    return ok(out);
+  }
+  const SIDES = { L: 'Left', R: 'Right' };
+  const MEASURE_MAX = 12;
+  function measure(v ) {
+    const r = cleanText(typeof v === 'number' && isFinite(v) ? String(v) : v, MEASURE_MAX);
+    return r.ok ? r.value : '';
+  }
+  function word(v , max = 30) {
+    const r = cleanText(v, max);
+    return r.ok ? r.value : '';
+  }
+  const take = (r ) => (r.ok ? r.value : undefined);
+  function buildRecruitPage(approved , src ) {
+    const on = fieldsFrom(approved && approved.fields);
+    const vals = approved && isObj(approved.values) ? approved.values : {};
+    const page = { v: RECRUIT_VERSION, school: str(src.schoolName, 120) };
+    const roster = isObj(src.roster) ? src.roster : {};
+    const ident = isObj(src.identity) ? src.identity : {};
+    const contacts = isObj(src.contacts) ? src.contacts : {};
+    for (const f of RECRUIT_FIELDS) {
+      if (!on[f]) continue;
+      switch (f) {
+        case 'displayName': {
+          if (on.fullName) break;
+          const fn = firstName(roster.firstName), li = lastInitial(roster.lastName);
+          if (fn) page.name = fn + (li ? ' ' + li + '.' : '');
+          break;
+        }
+        case 'fullName': {
+          const fn = take(validateName(roster.firstName)), ln = take(validateName(roster.lastName));
+          if (fn) page.name = fn + (ln ? ' ' + ln : '');
+          break;
+        }
+        case 'school': { const j = jerseyOf(roster.jersey); if (j) page.jersey = j; break; }
+        case 'gradYear': { const y = int(ident.gradYear, 2000, 2100); if (y !== null) page.gradYear = y; break; }
+        case 'position': { const p = word(ident.position); if (p) page.position = p; break; }
+        case 'side': { const s = SIDES[str(ident.preferredSide, 1)]; if (s) page.side = s; break; }
+        case 'hand': { const h = SIDES[str(ident.dominantHand, 1)]; if (h) page.hand = h; break; }
+        case 'height': { const h = measure(ident.height); if (h) page.height = h; break; }
+        case 'reach': { const r = measure(ident.reach); if (r) page.reach = r; break; }
+        case 'jumpsAndDrills': {
+          const j = isObj(src.jumps) ? src.jumps : {};
+          const out = {};
+          const bj = measure(j.blockJump), aj = measure(j.approachJump), sd = measure(j.starDrill);
+          if (bj) out.blockJump = bj;
+          if (aj) out.approachJump = aj;
+          if (sd) out.starDrill = sd;
+          if (Object.keys(out).length) page.jumps = out;
+          break;
+        }
+        case 'csRating': { const n = typeof src.csRating === 'number' && isFinite(src.csRating) ? Math.round(src.csRating * 10) / 10 : null; if (n !== null && n >= 0 && n <= 100) page.csRating = n; break; }
+        case 'teamRecord': {
+          const t = isObj(src.teamRecord) ? src.teamRecord : {};
+          const w = int(t.w, 0, 999), l = int(t.l, 0, 999);
+          if (w !== null && l !== null) page.teamRecord = { w, l };
+          break;
+        }
+        case 'statsKAB': {
+          const s = isObj(src.stats) ? src.stats : {};
+          const out = {};
+          for (const k of PUBLIC_STATS) out[k] = int(s[k], 0, 99999) || 0;
+          page.stats = out;
+          break;
+        }
+        case 'videoLinks': { const v = take(validateVideoLinks(vals.videoLinks)); if (v && v.length) page.videoLinks = v; break; }
+        case 'gpa': { const g = take(validateGpa(vals.gpa)); if (g !== undefined) page.gpa = g; break; }
+        case 'testScore': { const t = take(validateTestScore(vals.testScore)); if (t) page.testScore = t; break; }
+        case 'clubTeam': { const c = take(validateClubTeam(vals.clubTeam)); if (c) page.clubTeam = c; break; }
+        case 'tournaments': { const t = take(validateTournaments(vals.tournaments)); if (t && t.length) page.tournaments = t; break; }
+        case 'playerEmail': { const e = take(validateEmail(contacts.playerEmail)); if (e) page.playerEmail = e; break; }
+        case 'playerCell': { const p = take(validatePhone(contacts.playerCell)); if (p) page.playerCell = p; break; }
+        case 'parentEmail': { const e = take(validateEmail(contacts.parentEmail)); if (e) page.parentEmail = e; break; }
+        case 'parentPhone': { const p = take(validatePhone(contacts.parentPhone)); if (p) page.parentPhone = p; break; }
+      }
+    }
+    return page;
+  }
+  function values(v ) { return Array.isArray(v) ? v : isObj(v) ? Object.values(v) : []; }
+  const VALUE_KEYS = ['videoLinks', 'gpa', 'testScore', 'clubTeam', 'tournaments'];
+  const blank = (v ) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+  function valuesFrom(raw ) {
+    if (!isObj(raw)) return { ok: true, values: {} };
+    const out = {};
+    const checks = {
+      videoLinks: validateVideoLinks, gpa: validateGpa, testScore: validateTestScore, clubTeam: validateClubTeam, tournaments: validateTournaments,
+    };
+    for (const k of VALUE_KEYS) {
+      if (blank(raw[k])) continue;
+      const r = checks[k](raw[k]);
+      if (!r.ok) return { ok: false, field: k };
+      if (!blank(r.value)) out[k] = r.value;
+    }
+    return { ok: true, values: out };
+  }
+  function onOnly(f ) {
+    const out = {};
+    for (const k of RECRUIT_FIELDS) if (f[k]) out[k] = true;
+    return out;
+  }
+  function canon(v ) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (isObj(v)) return '{' + Object.keys(v).sort().map((k) => [k, canon(v[k])]).filter((e) => e[1] !== '' && e[1] !== '{}' && e[1] !== '[]').map((e) => e[0] + ':' + e[1]).join(',') + '}';
+    return v === undefined || v === null ? '' : JSON.stringify(v);
+  }
+  const scoreOf = (v ) => (v === '' || v === null || v === undefined ? null : int(v, 0, 999));
+  const ofPlayer = (r , pid ) => r.playerId === pid || r.player === pid;
+  function resultsFrom(pid , i ) {
+    const stats = {};
+    for (const k of PUBLIC_STATS) stats[k] = 0;
+    for (const m of values(i.gamedays).filter(isObj)) {
+      if (values(m.pair).indexOf(pid) < 0) continue;
+      for (const set of values(m.sets).filter(isObj)) {
+        const one = isObj(set.stats) && isObj(set.stats[pid]) ? (set.stats[pid] ) : {};
+        for (const k of PUBLIC_STATS) stats[k] = (stats[k] ) + (int(one[k], 0, 99) || 0);
+      }
+    }
+    // The team's record in the latest season with a final score, so a new season never blanks it.
+    const bySeason = {};
+    for (const g of values(i.schedule).filter(isObj)) {
+      const us = scoreOf(g.scoreUs), them = scoreOf(g.scoreThem);
+      if (g.type === 'scrimmage' || us === null || them === null) continue;
+      const r = bySeason[str(g.seasonId, 20)] = bySeason[str(g.seasonId, 20)] || { w: 0, l: 0 };
+      if (us > them) r.w++; else r.l++;
+    }
+    const last = Object.keys(bySeason).sort().pop();
+    const mine = values(i.jumps).filter(isObj).filter((r) => ofPlayer(r, pid)).sort((a, b) => str(b.date, 10).localeCompare(str(a.date, 10)))[0] || {};
+    const times = values(i.drills).filter(isObj).filter((r) => ofPlayer(r, pid)).map((r) => (typeof r.time === 'number' ? r.time : parseFloat(String(r.time)))).filter((t) => t > 0);
+    const jumps = {};
+    const bj = str(mine.blockJump || mine.block || mine.blockJumpTouch, 12), aj = str(mine.approachJump || mine.approach || mine.approachJumpTouch, 12);
+    if (bj) jumps.blockJump = bj;
+    if (aj) jumps.approachJump = aj;
+    if (times.length) jumps.starDrill = Math.min(...times).toFixed(1) + 's';
+    const out = { stats, jumps };
+    if (last !== undefined) out.teamRecord = bySeason[last];
+    return out;
+  }
+  const allFields = () => { const o = {}; for (const f of RECRUIT_FIELDS) o[f] = true; return o; };
+  return { FIELDS:RECRUIT_FIELDS, fieldsFrom:fieldsFrom, buildRecruitPage:buildRecruitPage, valuesFrom:valuesFrom, onOnly:onOnly, canon:canon, resultsFrom:resultsFrom, allFields:allFields };
+})();
+var RC_DEMO_LINK='https://courtsense.app/hs/athlete/#demo';
+var _rcDemo={};
+function _rcDemoRec(pid){
+  if(!_rcDemo[pid]){
+    var a=_demoAthleteInfo[pid]||{}, w=_rcDemoWorker, v=w.valuesFrom({ gpa:a.gpa, testScore:a.sat?{ type:'SAT', score:a.sat }:null, clubTeam:a.club, tournaments:a.tourney });
+    _rcDemo[pid]={ draft:{ fields:{}, values:v.ok?v.values:{} }, approved:null, pending:null, live:false, player:false, n:0 };
+  }
+  return _rcDemo[pid];
+}
+function _rcDemoSources(pid){
+  var p=(D.players||[]).find(function(x){ return x.id===pid; })||{}, pf=(typeof profilesData==='object'&&profilesData)||{}, w=_rcDemoWorker;
+  return Object.assign({ schoolName:SC.schoolName||SC.displayName||'', roster:p, identity:(pf.players||{})[pid]||{},
+    contacts:{ playerEmail:'player@example.com', playerCell:'850-555-0177', parentEmail:'parent@example.com', parentPhone:'850-555-0142' } },
+    w.resultsFrom(pid,{ gamedays:D.gamedays, schedule:D.schedule, jumps:pf.jumpTests, drills:pf.starDrills }));
+}
+function rcDemoPost(role,pid,op,b){
+  var w=_rcDemoWorker, rec=_rcDemoRec(pid), src=_rcDemoSources(pid), now=JSON.parse;
+  var ans=function(st,j){ return Promise.resolve({ status:st, j:now(JSON.stringify(j)) }); };
+  var no=function(code,error){ return ans(409,{ ok:false, code:code, error:error }); };
+  var teamOff=!!(_hsPriv.demo&&_hsPriv.demo.sw&&_hsPriv.demo.sw.allowRecruitingPages===false);
+  var own=role==='player';
+  var cand=function(){ return own?rec.draft.values:rec.pending?rec.pending.values:rec.approved?rec.approved.values:{}; };
+  var build=function(fields,values){ return w.buildRecruitPage({ fields:fields, values:values },src); };
+  var file=function(values){ var full=build(w.allFields(),values), k={ displayName:'name', fullName:'name', school:'jersey', jumpsAndDrills:'jumps', statsKAB:'stats' }; return w.FIELDS.filter(function(f){ return full[k[f]||f]!==undefined; }); };
+  var rev=function(){ return 'demo:'+w.canon(cand()); };
+  var view=function(more){
+    var j={ ok:true, status:rec.live?'live':rec.pending?'asked':rec.approved?'off':'none', waiting:!!rec.pending, former:false, teamOff:teamOff, control:rec.player?'player':'parent',
+      link:rec.live?RC_DEMO_LINK:'', firstName:src.roster.firstName||'', schoolName:src.schoolName };
+    if(own!==rec.player&&!own) return Object.assign(j,{ link:'' },more);
+    var f=rec.approved?rec.approved.fields:{};
+    if(!own||rec.player) Object.assign(j,{ rev:rev(), fields:f, asked:rec.pending?rec.pending.fields:{}, onFile:file(cand()), preview:build(f,cand()), livePage:rec.live?build(f,rec.approved.values):null });
+    if(own) Object.assign(j,{ draft:rec.draft, onFile:file(rec.draft.values), hasParent:pid===PV_DEMO_CHILD, canTakeOver:!rec.player&&!!rec.approved });
+    return Object.assign(j,more);
+  };
+  if(op==='get') return ans(200,view());
+  if(own&&op==='save'){
+    var v=w.valuesFrom(b.values);
+    if(!v.ok) return ans(400,{ ok:false, code:'bad_value', field:v.field });
+    rec.draft={ fields:w.onOnly(w.fieldsFrom(b.fields)), values:v.values };
+    return ans(200,view());
+  }
+  if(own&&op==='ask'){
+    if(teamOff) return no('team_off','The coach has turned recruiting pages off for this team.');
+    if(!Object.keys(rec.draft.fields).length) return no('no_fields','Turn on at least one thing to show.');
+    if(pid!==PV_DEMO_CHILD) return no('no_parent','No parent or guardian is confirmed for you yet.');
+    rec.pending={ fields:rec.draft.fields, values:rec.draft.values };
+    return ans(200,view({ emailed:0 }));
+  }
+  if(own&&op==='adult'){ if(rec.approved){ rec.player=true; rec.pending=null; } return ans(200,view()); }
+  if(own!==rec.player) return ans(403,{ ok:false, code:own?'not_in_control':'handed_over', error:own?'A parent or guardian controls this page.':'Your player is 18 or older and controls this page now.' });
+  var fields=w.fieldsFrom(b.fields), was=w.fieldsFrom(rec.approved&&rec.approved.fields);
+  if(own){ fields.parentEmail=fields.parentEmail&&was.parentEmail; fields.parentPhone=fields.parentPhone&&was.parentPhone; }
+  if(op==='preview') return ans(200,{ ok:true, rev:rev(), fields:w.onOnly(fields), preview:build(fields,cand()) });
+  if(op==='approve'){
+    if(teamOff) return no('team_off','The coach has turned recruiting pages off for this team.');
+    if(!Object.keys(w.onOnly(fields)).length) return no('no_fields','Turn on at least one thing to show.');
+    if(b.rev!==rev()) return no('changed','Something changed since you opened this. Look at the preview again.');
+    var fresh=!rec.live;
+    rec.approved={ fields:w.onOnly(fields), values:cand() }; rec.pending=null; rec.live=true;
+    return ans(200,view({ newlyLive:fresh }));
+  }
+  if(op==='off'){ rec.live=false; rec.pending=null; return ans(200,view()); }
+  return ans(400,{ ok:false, code:'bad_request' });
+}
+
 // ── HS parent view (live high schools, HS_ACCOUNT_SIGNIN) ───────────────────
 // A confirmed parent or guardian signs in with their CourtSense account on the Parent side of
 // the toggle (or is offered the parent view from the Player side) and sees their own player's
@@ -8703,7 +9451,7 @@ async function parentEnter(token,keep,opts){
   var route=parentRouteFor(res.children);
   parentState={ token:token, keep:!!keep, children:res.children,
     here:res.children.filter(function(c){ return c.dbRoot===DB_ROOT; }), others:res.children.filter(function(c){ return c.dbRoot!==DB_ROOT; }),
-    active:route.active, view:route.view, team:null, child:{}, prefs:{}, prefMsg:{}, txt:{} };
+    active:route.active, view:route.view, former:[], rc:-1, team:null, child:{}, prefs:{}, prefMsg:{}, txt:{} };
   currentRole='parent';
   if(!_hsDemoOn()){
     if(typeof hsListenRole==='function')hsListenRole(); // a parent keeps no school listener (HS lockdown L3)
@@ -8717,7 +9465,9 @@ async function parentEnter(token,keep,opts){
     document.body.classList.add('pv-demo-open');
     var bn=document.querySelector('.demo-banner'); if(pv&&bn&&bn.offsetHeight>0) pv.style.top=bn.offsetHeight+'px'; // below the DEMO DATA banner
   }
-  pvShow(route.view);
+  // The Review button in a recruiting email goes straight to the player's own screen.
+  pvShow(_rcOpenParam&&route.view==='team'?'child':route.view);
+  rcParentFormer(parentState);
   return true;
 }
 // A stored parent session on load. True when this took over the screen (the parent view, or
@@ -8774,7 +9524,7 @@ async function parentLoginEmail(){
 }
 async function parentSignOut(){
   var s=parentState, tok=s?s.token:'';
-  parentState=null; parentSessionClear();
+  parentState=null; parentSessionClear(); rcClear();
   if(currentRole==='parent') currentRole=null;
   if(!_hsDemoOn()&&typeof fbPassSignOut==='function')fbPassSignOut(); // the Firebase pass ends with the parent sign-in
   // The device sign-in goes too, but only when it is this same session (a shared family phone
@@ -8789,7 +9539,7 @@ async function hsParentOffer(token,keep,errEl){
   if(!HS_ACCOUNT_SIGNIN||typeof token!=='string'||!PV_TOKEN_RE.test(token)){ if(errEl) errEl.textContent=hsNotOnRosterText(); return false; }
   var res=await pvChildren(token);
   var here=(res.children||[]).filter(function(c){ return c.dbRoot===DB_ROOT; });
-  if(!here.length){ if(errEl) errEl.textContent=hsNotOnRosterText(); return false; }
+  if(!here.length){ if(errEl) errEl.textContent=hsNotOnRosterText(); return rcMineOffer(token,errEl); }
   _hsParentOffer={ token:token, keep:!!keep };
   var box=document.getElementById('hs-parent-offer'), acct=document.getElementById('hs-acct-block');
   if(errEl) errEl.textContent='';
@@ -8831,6 +9581,7 @@ function pvShow(view){
   if(view==='team'&&!s.team) pvLoadTeam();
   if(view==='child'){ var a=pvActive(); if(a&&!s.child[a.childKey]) pvLoadChild(a.childKey); }
   if(view==='settings') pvLoadPrefs();
+  if(view==='child'&&pvActive()) rcRefresh('parent',pvActive().childKey);
 }
 function pvExpired(){ parentSessionClear(); parentState=null; if(currentRole==='parent') currentRole=null; parentShowSignin('Your sign-in ended. Sign in again.'); }
 async function pvLoadTeam(){
@@ -8925,7 +9676,7 @@ function pvRender(){
   var s=parentState, el=document.getElementById('parent-view'); if(!s||!el) return;
   var a=pvActive(), inChild=!!a&&(s.view==='team'||s.view==='child'||s.view==='settings');
   var h='<div class="pv-bar"><a class="pv-home" id="pv-home" href="https://courtsense.app/">COURTSENSE</a><button class="pv-out" id="pv-signout" onclick="parentSignOut()">Sign out</button></div>';
-  if(inChild&&s.children.length>=2){
+  if(inChild&&(s.children.length>=2||(s.former&&s.former.length))){
     h+='<div class="pv-strip"><span>'+pvEsc(pvName(a))+' · '+pvEsc(a.schoolName)+'</span><button class="pv-switch" id="pv-switch" onclick="pvShow(\'players\')">Switch player</button></div>';
   }
   h+='<div class="pv-main'+(inChild?' pv-has-nav':'')+'">';
@@ -8933,7 +9684,8 @@ function pvRender(){
   else if(s.view==='team') h+=pvTeamHtml(s);
   else if(s.view==='child') h+=pvChildHtml(s,a);
   else if(s.view==='settings') h+=pvSettingsHtml(s,inChild);
-  else h+=pvNoLinkHtml();
+  else if(s.view==='recruit'&&_rcList[s.rc]) h+=rcMount(s.rc)+'<button class="pv-btn pv-btn-ghost" id="rc-back" onclick="pvShow(\''+(s.children.length?'players':'nolink')+'\')">Back</button>';
+  else h+=pvNoLinkHtml()+rcFormerHtml(s);
   h+='</div>';
   if(inChild){
     var tab=function(v,label,id){ return '<button class="pv-nav-btn'+(s.view===v?' active':'')+'" id="'+id+'" onclick="pvShow(\''+v+'\')">'+label+'</button>'; };
@@ -8956,6 +9708,7 @@ function pvPlayersHtml(s){
         +'<div class="pv-card-note">Opens in '+pvEsc(c.schoolName||'that school')+'\'s app.</div></a>';
     }
   });
+  h+=rcFormerHtml(s);
   h+='<button class="pv-btn pv-btn-ghost" id="pv-to-settings" onclick="pvShow(\'settings\')">Text and email settings</button>';
   return h;
 }
@@ -9058,6 +9811,7 @@ function pvChildHtml(s,a){
   });
   h+='</div>';
   if(c.showSkills===true) h+=pvSkillsHtml(c,first);
+  h+=rcMount(rcState('parent',DB_ROOT,a.childKey,s.token,a.firstName));
   h+='<p class="pv-foot">You see '+first+'\'s own numbers. Team rankings and coach notes stay with the coaches.</p>';
   return h;
 }
@@ -28239,6 +28993,7 @@ function showAthleteCard(pid){
   var loginOl=document.getElementById('login-overlay');
   if(loginOl)loginOl.classList.add('hidden');
   ol.style.display='block';
+  rcRefresh('player',pid);
   renderAthleteCard(pid);
   history.pushState({athletePage:true},'');
   // No auto-refresh timer: this is a static profile, not a live scoreboard.
@@ -28391,13 +29146,16 @@ function renderAthleteCard(pid){
   }
 
   // Demo-only academics/club values; null (live schools, or an unseeded demo id) falls back to the COMING SOON rows.
-  var _ai=SC.demoMode?_demoAthleteInfo[pid]:null;
+  // The player's own card shows what they saved for their recruiting page.
+  var _own=rcCardInfo(pid);
+  var _ai=_own||(SC.demoMode?_demoAthleteInfo[pid]:null);
+  var _aiNote=_own?'Shown on your recruiting page only if a parent turns it on.':'';
   var acad=document.getElementById('ac-academics');
   if(acad){
     if(_ai){
       acad.innerHTML=csSection('ACADEMICS',
         csRow('GPA',_ai.gpa)+csRow('SAT',_ai.sat)+csRow('ACT',_ai.act)+csRow('Intended Major',_ai.major),
-        'Demo preview. Real academics are shared once a parent approves the profile.', true);
+        _aiNote||'Demo preview. Real academics are shared once a parent approves the profile.', true);
     }else{
       acad.innerHTML=csSection('ACADEMICS',
         csRow('GPA')+csRow('SAT')+csRow('ACT')+csRow('Intended Major'),
@@ -28410,7 +29168,7 @@ function renderAthleteCard(pid){
     if(_ai){
       club.innerHTML=csSection('CLUB & TOURNAMENTS',
         csRow('Club Team',_ai.club)+csRow('Years Club Experience',_ai.years)+csRow('National Tournament Results (USAV / AAU / AVP)',_ai.tourney),
-        'Demo preview. Club history is shared once a parent approves the profile.', true);
+        _aiNote||'Demo preview. Club history is shared once a parent approves the profile.', true);
     }else{
       club.innerHTML=csSection('CLUB & TOURNAMENTS',
         csRow('Club Team')+csRow('Years Club Experience')+csRow('National Tournament Results (USAV / AAU / AVP)'),
@@ -28425,16 +29183,18 @@ function renderAthleteCard(pid){
       'Video and photo highlights are coming with the full athlete profile, shared once a parent approves it.');
   }
 
-  // MAKE PUBLIC renders LAST, into its own mount below every section. Definition and use are adjacent so a future
-  // edit to the ATHLETIC section cannot break this. Display-only stub: disabled button, no Firebase write.
-  // athleteOptIn is intentionally NOT created or written here; it stays a future field for the parent-accounts step.
-  var shareHtml=
-    '<div style="opacity:0.55;margin-bottom:8px;">'
-    +'<button disabled style="width:100%;'+BN+';font-size:15px;letter-spacing:1.5px;padding:11px;border-radius:10px;border:1px solid rgba(var(--on-red-rgb),0.3);background:rgba(var(--on-red-rgb),'+AC_FIELD+');color:var(--on-red);cursor:not-allowed;">MAKE PUBLIC</button>'
-    +'</div>'
-    +'<div style="'+BODY+';font-size:11px;color:var(--on-red-muted);text-align:center;margin:-2px 0 8px;">Public sharing requires parent approval. Coming with parent accounts.</div>';
+  // The recruiting page renders LAST, into its own mount below every section: setup for the
+  // player on their own card, one line for a coach (rcCardHtml).
   var share=document.getElementById('ac-share');
-  if(share)share.innerHTML=shareHtml;
+  if(share)share.innerHTML=rcCardHtml(pid);
+}
+// Redraws the card's sections after a save, leaving the recruiting panel as it is.
+function rcCardSections(st){
+  var ol=document.getElementById('athlete-overlay');
+  if(!ol||ol.style.display==='none'||ol.dataset.pid!==st.key) return;
+  var sig=JSON.stringify(rcCardInfo(st.key));
+  if(st.sig===sig) return;
+  st.sig=sig; renderAthleteCard(st.key);
 }
 
 // The fan page as it was before the public copy. The club and both demos keep it exactly.
