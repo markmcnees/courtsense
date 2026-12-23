@@ -12,9 +12,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="/signup-source.js"></script>
+<script src="/signup-source.js?v=ceb113de"></script>
 <script src="/signup-success.js?v=5b94a62b"></script>
-<script src="/auth.js?v=26504e7a"></script>
+<script src="/auth.js?v=0141d0cb"></script>
 <style>
   :root{ --navy:#082A4F; --accent:#1F4E79; --ink:#1d2430; --gray:#5f6b7a; --line:#dde3ea; --bg:#f4f6f9; --red:#b3261e; --green:#1f7a4d; }
   *{ box-sizing:border-box; }
@@ -385,7 +385,7 @@ async function cjSubmit(){
     if(!signedIn){
       if(acctStep !== 'new'){ say('Enter your email and tap Continue first.'); return; }
       {
-        var made = await CourtSenseAuth.createPlayer({ email: f.email, password: f.password, displayName: f.first + ' ' + f.last, city: 'Not set', skillLevel: 'Recreational', gender: f.gender, tenant: { slug: SLUG, name: CJ.clubName(CFG) } });
+        var made = await CourtSenseAuth.createPlayer({ email: f.email, password: f.password, displayName: f.first + ' ' + f.last, city: 'Not set', skillLevel: 'Recreational', gender: f.gender, adult: f.adult === true, tenant: { slug: SLUG, name: CJ.clubName(CFG) } });
         if(!made || !made.ok){
           say(made && made.code === 'EMAIL_EXISTS' ? 'That email already has an account. Sign in to finish joining.' : made && made.code === 'NAME_TAKEN' ? 'That name is already on CourtSense. Add a middle initial and try again.' : ((made && made.error) || CJ.message('')));
           return;

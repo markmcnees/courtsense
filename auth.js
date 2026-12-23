@@ -11,7 +11,7 @@
  *     codes: 'wrong_password' | 'no_account' | 'same_password' | 'failed'
  *     On ok:true the player's passwordHash + updatedAt are written and a
  *     'password_changed' row is queued in tally_kotb_pickup/email_queue.
- *   CourtSenseAuth.createPlayer({ email, password, displayName, city, skillLevel, gender, keepSignedIn, tenant })
+ *   CourtSenseAuth.createPlayer({ email, password, displayName, city, skillLevel, gender, keepSignedIn, tenant, adult })
  *     -> Promise<{ok:true, playerKey} | {ok:false, error}>
  *     gender is optional: 'M' | 'F' | 'unspecified'. When present the worker stores it
  *     in the private account record (never the public one, since 2026-11-15); the
@@ -698,11 +698,16 @@
 
   // The link that brought this browser here (?src=, kept 30 days by /signup-source.js),
   // sent with a new account as signupSource and signupSourceAt. Empty when the page did
-  // not load that script or there is none; never stops a sign-up.
-  function signupSourceFields(){
+  // not load that script or there is none; never stops a sign-up. With no real tag, the
+  // general word (signupRef: google, facebook, ...) goes instead, only when adult is true:
+  // the page asked, and the person said they are 18 or older.
+  function signupSourceFields(adult){
     try {
-      const v = window.csSignupSource && window.csSignupSource.get();
-      return v ? { signupSource: v.signupSource, signupSourceAt: v.signupSourceAt } : {};
+      const s = window.csSignupSource;
+      const v = s && s.get();
+      if(v) return { signupSource: v.signupSource, signupSourceAt: v.signupSourceAt };
+      const ref = adult === true && s && s.ref ? s.ref() : '';
+      return ref ? { signupRef: ref, adult: true } : {};
     } catch(e){ return {}; }
   }
 
@@ -729,7 +734,7 @@
           adult: o.adult === true ? true : o.adult === false ? false : null,
           turnstileToken: String(o.turnstileToken == null ? '' : o.turnstileToken),
           remember: o.keepSignedIn !== false
-        }, signupSourceFields()))
+        }, signupSourceFields(o.adult)))
       });
       res = await r.json();
     } catch(e) {
@@ -818,7 +823,7 @@
           leaguePlayerId: leagueMatch,
           tenant: (tenantSlug || tenantName) ? { slug: tenantSlug, name: tenantName } : null,
           remember: !!o.keepSignedIn
-        }, signupSourceFields()))
+        }, signupSourceFields(o.adult)))
       });
       reg = await rr.json();
     } catch(e){
