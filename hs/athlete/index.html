@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<!-- One player's recruiting page, by its link only. This file carries nothing about any player:
+     the page comes from the worker after it opens, from the key after the #, which the browser
+     never sends to a web server. Contact details are a second request, on a tap. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Athlete Page | CourtSense</title>
+<meta name="description" content="A beach volleyball athlete page, shared by link.">
+<meta property="og:title" content="Athlete Page | CourtSense">
+<meta property="og:description" content="A beach volleyball athlete page, shared by link.">
+<meta property="og:image" content="https://courtsense.app/og-image.png">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Barlow',-apple-system,sans-serif;font-size:16px;line-height:1.5;color:#13243A;background:#FBF7F0;-webkit-font-smoothing:antialiased;}
+.demo-bar{background:#f59e0b;color:#1a1a1a;text-align:center;padding:8px 12px;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;}
+.hdr{background:#082A4F;padding:0 16px;}
+.hdr a{display:inline-flex;align-items:center;min-height:48px;color:#F2B22E;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2.5px;line-height:1;text-decoration:none;}
+main{max-width:560px;margin:0 auto;padding:14px 16px 32px;}
+.card{background:#fff;border:1px solid #E4DCCB;border-radius:14px;padding:18px;}
+.card h1{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:28px;letter-spacing:1px;line-height:1.1;color:#082A4F;margin-bottom:6px;}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:12px;border:none;border-radius:10px;background:#082A4F;color:#fff;font:inherit;font-weight:700;cursor:pointer;}
+.btn:disabled{opacity:.55;cursor:default;}
+.note{color:#5C6B7A;font-size:14px;margin-top:16px;}
+.note a,footer a{color:#082A4F;font-weight:600;display:inline-flex;align-items:center;min-height:44px;}
+#contact-msg{margin-top:8px;font-weight:600;}
+[hidden]{display:none !important;}
+footer{text-align:center;font-size:14px;color:#5C6B7A;padding:14px 16px 28px;border-top:1px solid #E4DCCB;}
+footer a{margin:0 8px;text-decoration:none;}
+.rp-top{background:#082A4F;color:#fff;border-radius:14px;padding:22px 18px;text-align:center;}
+.rp-school{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1.5px;color:#F2B22E;}
+.rp-name{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:40px;letter-spacing:1.5px;line-height:1.05;margin:4px 0 0;color:#fff;overflow-wrap:anywhere;}
+.rp-sub{font-size:16px;font-weight:600;margin-top:4px;}
+.rp-role{font-size:15px;margin-top:2px;}
+.rp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:10px;}
+.rp-tile{background:#fff;border:1px solid #E4DCCB;border-radius:12px;padding:12px 6px;text-align:center;}
+.rp-n{font-family:'Bebas Neue',sans-serif;font-size:26px;line-height:1.1;color:#082A4F;}
+.rp-l{font-size:13px;color:#5C6B7A;}
+.rp-box{background:#fff;border:1px solid #E4DCCB;border-radius:12px;padding:12px 16px;margin-top:10px;color:#13243A;}
+.rp-h{font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:1px;color:#082A4F;}
+.rp-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid #EFE8DA;font-size:16px;overflow-wrap:anywhere;}
+.rp-h+.rp-row{border-top:none;}
+.rp-row a{color:#082A4F;font-weight:700;display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere;}
+.rp-list{margin:4px 0 0;padding-left:20px;font-size:16px;overflow-wrap:anywhere;}
+.rp-list li{margin:6px 0;}
+.rp-video{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;border-radius:10px;background:#217F7F;color:#fff;font-weight:700;font-size:16px;text-decoration:none;}
+</style>
+</head>
+<body>
+<div class="demo-bar" id="demo-bar" hidden>DEMO DATA &middot; Nothing saves</div>
+<div class="hdr"><a href="https://courtsense.app/">COURTSENSE</a></div>
+<main>
+  <div class="card" id="state" role="status"><p id="state-text">Loading...</p><button type="button" class="btn" id="retry" hidden>Try again</button></div>
+  <div id="page" hidden></div>
+  <div id="contact" hidden>
+    <button type="button" class="btn" id="contact-btn">Show contact details</button>
+    <p id="contact-msg" role="status" aria-live="polite"></p>
+    <div class="rp-box" id="contact-box" hidden></div>
+  </div>
+  <div id="about" hidden>
+    <p class="note">This page is private to its link. It is not listed on Google or any search engine, and only people you share the link with can see it.</p>
+    <p class="note"><a id="report" href="mailto:mark@courtsense.app?subject=Concern%20about%20an%20athlete%20page">Report a concern</a></p>
+  </div>
+</main>
+<footer>CourtSense, LLC<br><a href="/">Home</a><a href="/privacy/">Privacy</a></footer>
+<script>
+// The page itself, from the worker's own answer. The same function draws the public page
+// (courtsense hs/athlete/index.html), word for word, so the preview is the page.
+function csRecruitPageHtml(p){
+  var e=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+  p=p||{};
+  var sub=[p.jersey?'#'+p.jersey:'', p.gradYear?'Class of '+p.gradYear:''].filter(Boolean).join(' · ');
+  // The roster stores short codes; anything else is shown as it was typed.
+  var say=function(v,m){ return m[String(v).toLowerCase()]||v; };
+  var role=[p.position?say(p.position,{ block:'Blocker', defense:'Defender', split:'Blocks and defends' }):'', p.side?say(p.side,{ l:'Left', r:'Right' })+' side':'', p.hand?say(p.hand,{ l:'Left', r:'Right' })+' handed':''].filter(Boolean).join(' · ');
+  var h='<div class="rp-top"><div class="rp-school">'+e(p.school)+'</div><h1 class="rp-name">'+(p.name?e(p.name):'Beach volleyball player')+'</h1>'
+    +(sub?'<div class="rp-sub">'+e(sub)+'</div>':'')+(role?'<div class="rp-role">'+e(role)+'</div>':'')+'</div>';
+  var tiles=[], j=p.jumps||{}, s=p.stats, t=p.teamRecord;
+  if(p.height) tiles.push([p.height,'Height']);
+  if(p.reach) tiles.push([p.reach,'Standing reach']);
+  if(j.approachJump) tiles.push([j.approachJump,'Approach jump']);
+  if(j.blockJump) tiles.push([j.blockJump,'Block jump']);
+  if(j.starDrill) tiles.push([j.starDrill,'Best star drill']);
+  if(s){ tiles.push([s.k||0,'Kills']); tiles.push([s.a||0,'Aces']); tiles.push([s.b||0,'Blocks']); }
+  if(t) tiles.push([(t.w||0)+'-'+(t.l||0),'Team record']);
+  if(tiles.length) h+='<div class="rp-tiles">'+tiles.map(function(x){ return '<div class="rp-tile"><div class="rp-n">'+e(x[0])+'</div><div class="rp-l">'+e(x[1])+'</div></div>'; }).join('')+'</div>';
+  var links=(Array.isArray(p.videoLinks)?p.videoLinks:[]).filter(function(u){ return /^https:\/\/(www\.)?(youtube\.com|youtu\.be|hudl\.com)\//.test(u); });
+  if(links.length) h+='<div class="rp-box"><div class="rp-h">Video</div>'+links.map(function(u,i){ return '<a class="rp-video" href="'+e(u)+'" target="_blank" rel="noopener noreferrer nofollow">Watch video'+(links.length>1?' '+(i+1):'')+' on '+(/hudl\.com/.test(u.split('/')[2])?'Hudl':'YouTube')+'</a>'; }).join('')+'</div>';
+  var rows=[];
+  if(typeof p.gpa==='number') rows.push(['GPA',p.gpa%1?String(p.gpa):p.gpa.toFixed(1)]);
+  if(p.testScore) rows.push([p.testScore.type,p.testScore.score]);
+  if(rows.length) h+='<div class="rp-box"><div class="rp-h">In the classroom</div>'+rows.map(function(r){ return '<div class="rp-row"><span>'+e(r[0])+'</span><b>'+e(r[1])+'</b></div>'; }).join('')+'</div>';
+  var tn=Array.isArray(p.tournaments)?p.tournaments:[];
+  if(p.clubTeam||tn.length) h+='<div class="rp-box"><div class="rp-h">Club and tournaments</div>'+(p.clubTeam?'<div class="rp-row"><span>Club team</span><b>'+e(p.clubTeam)+'</b></div>':'')
+    +(tn.length?'<ul class="rp-list">'+tn.map(function(x){ return '<li>'+e(x)+'</li>'; }).join('')+'</ul>':'')+'</div>';
+  return h;
+}
+// Contact details, drawn only after a tap.
+function csRecruitContactHtml(c){
+  var e=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(k){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]); }); };
+  c=c||{};
+  var ph=function(v){ var m=/^\+1(\d{3})(\d{3})(\d{4})$/.exec(v); return m?'('+m[1]+') '+m[2]+'-'+m[3]:v; };
+  return [['playerEmail','Player email','mailto:'],['playerCell','Player cell','tel:'],['parentEmail','Parent email','mailto:'],['parentPhone','Parent phone','tel:']].filter(function(r){ return typeof c[r[0]]==='string'&&c[r[0]]; })
+    .map(function(r){ var v=c[r[0]]; return '<div class="rp-row"><span>'+r[1]+'</span><a href="'+r[2]+e(v)+'">'+e(r[2]==='tel:'?ph(v):v)+'</a></div>'; }).join('');
+}
+
+(function(){
+  'use strict';
+  var WORKER='https://courtsense-email-worker.markmcnees-479.workers.dev';
+  var KEY_RE=/^[a-f0-9]{48}$/;
+  // courtsense.app/hs/athlete/#demo: a made-up player, drawn from here. No request is made.
+  var DEMO={
+    page:{ v:1, school:'Sand Sharks', name:'Suzie S.', jersey:'1', gradYear:2027, position:'split', height:'5\'11"', jumps:{ approachJump:'9\'9"', blockJump:'9\'5"', starDrill:'12.9s' },
+      stats:{ k:62, a:11, b:10 }, teamRecord:{ w:3, l:1 }, gpa:4, testScore:{ type:'SAT', score:1290 }, clubTeam:'Gulf Coast Juniors 18s', tournaments:['AAU Nationals, top 12 finish 2025'] },
+    contact:{ playerEmail:'player@example.com', parentPhone:'+18505550142' }
+  };
+  var $=function(id){ return document.getElementById(id); };
+  var key='';
+  function show(text,retry){
+    $('state-text').textContent=text; $('retry').hidden=!retry; $('state').hidden=false;
+    $('page').hidden=true; $('page').innerHTML=''; $('contact').hidden=true; $('about').hidden=true;
+  }
+  function post(path){
+    return fetch(WORKER+path,{ method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ key:key }), cache:'no-store', credentials:'omit' })
+      .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ return { status:r.status, j:j }; }); },function(){ return { status:0, j:null }; });
+  }
+  function draw(page,hasContact){
+    $('page').innerHTML=csRecruitPageHtml(page); $('page').hidden=false; $('state').hidden=true; $('about').hidden=false;
+    $('contact').hidden=!hasContact; $('contact-btn').hidden=false; $('contact-btn').disabled=false; $('contact-msg').textContent=''; $('contact-box').hidden=true; $('contact-box').innerHTML='';
+  }
+  var GONE='This page is not available. The link may be wrong, or the family may have turned the page off. Ask them for the current link.';
+  function load(){
+    var h=location.hash.replace(/^#/,'');
+    $('demo-bar').hidden=h!=='demo';
+    if(h==='demo'){ key='demo'; draw(DEMO.page,true); return; }
+    key=h;
+    if(!KEY_RE.test(h)){ show(GONE,false); return; }
+    show('Loading...',false);
+    post('/hs/recruit/page').then(function(r){
+      if(key!==h) return;
+      if(r.j&&r.j.ok===true&&r.j.page) draw(r.j.page,r.j.hasContact===true);
+      else if(r.status===404) show(GONE,false);
+      else show(r.status===429?'We are busy right now. Try again in a few minutes.':'Could not load this page. Check your connection and try again.',true);
+    });
+  }
+  function reveal(c){ $('contact-btn').hidden=true; $('contact-msg').textContent=''; $('contact-box').innerHTML='<div class="rp-h">Contact</div>'+csRecruitContactHtml(c); $('contact-box').hidden=false; }
+  $('contact-btn').addEventListener('click',function(){
+    if(key==='demo'){ reveal(DEMO.contact); return; }
+    var k=key; $('contact-btn').disabled=true;
+    post('/hs/recruit/contact').then(function(r){
+      if(key!==k) return;
+      if(r.j&&r.j.ok===true&&r.j.contact) reveal(r.j.contact);
+      else{ $('contact-btn').disabled=false; $('contact-msg').textContent=r.status===429?'Too many tries. Try again in a few minutes.':r.status===404?'Contact details are not available.':'Could not load them. Check your connection and try again.'; }
+    });
+  });
+  $('report').addEventListener('click',function(){ this.href='mailto:mark@courtsense.app?subject='+encodeURIComponent('Concern about an athlete page')+'&body='+encodeURIComponent('The page: '+location.href+'\n\nWhat is wrong: '); });
+  $('retry').addEventListener('click',load);
+  window.addEventListener('hashchange',load);
+  load();
+})();
+</script>
+</body>
+</html>

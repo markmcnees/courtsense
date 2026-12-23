@@ -28,6 +28,7 @@ Disallow: /kotb-pickup/
 Disallow: /kpi/
 Disallow: /bd/
 Disallow: /u/
+Disallow: /hs/athlete/
 
 Allow: /
 Allow: /teams/
