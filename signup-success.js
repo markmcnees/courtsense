@@ -127,16 +127,19 @@
 
   // A sign-up that sends the player on to another page (pickup, partners) leaves a flag for
   // this tab; the page they land on shows the card once, within 10 minutes.
-  function markJustSignedUp(now){ try { sessionStorage.setItem(FLAG, String(now || Date.now())); } catch(e){} }
+  // Someone who answered under 18 gets the minor card there too: the flag ends in m.
+  function markJustSignedUp(now, age){ try { sessionStorage.setItem(FLAG, String(now || Date.now()) + (isMinor(age) ? 'm' : '')); } catch(e){} }
   function takeJustSignedUp(now){
     var raw = null;
     try { raw = sessionStorage.getItem(FLAG); if(raw !== null) sessionStorage.removeItem(FLAG); } catch(e){ return false; }
-    var t = Number(raw), n = now || Date.now();
+    var t = Number(String(raw).replace(/m$/, '')), n = now || Date.now();
     return raw !== null && t > 0 && t <= n && n - t <= TTL;
   }
   function showOnce(el, page, age){
+    var minor = false;
+    try { minor = /m$/.test(sessionStorage.getItem(FLAG) || ''); } catch(e){}
     if(!el || !takeJustSignedUp()) return false;
-    render(el, { page: page, age: age });
+    render(el, { page: page, age: minor ? 'minor' : age });
     return true;
   }
 

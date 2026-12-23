@@ -11,7 +11,7 @@
  *     codes: 'wrong_password' | 'no_account' | 'same_password' | 'failed'
  *     On ok:true the player's passwordHash + updatedAt are written and a
  *     'password_changed' row is queued in tally_kotb_pickup/email_queue.
- *   CourtSenseAuth.createPlayer({ email, password, displayName, city, skillLevel, gender, keepSignedIn, tenant, adult })
+ *   CourtSenseAuth.createPlayer({ email, password, displayName, city, skillLevel, gender, keepSignedIn, tenant, over13, adult })
  *     -> Promise<{ok:true, playerKey} | {ok:false, error}>
  *     gender is optional: 'M' | 'F' | 'unspecified'. When present the worker stores it
  *     in the private account record (never the public one, since 2026-11-15); the
@@ -137,6 +137,10 @@
 .cs-auth-input:focus{outline:none;border-color:#1a3a6b;}
 .cs-auth-keep{display:flex;align-items:center;gap:8px;font-size:14px;color:#374151;margin:2px 2px 14px;cursor:pointer;user-select:none;}
 .cs-auth-keep input{width:18px;height:18px;cursor:pointer;}
+.cs-auth-age{border:0;padding:0;margin:0 2px 12px;font-size:14px;color:#374151;}
+.cs-auth-age legend{padding:0;margin-bottom:2px;}
+.cs-auth-age label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:20px;cursor:pointer;}
+.cs-auth-age input{width:18px;height:18px;cursor:pointer;}
 .cs-auth-err{color:#dc2626;font-size:13px;font-weight:600;min-height:18px;margin:2px 2px 8px;}
 .cs-auth-btn{display:block;width:100%;padding:14px 18px;border-radius:10px;border:none;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;cursor:pointer;background:#1a3a6b;color:#fff;min-height:50px;}
 .cs-auth-btn:active{filter:brightness(.9);}
@@ -182,6 +186,11 @@
           <input type="password" class="cs-auth-input" id="cs-auth-reg-pw" placeholder="Password (at least 8 characters)" autocomplete="new-password">
           <input type="password" class="cs-auth-input" id="cs-auth-reg-pw2" placeholder="Confirm password" autocomplete="new-password">
           <input type="text" class="cs-auth-input" id="cs-auth-reg-name" placeholder="Display name" autocomplete="nickname" maxlength="40">
+          <label class="cs-auth-keep"><input type="checkbox" id="cs-auth-reg-13"> I'm 13 or older</label>
+          <fieldset class="cs-auth-age"><legend>Are you 18 or older?</legend>
+            <label><input type="radio" name="cs-auth-reg-adult" value="yes"> Yes</label>
+            <label><input type="radio" name="cs-auth-reg-adult" value="no"> No</label>
+          </fieldset>
           <label class="cs-auth-keep"><input type="checkbox" id="cs-auth-reg-keep" checked> Keep me signed in on this device</label>
           <div class="cs-auth-err" id="cs-auth-reg-err"></div>
           <button class="cs-auth-btn" id="cs-auth-reg-go">Create account</button>
@@ -351,6 +360,18 @@
       errEl.textContent = 'Passwords do not match';
       return;
     }
+    // The same two age questions as quick sign-up, both required.
+    const age13El = document.getElementById('cs-auth-reg-13');
+    const adultEl = document.querySelector('input[name="cs-auth-reg-adult"]:checked');
+    if(!age13El || !age13El.checked){
+      errEl.textContent = 'You must be 13 or older to create an account.';
+      return;
+    }
+    if(!adultEl){
+      errEl.textContent = 'Tell us whether you are 18 or older.';
+      return;
+    }
+    const adult = adultEl.value === 'yes';
     btnEl.disabled = true;
     btnEl.textContent = 'Creating account...';
     try {
@@ -362,13 +383,15 @@
       // (pickup, or the partner board it returns to) shows the card once. A failed
       // sign-up takes the flag back.
       const ss = window.csSignupSuccess;
-      if(ss && ss.markJustSignedUp) ss.markJustSignedUp();
+      if(ss && ss.markJustSignedUp) ss.markJustSignedUp(0, adult ? 'adult' : 'minor');
       const res = await createPlayer({
         email: emailEl.value,
         password: pwEl.value,
         displayName: nameEl.value,
         city: 'Not set',
         skillLevel: 'Recreational',
+        over13: true,
+        adult: adult,
         keepSignedIn: !!(keepEl && keepEl.checked)
       });
       if(!res.ok){
@@ -377,6 +400,8 @@
         return;
       }
       // createPlayer wrote the session and fired onLogin; just close the overlay.
+      age13El.checked = false;
+      adultEl.checked = false;
       pwEl.value = '';
       if(pw2El) pw2El.value = '';
       nameEl.value = '';
@@ -774,7 +799,12 @@
     const tenant = (o.tenant && typeof o.tenant === 'object') ? o.tenant : null;
     const tenantSlug = tenant ? String(tenant.slug == null ? '' : tenant.slug).trim() : '';
     const tenantName = tenant ? String(tenant.name == null ? '' : tenant.name).trim() : '';
+    // The age answers, from a form that asks both questions. adult false counts only beside
+    // over13 true: a club join page's empty "I'm 18 or older" box is no answer, never under 18.
+    const adult = o.adult === true ? true : (o.adult === false && o.over13 === true) ? false : null;
+    const ageFields = Object.assign(o.over13 === true ? { over13: true } : {}, adult === null ? {} : { adult: adult });
 
+    if(o.over13 === false) return { ok:false, error:'You must be 13 or older to create an account.' };
     if(!email) return { ok:false, error:'Email is required.' };
     if(!/^\S+@\S+\.\S+$/.test(email)) return { ok:false, error:"That email doesn't look right." };
     if(!password || password.length < 8) return { ok:false, error:'Password must be at least 8 characters.' };
@@ -823,7 +853,7 @@
           leaguePlayerId: leagueMatch,
           tenant: (tenantSlug || tenantName) ? { slug: tenantSlug, name: tenantName } : null,
           remember: !!o.keepSignedIn
-        }, signupSourceFields(o.adult)))
+        }, ageFields, signupSourceFields(adult)))
       });
       reg = await rr.json();
     } catch(e){
@@ -842,7 +872,7 @@
       }
       // Validation, rate limit, and bad-name refusals carry a message meant for the
       // person; anything else gets the generic retry line.
-      if(code === 'bad_request' || code === 'weak_password' || code === 'bad_name' || code === 'rate_limited'){
+      if(code === 'bad_request' || code === 'under_13' || code === 'weak_password' || code === 'bad_name' || code === 'rate_limited'){
         return { ok:false, error: (reg && reg.error) || 'Could not create account. Try again.' };
       }
       return { ok:false, error:'Could not finish creating your account. Please try again.', code:'REGISTER_FAILED' };
@@ -865,6 +895,8 @@
     // The gameplay key (pickup RSVPs, ratings) the worker stored, so this first session
     // keys by it and not by the display name. Older workers send none: nothing changes.
     if(typeof reg.nameKey === 'string' && reg.nameKey) playerRecord.nameKey = reg.nameKey;
+    // The age answer just given, for this session only (it is stored privately by the worker).
+    if(adult !== null) playerRecord.adult = { value: adult, at: now };
 
     // Set session so the new account is immediately logged in. keepSignedIn
     // defaults to false to preserve prior behavior for callers that omit it;

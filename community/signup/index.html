@@ -13,10 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <script src="/signup-source.js?v=ceb113de"></script>
-<script src="/signup-success.js?v=5b94a62b"></script>
+<script src="/signup-success.js?v=eeddcc76"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="/auth.js?v=0141d0cb"></script>
+<script src="/auth.js?v=844e794d"></script>
 <!-- Shared site nav: home-only escape hatch for this mid-flow page. -->
 <script>window.COURTSENSE_NAV = { variant: 'home-only' };</script>
 <script src="/nav.js?v=478a7a31"></script>
@@ -70,6 +70,12 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 60px;}
 .skill-opt.on{border-color:var(--navy);background:#f8fafd;}
 .skill-opt .skill-name{font-weight:700;font-size:15px;color:var(--ink);}
 .skill-opt .skill-help{font-size:12px;color:var(--gray);margin-top:4px;margin-left:24px;line-height:1.45;}
+
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;}
+.chk input,.yn input{width:22px;height:22px;accent-color:var(--navy);}
+.yn{border:0;padding:0;}
+.yn legend{padding:0;font-size:15px;font-weight:600;color:var(--ink);}
+.yn label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:20px;font-size:15px;color:var(--ink);cursor:pointer;}
 
 .actions{margin-top:6px;}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:14px 22px;border-radius:10px;border:none;font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1.5px;cursor:pointer;min-height:50px;text-decoration:none;}
@@ -183,6 +189,16 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 60px;}
       <div class="fld-err" id="err-skillLevel"></div>
     </div>
 
+    <div class="fg">
+      <label class="chk"><input type="checkbox" id="f-over13" onchange="setFieldErr('over13','')"> I'm 13 or older</label>
+      <div class="fld-err" id="err-over13"></div>
+      <fieldset class="yn" id="adult-q"><legend>Are you 18 or older?</legend>
+        <label><input type="radio" name="adult" value="yes" onchange="setFieldErr('adult','')"> Yes</label>
+        <label><input type="radio" name="adult" value="no" onchange="setFieldErr('adult','')"> No</label>
+      </fieldset>
+      <div class="fld-err" id="err-adult"></div>
+    </div>
+
     <div class="form-err" id="form-err"></div>
 
     <div class="actions">
@@ -233,7 +249,7 @@ function setFieldErr(field, msg){
   }
 }
 function clearFieldErrs(){
-  ['email','password','password2','displayName','city','skillLevel'].forEach(f => setFieldErr(f, ''));
+  ['email','password','password2','displayName','city','skillLevel','over13','adult'].forEach(f => setFieldErr(f, ''));
   $('form-err').textContent = '';
 }
 
@@ -279,6 +295,12 @@ function readSkill(){
   return r ? r.value : '';
 }
 
+// 'yes', 'no' or '' (not answered).
+function readAdult(){
+  const r = document.querySelector('input[name="adult"]:checked');
+  return r ? r.value : '';
+}
+
 function validate(){
   clearFieldErrs();
   let ok = true;
@@ -307,6 +329,9 @@ function validate(){
 
   const skill = readSkill();
   if(!skill){ setFieldErr('skillLevel', 'Pick a skill level.'); ok = false; if(!firstBad) firstBad = 'skill-list'; }
+
+  if(!$('f-over13').checked){ setFieldErr('over13', 'You must be 13 or older to create an account.'); ok = false; if(!firstBad) firstBad = 'f-over13'; }
+  if(!readAdult()){ setFieldErr('adult', 'Tell us whether you are 18 or older.'); ok = false; if(!firstBad) firstBad = 'adult-q'; }
 
   if(!ok && firstBad){
     const el = document.getElementById(firstBad);
@@ -346,7 +371,9 @@ async function doSubmit(e){
       password:    $('f-password').value,
       displayName: $('f-displayName').value.trim(),
       city:        $('f-city').value.trim(),
-      skillLevel:  readSkill()
+      skillLevel:  readSkill(),
+      over13:      $('f-over13').checked,
+      adult:       readAdult() === 'yes'
     };
     const genderSel = $('f-gender') ? $('f-gender').value : '';
     if(genderSel) opts.gender = genderSel;
@@ -356,7 +383,7 @@ async function doSubmit(e){
       var _next = safeNext();
       // Sent on to another page (a pickup game): that page shows the success card once.
       // With no next page, the profile's first welcome shows it.
-      if(_next && window.csSignupSuccess) csSignupSuccess.markJustSignedUp();
+      if(_next && window.csSignupSuccess) csSignupSuccess.markJustSignedUp(0, opts.adult ? 'adult' : 'minor');
       window.location.href = _next ? _next : '/community/profile?firstTime=1';
       return false;
     }
