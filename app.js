@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.275';
+const APP_VERSION='1.1.276';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -8826,7 +8826,7 @@ async function rcPreview(i){
 }
 function rcApprove(i){
   var s=_rcList[i]; if(!s||!s.rev) return;
-  rcDo(i,'approve',{ fields:s.on, rev:s.rev },function(j){ return j.newlyLive?'It is live. Copy the link to share it.':'Saved. The page is updated.'; });
+  rcDo(i,'approve',{ fields:s.on, rev:s.rev },function(j){ return j.newlyLive?'It is live. Copy the link to share it.':j.takenDown?'Saved. The page stays down for now.':'Saved. The page is updated.'; });
 }
 function rcOff(i){ rcDo(i,'off',null,'The page is off and the old link is dead.'); }
 function rcCopy(i){
@@ -8846,8 +8846,8 @@ function rcSwitch(i,f,on,call,note){
   return '<div class="pv-tgl-line"><span id="rc-l-'+f+'-'+i+'">'+pvEsc(rcLabel(f,s))+(note?'<span class="rc-note">'+note+'</span>':'')+'</span><button type="button" class="pv-tgl" role="switch" aria-checked="'+!!on+'" aria-labelledby="rc-l-'+f+'-'+i+'" id="rc-s-'+f+'-'+i+'" onclick="'+call+'('+i+',\''+f+'\')"><span></span></button></div>';
 }
 function rcChip(s){
-  var j=s.j, t=j.teamOff?'HIDDEN BY THE TEAM':j.status==='live'?(j.waiting?'LIVE · CHANGE WAITING':'LIVE'):j.status==='asked'?'WAITING FOR A PARENT':j.status==='off'?'OFF':'NOT PUBLIC';
-  return '<span class="pv-chip'+(j.status==='live'&&!j.teamOff?'':' pv-chip-soft')+'" id="rc-chip-'+_rcList.indexOf(s)+'">'+t+'</span>';
+  var j=s.j, t=j.takenDown?'TAKEN DOWN':j.teamOff?'HIDDEN BY THE TEAM':j.status==='live'?(j.waiting?'LIVE · CHANGE WAITING':'LIVE'):j.status==='asked'?'WAITING FOR A PARENT':j.status==='off'?'OFF':'NOT PUBLIC';
+  return '<span class="pv-chip'+(j.status==='live'&&!j.teamOff&&!j.takenDown?'':' pv-chip-soft')+'" id="rc-chip-'+_rcList.indexOf(s)+'">'+t+'</span>';
 }
 function rcHtml(i){
   var s=_rcList[i], h='<div class="pv-card"><div class="pv-label">Recruiting page</div>';
@@ -8859,16 +8859,19 @@ function rcHtml(i){
   return h+'</div>';
 }
 function rcLinkHtml(i,s){
-  if(s.j.status!=='live') return '';
+  if(s.j.status!=='live'||s.j.takenDown) return '';
   return rcBtn(i,'copy','Copy link','rcCopy('+i+')')+'<p class="pv-muted">'+pvEsc(RC_LINK_ONLY)+'</p>';
 }
-function rcTeamOff(s){ return s.j.teamOff?'<p>The coach has turned recruiting pages off for this team, so nobody can see this page right now.'+(s.j.status==='live'?' It comes back when the coach turns them on.':'')+'</p>':''; }
+// What is keeping the page from showing, whatever the family's own switches say.
+function rcTeamOff(s){ return rcDown(s)+(s.j.teamOff?'<p>The coach has turned recruiting pages off for this team, so nobody can see this page right now.'+(s.j.status==='live'?' It comes back when the coach turns them on.':'')+'</p>':''); }
+function rcDown(s){ return s.j.takenDown?'<p><b>CourtSense has taken this page down, so nobody can see it right now.</b> Questions? Write to mark@courtsense.app.</p>':''; }
 function rcPlayerHtml(i,s){
   var j=s.j, own=j.control==='player', h=rcTeamOff(s);
   if(own) h+='<p>You are 18 or older, so you decide what this page shows and whether it is on.</p>';
+  else if(j.status==='live'&&j.takenDown) h+='<p>You can still change what you ask for.</p>';
   else if(j.status==='live') h+='<p>'+(j.waiting?'Your change is with your parent. The page people see stays the same until they say yes.':'Your page is live. To change it, edit below and ask your parent again.')+'</p>';
   else if(j.status==='asked') h+='<p>Your parent has your request. Nothing is public until they say yes.</p>';
-  else if(j.status==='off') h+='<p>Your page is off. A parent can turn it on again, or you can ask with changes.</p>';
+  else if(j.status==='off') h+=j.takenDown?'':'<p>Your page is off. A parent can turn it on again, or you can ask with changes.</p>';
   else h+='<p>Make a page to share with college coaches. You pick what to ask for. Your parent sees it first and decides. Nothing is public until they say yes.</p>';
   if(!j.teamOff) h+=rcLinkHtml(i,s);
   if(j.former&&!own) return h+'<p class="pv-muted">You have left this team, so the page keeps the results it had. Your parent can still change it or turn it off.</p>'+rcAdultHtml(i,s);
@@ -8915,7 +8918,8 @@ function rcParentHtml(i,s){
   var h=rcTeamOff(s);
   if(j.status==='asked') h+='<p>'+n+' would like a page to share with college coaches. Nothing is public yet. You see exactly what it would show, and you decide each item.</p>';
   else if(j.waiting) h+='<p>'+n+' changed their page. What people see now stays the same until you approve the change.</p>';
-  else if(j.status==='off') h+='<p>The page is off and nobody can see it. If you turn it on again it gets a new link.</p>';
+  else if(j.status==='off') h+=j.takenDown?'':'<p>The page is off and nobody can see it. If you turn it on again it gets a new link.</p>';
+  else if(j.takenDown) h+='<p>You can still change what it shows. It stays down until CourtSense puts it back.</p>';
   else h+='<p>'+n+'\'s page is live. You can change what it shows or turn it off any time.</p>';
   if(j.former) h+='<p class="pv-muted">'+n+' has left this team, so the page keeps the results it had.</p>';
   if(!j.teamOff) h+=rcLinkHtml(i,s);
