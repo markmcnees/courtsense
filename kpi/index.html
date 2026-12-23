@@ -686,9 +686,10 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     REC.busy = false;
     if(!KEY) return;
     if(!recOk(res)){ REC.err = errText(res); if(body.action !== 'up') REC.row = null; drawRec(); return; }
-    done(res.j.row);
+    done(res.j.row, res.j.emailed);
     if(body.action !== 'find') await loadRec(); else drawRec();
   }
+  const recMail = n => n > 0 ? ' We emailed the family.' : ' No email went out to the family.';
   function recFind(){
     const link = REC.text.trim();
     if(!link){ REC.err = 'Paste the page link from the report first.'; drawRec(); return; }
@@ -696,15 +697,15 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
   }
   function recDown(){
     // The page that was found, whatever the box says now.
-    return recAct({ action: 'down', link: REC.link }, row => { REC.row = null; REC.text = ''; REC.msg = recName(row) + ': the page is down. Nobody can open it.'; });
+    return recAct({ action: 'down', link: REC.link }, (row, n) => { REC.row = null; REC.text = ''; REC.msg = recName(row) + ': the page is down. Nobody can open it.' + recMail(n); });
   }
-  function recUp(r){ return recAct({ action: 'up', ref: r.ref }, row => { REC.msg = recName(row) + (row.status === 'live' ? ': the page is back, on the same link.' : ': the hold is off. The family has the page turned off themselves.'); }); }
+  function recUp(r){ return recAct({ action: 'up', ref: r.ref }, (row, n) => { REC.msg = recName(row) + (row.status === 'live' ? ': the page is back, on the same link.' : ': the hold is off. The family has the page turned off themselves.') + recMail(n); }); }
   function recFacts(r){ return [r.takenDown ? 'taken down ' + ambDate(r.takenDownAt) : '', r.former ? 'has left the team' : '', r.teamOff ? 'also hidden by the coach' : '', r.takenDown && r.status !== 'live' ? 'the family has turned it off' : ''].filter(Boolean).join(' | '); }
   function drawRec(){
     const box = $('rec'); if(!box) return;
     box.textContent = '';
     section(box, 'Reported athlete pages');
-    box.appendChild(el('p', 'note', 'If someone reports a recruiting page, paste the link from their email here. Taking it down stops the page at once. The family sees that CourtSense took it down, and you can put it back.'));
+    box.appendChild(el('p', 'note', 'If someone reports a recruiting page, paste the link from their email here. Taking it down stops the page at once. The parents get an email that CourtSense took it down, without saying anyone reported it, and another if you put it back.'));
     const lab = el('label', 'f', 'Page link');
     const inp = el('input'); inp.type = 'text'; inp.id = 'rec-link'; inp.placeholder = 'https://courtsense.app/hs/athlete/#...'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.value = REC.text;
     inp.addEventListener('input', () => { REC.text = inp.value; });
