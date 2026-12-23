@@ -112,6 +112,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     <div id="load-err" class="errbox" role="alert" hidden></div>
     <div id="dash"></div>
     <div id="amb"></div>
+    <div id="rec"></div>
     <div id="pins"></div>
     <div class="foot"><button class="b-link" id="forget-btn" type="button">Forget the admin key on this device</button></div>
   </div>
@@ -163,7 +164,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     remember(typed); KEY = typed; $('key-input').value = '';
     open();
   });
-  $('forget-btn').addEventListener('click', function(){ forget(); $('dash').textContent = ''; $('pins').textContent = ''; $('amb').textContent = ''; AMB.rows = null; PINS.courts = null; PINS.panel = {}; showGate(''); });
+  $('forget-btn').addEventListener('click', function(){ forget(); $('dash').textContent = ''; $('pins').textContent = ''; $('amb').textContent = ''; AMB.rows = null; recClear(); PINS.courts = null; PINS.panel = {}; showGate(''); });
 
   // ── Load ──────────────────────────────────────────────────────────────────
   async function load(refresh){
@@ -183,6 +184,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     show(res);
     loadPins();
     loadAmb();
+    loadRec();
   }
   function show(res){
     if(res.status !== 200 || !res.j || !res.j.ok){
@@ -656,6 +658,84 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     box.appendChild(list);
   }
   // ── end Ambassadors ───────────────────────────────────────────────────────
+
+  // ── Reported pages ────────────────────────────────────────────────────────
+  // Take down a high school recruiting page someone reported, and put it back (worker
+  // /admin/recruiting). Paste the link, or the whole report: Find shows whose page it is, then
+  // Take down makes it stop opening at once. Nothing the family made is changed. Names are set
+  // with textContent only.
+  const REC = { rows: null, text: '', link: '', row: null, err: '', msg: '', busy: false };
+  function recClear(){ REC.rows = null; REC.text = ''; REC.link = ''; REC.row = null; REC.err = ''; REC.msg = ''; $('rec').textContent = ''; }
+  async function recPost(body){
+    const res = await adminPost('/admin/recruiting', body);
+    if(res.status === 403 && res.j && res.j.code === 'forbidden'){ forget(); showGate('That admin key no longer works. Enter it again.'); }
+    return res;
+  }
+  const recOk = res => res.status === 200 && res.j && res.j.ok;
+  const recName = r => ((r.firstName || 'A player') + (r.lastInitial ? ' ' + r.lastInitial + '.' : '')) + (r.schoolName ? ', ' + r.schoolName : '');
+  async function loadRec(){
+    const res = await recPost({ action: 'list' });
+    if(!KEY) return;
+    if(recOk(res) && Array.isArray(res.j.rows)) REC.rows = res.j.rows; else REC.err = 'Could not load the pages that are down. ' + errText(res);
+    drawRec();
+  }
+  async function recAct(body, done){
+    if(REC.busy) return;
+    REC.busy = true; REC.err = ''; REC.msg = ''; drawRec();
+    const res = await recPost(body);
+    REC.busy = false;
+    if(!KEY) return;
+    if(!recOk(res)){ REC.err = errText(res); if(body.action !== 'up') REC.row = null; drawRec(); return; }
+    done(res.j.row);
+    if(body.action !== 'find') await loadRec(); else drawRec();
+  }
+  function recFind(){
+    const link = REC.text.trim();
+    if(!link){ REC.err = 'Paste the page link from the report first.'; drawRec(); return; }
+    return recAct({ action: 'find', link }, row => { REC.row = row; REC.link = link; });
+  }
+  function recDown(){
+    // The page that was found, whatever the box says now.
+    return recAct({ action: 'down', link: REC.link }, row => { REC.row = null; REC.text = ''; REC.msg = recName(row) + ': the page is down. Nobody can open it.'; });
+  }
+  function recUp(r){ return recAct({ action: 'up', ref: r.ref }, row => { REC.msg = recName(row) + (row.status === 'live' ? ': the page is back, on the same link.' : ': the hold is off. The family has the page turned off themselves.'); }); }
+  function recFacts(r){ return [r.takenDown ? 'taken down ' + ambDate(r.takenDownAt) : '', r.former ? 'has left the team' : '', r.teamOff ? 'also hidden by the coach' : '', r.takenDown && r.status !== 'live' ? 'the family has turned it off' : ''].filter(Boolean).join(' | '); }
+  function drawRec(){
+    const box = $('rec'); if(!box) return;
+    box.textContent = '';
+    section(box, 'Reported athlete pages');
+    box.appendChild(el('p', 'note', 'If someone reports a recruiting page, paste the link from their email here. Taking it down stops the page at once. The family sees that CourtSense took it down, and you can put it back.'));
+    const lab = el('label', 'f', 'Page link');
+    const inp = el('input'); inp.type = 'text'; inp.id = 'rec-link'; inp.placeholder = 'https://courtsense.app/hs/athlete/#...'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.value = REC.text;
+    inp.addEventListener('input', () => { REC.text = inp.value; });
+    lab.appendChild(inp); box.appendChild(lab);
+    const bar = el('div', 'bar-row');
+    const find = btn('Find the page', 'b-gold', recFind); find.disabled = REC.busy; bar.appendChild(find); box.appendChild(bar);
+    if(REC.err){ const e = el('div', 'errbox', REC.err); e.setAttribute('role', 'alert'); box.appendChild(e); }
+    if(REC.msg){ const m = el('div', 'okline', REC.msg); m.setAttribute('role', 'status'); box.appendChild(m); }
+    if(REC.row){
+      const list = el('div', 'list'), r = REC.row;
+      list.appendChild(el('strong', null, recName(r)));
+      if(recFacts(r)) list.appendChild(el('div', 'note', recFacts(r)));
+      const acts = el('div', 'bar-row');
+      if(r.takenDown) list.appendChild(el('div', 'note', 'This page is already down.'));
+      else{ const d = btn('Take it down', 'b-gold', recDown); d.disabled = REC.busy; acts.appendChild(d); }
+      const c = btn('Cancel', 'b-link', () => { REC.row = null; drawRec(); }); acts.appendChild(c);
+      list.appendChild(acts); box.appendChild(list);
+    }
+    if(!REC.rows) return;
+    if(!REC.rows.length){ box.appendChild(el('p', 'note', 'No pages are taken down.')); return; }
+    const list = el('div', 'list');
+    REC.rows.forEach(r => {
+      const row = el('div', 'pin-row');
+      const head = el('div', 'row2'); head.appendChild(el('strong', null, recName(r))); head.appendChild(el('span', 'chip chip-hidden', 'Down')); row.appendChild(head);
+      row.appendChild(el('div', 'note', recFacts(r)));
+      const acts = el('div', 'bar-row'); const u = btn('Put it back', 'b-gold', () => { if(confirm('Put this page back? Anyone with the link can open it again.')) return recUp(r); }); u.disabled = REC.busy; acts.appendChild(u); row.appendChild(acts);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+  }
+  // ── end Reported pages ────────────────────────────────────────────────────
 
   // ── Start ─────────────────────────────────────────────────────────────────
   (async function(){
