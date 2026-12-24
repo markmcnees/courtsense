@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.280';
+const APP_VERSION='1.1.281';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -8029,6 +8029,7 @@ async function playerLoginEmail(){
   // Verified. Resolve the club roster record by matching accountId to the account id.
   const accountId=j.player&&j.player.id;
   if(typeof ppNoteOwnTraits==='function')ppNoteOwnTraits(j.player); // own gender, from the worker
+  if(!(await clubSignInLoad(j.sessionToken))){ if(errEl)errEl.textContent="Couldn't load your club. Try again."; done(); return; }
   let rec=accountId?D.players.find(p=>p.accountId===accountId):null;
   // A live high school opens a player only when the account matches exactly one active
   // roster record, the same rule as the device sign-in.
@@ -8098,6 +8099,8 @@ async function playerLoginEmail(){
 // restore, PIN change, and every /hs/* consumer work unchanged. Fetch and error
 // conventions mirror playerLoginEmail and the PIN pad.
 let _execLoginBusy=false;
+// A new club loads its data at sign-in (newClubLayer). Everywhere else there is nothing to do.
+async function clubSignInLoad(){ return true; }
 async function execLoginEmail(){
   if(_execLoginBusy)return;
   const emailEl=document.getElementById('exec-login-email');
@@ -30883,6 +30886,130 @@ var _ncOrig={};
   };
   var tnOff=tnDetach;
   tnDetach=function(){ tnOn=false; tnShown=tnAsk; _tnReadErr=''; clearInterval(tnTimer); tnOff(); };
+
+  // ── The club's own data, through the worker ──
+  // The database refuses every browser at a new club, so nothing here listens to it. The worker
+  // hands an exec or a member what their screens show (POST /club/read), and the app's own
+  // listeners are fed from that answer: db.ref() on this club's two nodes is answered here, any
+  // other path goes to the database as before. Read at sign-in, after every change, and every ten
+  // seconds while the page is on screen. A failed read keeps what is already shown.
+  var crRaw=null, crData=null, crRev='', crMine=false, crSubs=[], crAsk=0, crShown=0, crTimer=0, crNote='', crFirst=null;
+  var crRoots=[DB_ROOT,SC.dbRoots.profiles];
+  var crOwn=function(p){ return typeof p==='string'&&crRoots.some(function(r){ return p===r||p.indexOf(r+'/')===0; }); };
+  var crAt=function(data,p){ return p.split('/').reduce(function(c,k){ return c&&typeof c==='object'&&c[k]!==undefined?c[k]:null; },data); };
+  var crSnap=function(p){
+    var v=csCopy(crAt(crData||{},p)); if(v===undefined) v=null;
+    return {key:p.split('/').pop(), val:function(){ return v; }, exists:function(){ return v!==null; }};
+  };
+  var crBar=function(msg){
+    if(msg===crNote) return; crNote=msg;
+    if(msg){ csBarShow(msg,false); csBarEl().style.zIndex='100001'; } else { var el=document.getElementById('cs-unsaved'); if(el&&/^Your club |^Your sign-in has ended\. Log out/.test(el._csMsg||'')) csBarHide(); }
+  };
+  var crSet=function(data,rev,mine){
+    var was=crData; crData=data; crRev=rev; crMine=mine;
+    crSubs.slice().forEach(function(s){
+      if(crSubs.indexOf(s)<0||(s.sent&&JSON.stringify(crAt(was||{},s.path))===JSON.stringify(crAt(data,s.path)))) return;
+      s.sent=true;
+      try{ s.fn(crSnap(s.path)); }catch(e){ console.error(e); }
+    });
+  };
+  // The sign-ins this tab could hold, in the order autoLogin tries them.
+  var crStored=function(store,key){ try{ return JSON.parse(store.getItem(key)||'null'); }catch(e){ return null; } };
+  var crMember=function(){ var s=crStored(sessionStorage,TN_PLAYER_SESSION_KEY); return s&&s.dbRoot===DB_ROOT&&typeof s.token==='string'?s.token:''; };
+  var crCreds=function(){
+    var ex=tnScToken(), me=crMember(), d=crStored(localStorage,'courtsenseAuth');
+    if(currentRole==='coach') return ex?[{token:ex}]:[];
+    if(currentRole==='player') return me?[{sessionToken:me}]:[];
+    var dev=d&&typeof d.sessionToken==='string'&&!(d.sessionExpiresAt<=Date.now())?d.sessionToken:'';
+    return [ex&&{token:ex}, me&&{sessionToken:me}, dev&&dev!==me&&{sessionToken:dev}].filter(Boolean);
+  };
+  // 'ok', 'no' (refused: signed out or not a member) or 'fail' (nothing learned, try again).
+  var crLoad=async function(cred){
+    var n=++crAsk, r=await csPost('/club/read',Object.assign({slug:ncSlug()},crMine&&crRev?{rev:crRev}:{},cred));
+    if(n<crShown) return 'ok';   // a later answer is already on screen
+    if(!r.ok) return r.kind==='signin'||r.status===403||r.status===404?'no':'fail';
+    crShown=n;
+    if(r.j.same&&crMine) return 'ok';
+    if(!r.j.matches) return 'fail';
+    var data={}; data[DB_ROOT]=r.j.matches; data[SC.dbRoots.profiles]=r.j.profiles||{};
+    crSet(data,r.j.rev||'',true);
+    return 'ok';
+  };
+  var crRead=async function(){
+    var who=currentRole, c=crCreds()[0];
+    if(who!=='coach'&&who!=='player') return 'no';
+    var got=c?await crLoad(c):'no';
+    if(currentRole!==who) return got;
+    crBar(got==='ok'?'':got==='no'?'Your sign-in has ended. Log out and sign in again.':crMine?crNote:'Your club did not load. Trying again...');
+    return got;
+  };
+  // Signed out: nothing but the session a door code names, so the sign-in screen can say which.
+  var crEmpty=async function(){
+    var n=++crAsk; crShown=n;
+    var sid=tryoutHoldGet(), m={};
+    crSet({},'',false);
+    if(!sid) return;
+    var r=await csPost('/club/session-info',{slug:ncSlug(),sessionId:sid});
+    if(n!==crAsk||currentRole||!r.ok) return;
+    m[DB_ROOT]={tryoutSessions:{}}; m[DB_ROOT].tryoutSessions[sid]=r.j.session;
+    crSet(m,'',false);
+  };
+  // Opening the app: the first sign-in the worker accepts. Everything waits for that answer, so a
+  // lost connection is never mistaken for being signed out.
+  var crBoot=async function(){
+    var list=crCreds(), got='no';
+    for(var i=0;i<list.length&&got==='no';i++) got=await crLoad(list[i]);
+    if(currentRole||crMine) return;
+    if(got==='fail'){ crBar('Your club did not load. Trying again...'); crFirst=setTimeout(crBoot,4000); return; }
+    crBar(''); await crEmpty();
+  };
+  // Email and password sign-in: the member's club loads before their record is looked up. False
+  // when it could not be loaded.
+  clubSignInLoad=async function(token){
+    clearTimeout(crFirst); crMine=false; crRev='';
+    var got=await crLoad({sessionToken:token});
+    if(got==='no') await crEmpty();
+    if(got!=='fail') crBar('');
+    return got!=='fail';
+  };
+  var crRef=function(p){
+    var real=crRaw.ref(p), subs=function(cb){ crSubs=crSubs.filter(function(s){ return s.path!==p||(cb&&s.fn!==cb); }); };
+    return {
+      key:p.split('/').pop(), child:function(k){ return crRef(p+'/'+k); },
+      on:function(ev,cb){ var s={path:p,fn:cb,sent:false}; crSubs.push(s);
+        if(crData) setTimeout(function(){ if(!s.sent&&crSubs.indexOf(s)>=0){ s.sent=true; cb(crSnap(p)); } },0);
+        return cb; },
+      off:function(ev,cb){ subs(cb); },
+      once:function(ev,cb,no){
+        var got=crRead().then(function(x){ if(x==='fail'||!crData) throw new Error('club read failed'); return crSnap(p); });
+        if(cb) got.then(cb,no||function(){});
+        return got;
+      },
+      set:function(v){ return real.set(v); }, update:function(v){ return real.update(v); }, remove:function(){ return real.remove(); }
+    };
+  };
+  if(!isCity()){
+    var crListen=listenData;
+    listenData=function(){
+      if(db&&!crRaw){ crRaw=db; db={ref:function(p){ return crOwn(p)?crRef(p):p===undefined?crRaw.ref():crRaw.ref(p); }}; crBoot(); }
+      crListen();
+      if(!crTimer) crTimer=setInterval(function(){ if(document.visibilityState==='visible'&&currentRole) crRead(); },10000);
+    };
+    var crCoach=loginAsCoach;
+    loginAsCoach=function(){
+      clearTimeout(crFirst);
+      if(!crData||!crMine||!crData[DB_ROOT]) _rosterLoaded=false;
+      crCoach.apply(this,arguments); crRead();
+    };
+    var crOut=logout;
+    logout=function(){ crOut.apply(this,arguments); crBar(''); crEmpty(); };
+    var crPost=csWorkerPost;
+    csWorkerPost=async function(path,body){
+      var r=await crPost(path,body);
+      if(currentRole&&!(body&&/^(lock|rate)$/.test(body.action||''))&&/^\/club\/(checkin|exec\/(roster|member-|session|attendance|practice-schedule|pinned)|member\/tier-request|settings|kings-night-|tournament-(live|score))/.test(path)) await crRead();
+      return r;
+    };
+  }
 
   // ── Exec list: by club member, through the club's own route ──
   execManage=async function(action,target,name){
