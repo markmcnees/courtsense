@@ -265,7 +265,7 @@
       <div class="checklist" id="r-check" aria-live="polite"></div>
       <button class="btn" id="r-btn" type="button" onclick="doRegister()"><span class="spin" aria-hidden="true"></span><span class="lbl">Register team</span></button>
       <div class="form-err" id="r-err" role="alert"></div>
-      <div class="partner">
+      <div class="partner" id="r-partner">
         <p>Need players?</p>
         <a class="btn ghost" href="https://courtsense.app/pickup/?view=tournaments">Don't have a team yet? Find a partner</a>
       </div>
@@ -385,7 +385,7 @@
 // ever mutated. Every name starts with tn. scripts/tn-engine-test.js runs this block on its own.
 // Later steps store one tournament at grass_club_matches/tournaments/{tid} in this shape:
 //   meta      { name, date, status:'registration'|'setup'|'pools'|'playoffs'|'final', createdAt, updatedAt }
-//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4, rosterMax,
+//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4|6, rosterMax,
 //               coed:{minGuys,minGirls}|null, poolCount, advancePerPool, courts:[n],
 //               pool:{bestOf:1|3, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3, scoreTo, cap, thirdSetTo} } }
 //   teams     { teamId: { divId, name, seed, pool, captainAccountId, players:[ {accountId, name, gender} ] } }
@@ -901,7 +901,7 @@ function tnValidateTournament(t){
   });
   Object.keys(divs).forEach(function(d){
     var dv=divs[d]||{}, size=+dv.teamSize, max=(dv.rosterMax!=null)?+dv.rosterMax:size;
-    if([2,3,4].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, or 4',{divId:d});
+    if([2,3,4,6].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, 4, or 6',{divId:d});
     else if(!(max>=size)) add('bad_roster_max',dName(d)+' roster max is smaller than the team size',{divId:d});
     if(dv.coed&&((+dv.coed.minGuys||0)+(+dv.coed.minGirls||0))>max) add('coed_impossible',dName(d)+' coed minimums need more players than the roster max allows',{divId:d});
   });
@@ -914,7 +914,7 @@ function tnValidateTournament(t){
     players.forEach(function(p,i){
       if(!String((p&&p.accountId)||'').trim()) add('player_missing_accountId',tName(id)+' player '+(i+1)+((p&&p.name)?' ('+p.name+')':'')+' is not linked to a CourtSense account',{divId:d, teamId:id});
     });
-    if([2,3,4].indexOf(size)>=0){
+    if([2,3,4,6].indexOf(size)>=0){
       if(players.length<size) add('roster_short',tName(id)+' has '+players.length+' players and needs at least '+size,{divId:d, teamId:id});
       if(max>=size&&players.length>max) add('roster_long',tName(id)+' has '+players.length+' players and the roster max is '+max,{divId:d, teamId:id});
     }
@@ -974,6 +974,7 @@ function tnPickupListing(o){
   var loc=String(meta.location||'').trim();
   if(!loc) return {key:key, error:'no_location'};
   var size=+div.teamSize;
+  // The pickup board takes 2v2, 3v3 and 4v4 only, so a 6v6 division is never listed there.
   if([2,3,4].indexOf(size)<0) return {key:key, error:'bad_size'};
   // Pickup keys a division by day, category and level (divIdFor). Club "open" has no pickup
   // category, so it lists as coed; every club division lists at level open.
@@ -1808,7 +1809,7 @@ async function post(path, body){
 function divRules(d){
   if(!d) return null;
   var size = Number(d.teamSize);
-  if([2,3,4].indexOf(size) < 0) return null;
+  if([2,3,4,6].indexOf(size) < 0) return null;
   var rm = Number(d.rosterMax);
   var max = (isFinite(rm) && rm >= size) ? Math.min(rm, 12) : size;
   var coed = (d.category === 'coed' && d.coed) ? { guys: Number(d.coed.minGuys) || 0, girls: Number(d.coed.minGirls) || 0 } : null;
@@ -1825,6 +1826,8 @@ function divText(r){
   if(r.coed) t += ', at least ' + r.coed.guys + ' guy' + (r.coed.guys === 1 ? '' : 's') + ' and ' + r.coed.girls + ' girl' + (r.coed.girls === 1 ? '' : 's');
   return t;
 }
+// 6v6 is not on the pickup partner board, so the Find a partner button is hidden for it.
+function onPartnerBoard(r){ return !r || r.size <= 4; }
 function curRules(){ return divRules(state.divisions[state.divId]); }
 
 // ---- Player slots ----
@@ -2049,6 +2052,7 @@ function onDivisionChange(fresh){
     next.push(s);
   }
   state.slots = next;
+  $('r-partner').style.display = onPartnerBoard(r) ? '' : 'none';
   $('r-slots').style.display = r ? '' : 'none';
   $('r-addsub').style.display = r && state.slots.length < max ? '' : 'none';
   renderSlots('r');
@@ -2150,7 +2154,8 @@ function showClosed(){
   } else {
     msg.innerHTML = 'Registration for <strong id="closed-name"></strong> is not open right now. Reach out to the exec team if you have questions.';
     $('closed-name').textContent = name;
-    $('closed-partner').style.display = '';
+    var ids = divIds();
+    $('closed-partner').style.display = (!ids.length || ids.some(function(d){ return onPartnerBoard(divRules(state.divisions[d])); })) ? '' : 'none';
   }
   show('v-closed');
 }
@@ -2185,7 +2190,7 @@ async function loadManage(note){
   $('m-change').style.display = started ? 'none' : '';
   $('m-live').href = '/club/live/?slug=' + encodeURIComponent(SLUG) + '&t=' + encodeURIComponent(state.tid);
   $('m-add-sec').style.display = (j.canAdd && !started) ? '' : 'none';
-  $('m-partner').style.display = (j.status === 'incomplete' && !started) ? '' : 'none';
+  $('m-partner').style.display = (j.status === 'incomplete' && !started && onPartnerBoard(state.manageRules)) ? '' : 'none';
   $('m-game-err').textContent = '';
   if(started) renderMatches();
   state.addSlots = [newSlot()];

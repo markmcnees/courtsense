@@ -266,7 +266,7 @@
 // ever mutated. Every name starts with tn. scripts/tn-engine-test.js runs this block on its own.
 // Later steps store one tournament at grass_club_matches/tournaments/{tid} in this shape:
 //   meta      { name, date, status:'registration'|'setup'|'pools'|'playoffs'|'final', createdAt, updatedAt }
-//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4, rosterMax,
+//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4|6, rosterMax,
 //               coed:{minGuys,minGirls}|null, poolCount, advancePerPool, courts:[n],
 //               pool:{bestOf:1|3, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3, scoreTo, cap, thirdSetTo} } }
 //   teams     { teamId: { divId, name, seed, pool, captainAccountId, players:[ {accountId, name, gender} ] } }
@@ -782,7 +782,7 @@ function tnValidateTournament(t){
   });
   Object.keys(divs).forEach(function(d){
     var dv=divs[d]||{}, size=+dv.teamSize, max=(dv.rosterMax!=null)?+dv.rosterMax:size;
-    if([2,3,4].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, or 4',{divId:d});
+    if([2,3,4,6].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, 4, or 6',{divId:d});
     else if(!(max>=size)) add('bad_roster_max',dName(d)+' roster max is smaller than the team size',{divId:d});
     if(dv.coed&&((+dv.coed.minGuys||0)+(+dv.coed.minGirls||0))>max) add('coed_impossible',dName(d)+' coed minimums need more players than the roster max allows',{divId:d});
   });
@@ -795,7 +795,7 @@ function tnValidateTournament(t){
     players.forEach(function(p,i){
       if(!String((p&&p.accountId)||'').trim()) add('player_missing_accountId',tName(id)+' player '+(i+1)+((p&&p.name)?' ('+p.name+')':'')+' is not linked to a CourtSense account',{divId:d, teamId:id});
     });
-    if([2,3,4].indexOf(size)>=0){
+    if([2,3,4,6].indexOf(size)>=0){
       if(players.length<size) add('roster_short',tName(id)+' has '+players.length+' players and needs at least '+size,{divId:d, teamId:id});
       if(max>=size&&players.length>max) add('roster_long',tName(id)+' has '+players.length+' players and the roster max is '+max,{divId:d, teamId:id});
     }
@@ -855,6 +855,7 @@ function tnPickupListing(o){
   var loc=String(meta.location||'').trim();
   if(!loc) return {key:key, error:'no_location'};
   var size=+div.teamSize;
+  // The pickup board takes 2v2, 3v3 and 4v4 only, so a 6v6 division is never listed there.
   if([2,3,4].indexOf(size)<0) return {key:key, error:'bad_size'};
   // Pickup keys a division by day, category and level (divIdFor). Club "open" has no pickup
   // category, so it lists as coed; every club division lists at level open.
