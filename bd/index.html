@@ -508,9 +508,9 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   // unsubscribe footer, refuses anyone it should not email, and sends only what was previewed.
   // A blank it cannot fill from the card stays in { }, and the worker refuses it until filled.
   const ONE_TEMPLATES = {
-    college_club: { name: 'College club', subject: '{Club}: tryouts, squads and practice check-in in one app', label: 'See a sample club', url: 'https://courtsense.app/club-demo/', src: ['bd-club', 'school'],
+    college_club: { name: 'College club', subject: '{Club}: tryouts, squads and practice check-in in one app', label: 'Watch the video', url: 'https://courtsense.app/clubs/', src: ['bd-club', 'school'],
       body: "Hi {First},\n\nI'm Mark McNees. I built CourtSense, an app for running a volleyball club. Take tryout attendance, build squads, check members in to practice by phone, and message the whole club or one squad.\n\n[button]\n\nIt's free through 2027, and players never pay. The only fee is your feedback.\n\nReply by January 15 and I'll set your club up myself." },
-    parks_rec: { name: 'Parks and Rec', subject: 'Volleyball leagues in {City}', label: 'See how it works', url: 'https://courtsense.app/league/tour/', src: ['bd-city', 'city'],
+    parks_rec: { name: 'Parks and Rec', subject: 'Volleyball leagues in {City}', label: 'Watch the video', url: 'https://courtsense.app/city-leagues/', src: ['bd-city', 'city'],
       body: "Hi {First},\n\nI'm Mark McNees. I love playing in city leagues, and I built CourtSense for the people who run them: scheduling, scoring, standings and player messages in one place.\n\n[button]\n\nIt's free through 2027, setup included. The only fee is your feedback.\n\nReply by January 15 and I'll set your league up myself." },
     blank: { name: 'Blank', subject: '', label: '', url: '', body: 'Hi {First},\n\n' },
   };

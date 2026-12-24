@@ -1027,6 +1027,10 @@ function sendLead(){
     message: msg || '',
     createdAt: now
   };
+  // The link that brought them here (?src=, kept from their first visit), only when there is one.
+  const came = window.csSignupSource && window.csSignupSource.get();
+  const srcTag = (came && came.signupSource) || '';
+  if(srcTag) lead.source = srcTag;
   db.ref('courtsense_leads/' + leadKey).set(lead);
 
   // 2) Queue email notification to Mark. Worker drains tally_kotb_pickup/email_queue/.
@@ -1040,7 +1044,7 @@ function sendLead(){
       lead_email: email,
       organization: org,
       role: role || '',
-      message: msg || '',
+      message: srcTag ? (msg ? msg + '\n\n' : '') + 'Came from link: ' + srcTag : msg || '',
       submitted_at: submittedAtIso
     },
     relatedRegistration: null,
