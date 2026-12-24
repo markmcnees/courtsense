@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.281';
+const APP_VERSION='1.1.282';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -18903,7 +18903,7 @@ function tnWritePaths(tid,paths){
     if(p.indexOf(base)===0){
       var rest=p.slice(base.length);
       if(rest==='meta/status') return !isMap||TN_META_STATUSES.indexOf(paths[p])>=0;
-      if(rest==='meta'||rest==='meta/updatedAt'||rest==='meta/location'||rest==='meta/locationAddress'||rest==='meta/payUrl'
+      if(rest==='meta'||rest==='meta/updatedAt'||rest==='meta/location'||rest==='meta/locationAddress'||/^meta\/pay(Url|Venmo|Cash|Pal|Fee)$/.test(rest)
         ||TN_SCHEDULE_FIELDS.indexOf(rest.slice(5))>=0&&rest.indexOf('meta/')===0
         ||/^divisions\/[A-Za-z0-9_-]{1,64}$/.test(rest)
         ||/^teams\/[A-Za-z0-9_-]{1,64}\/(seed|pool)$/.test(rest)
@@ -19453,7 +19453,7 @@ function tnEditLoc(open){
   _tnUi.locOpen=!!open;
   if(open){
     var m=t.meta;
-    _tnUi.loc=String(m.location||''); _tnUi.addr=String(m.locationAddress||''); _tnUi.pay=String(m.payUrl||'');
+    _tnUi.loc=String(m.location||''); _tnUi.addr=String(m.locationAddress||''); TN_PAY_KEYS.forEach(function(k){ _tnUi[k]=m[k]==null?'':String(m[k]); }); _tnUi.payOpen=tnHasPay(m);
     // Default deadline: 11:59 PM the day before the tournament.
     _tnUi.regDate=String(m.regCloseDate||tnDayBefore(m.date)); _tnUi.regTime=String(m.regCloseTime||'23:59');
     _tnUi.check=String(m.checkInTime||''); _tnUi.start=String(m.startTime||''); _tnUi.end=String(m.endTime||'');
@@ -19632,14 +19632,92 @@ function tnPayIssue(v){
   if(s.length>300||/[\s<>"'\\]/.test(s)) return bad;
   try{ var u=new URL(s); return u.protocol==='https:'&&!u.username&&!u.password&&/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname)?'':bad; }catch(e){ return bad; }
 }
-var TN_PAY_NOTE='Teams see this link after they sign up and in their email. They pay on your page, so CourtSense never handles the money.';
+// How teams pay the organizer, for new clubs and cities. The money goes straight to them:
+// CourtSense shows the ways to pay and never handles or sees a payment. The same names and links
+// as the worker's tnPayWays and the sign-up page's CP.payWays.
+var TN_PAY_KEYS=['payFee','payVenmo','payCash','payPal','payUrl'];
+var TN_PAY_NOTE='Teams see these after they sign up and in their email. The money goes straight to you, never through CourtSense, so you mark who has paid yourself. Payment apps may ask you to use a business account.';
+// A typed or pasted value in the shape that is stored: just the name, without @, $ or the web address.
+function tnPayClean(k,v){
+  var s=String(v==null?'':v).trim(); if(!s) return null;
+  if(k==='payFee'){ var n=s.replace(/^\$/,'').replace(/,/g,''); return /^\d+(\.\d{1,2})?$/.test(n)?+n:s; }
+  if(k==='payVenmo') return s.replace(/^(https?:\/\/)?((www|account)\.)?venmo\.com\/(u\/)?/i,'').replace(/[?\/].*$/,'').replace(/^@/,'');
+  if(k==='payCash') return s.replace(/^(https?:\/\/)?(www\.)?cash\.app\//i,'').replace(/[?\/].*$/,'').replace(/^\$/,'');
+  if(k==='payPal') return s.replace(/^(https?:\/\/)?(www\.)?(paypal\.me|paypal\.com\/paypalme)\//i,'').replace(/[?\/].*$/,'').replace(/^@/,'');
+  return s;
+}
+function tnPayOk(k,v){
+  if(k==='payFee') return typeof v==='number'&&v>=1&&v<=10000;
+  if(typeof v!=='string'||!v) return false;
+  return k==='payVenmo'?/^[A-Za-z0-9_-]{5,30}$/.test(v):k==='payCash'?/^(?=.*[A-Za-z])[A-Za-z0-9]{1,20}$/.test(v):k==='payPal'?/^[A-Za-z0-9]{1,20}$/.test(v):!tnPayIssue(v);
+}
+// What is wrong with a payment draft, or ''. One value per key, blank is fine.
+function tnPayDraftIssue(d){
+  var bad={payFee:'The entry fee should be a dollar amount, like 40', payVenmo:'Check the Venmo name. It is the part after the @', payCash:'Check the Cash App name. It is the part after the $',
+    payPal:'Check the PayPal.Me name. It is the part after paypal.me/', payUrl:'Start the payment link with https://'};
+  return TN_PAY_KEYS.map(function(k){ var v=tnPayClean(k,d[k]); return v===null||tnPayOk(k,v)?'':bad[k]; }).filter(Boolean)[0]||'';
+}
+function tnPayMoney(n){ return '$'+(n%1?n.toFixed(2):n); }
+function tnPayWays(m,what){
+  m=m||{}; var ok=function(k){ return tnPayOk(k,m[k]); }, fee=ok('payFee')?tnPayMoney(m.payFee).slice(1):'', out=[];
+  if(ok('payVenmo')) out.push({label:'Venmo', who:'@'+m.payVenmo, url:'https://venmo.com/'+m.payVenmo+'?txn=pay'+(fee?'&amount='+fee:'')+'&note='+encodeURIComponent(what)});
+  if(ok('payCash')) out.push({label:'Cash App', who:'$'+m.payCash, url:'https://cash.app/$'+m.payCash+(fee?'/'+fee:'')});
+  if(ok('payPal')) out.push({label:'PayPal', who:'paypal.me/'+m.payPal, url:'https://paypal.me/'+m.payPal+(fee?'/'+fee+'USD':'')});
+  if(ok('payUrl')) out.push({label:'', who:'', url:m.payUrl});
+  return out;
+}
+function tnHasPay(m){ return isNewClub()&&TN_PAY_KEYS.some(function(k){ return tnPayOk(k,(m||{})[k]); }); }
+// The five fields. d holds the draft, set(k) is the oninput code for one, open is the code run
+// when the section opens or shuts. ids start with id.
+function tnPayFields(d,id,set,open,isOpen,h){
+  var one=function(k,label,ph,more){ return '<label style="'+h.lbl+'" for="'+id+k+'">'+label+'</label><input class="form-input" id="'+id+k+'" value="'+h.esc(d[k]||'')+'" oninput="'+set(k)+'" placeholder="'+ph+'" autocomplete="off" autocapitalize="off" spellcheck="false"'+(more||'')+' style="'+h.inp+'">'; };
+  return '<details style="margin-top:14px;border:1px solid var(--border,#ddd);border-radius:10px;padding:0 12px;background:#fff;"'+(isOpen?' open':'')+' ontoggle="'+open+'"><summary style="min-height:44px;display:list-item;line-height:44px;font-weight:700;font-size:14px;cursor:pointer;">Entry fee <span style="font-weight:400;color:var(--gray);">(optional)</span></summary>'
+    +'<div style="padding-bottom:12px;">'+one('payFee','Entry fee per team','40',' inputmode="decimal" maxlength="9"')
+    +'<div style="font-size:13px;color:var(--gray);margin-top:12px;">Then fill in any of the ways teams can pay you.</div>'
+    +one('payVenmo','Venmo name','@YourVenmo',' maxlength="120"')+one('payCash','Cash App name','$YourCashtag',' maxlength="120"')+one('payPal','PayPal.Me name','paypal.me/YourName',' maxlength="120"')
+    +one('payUrl','Your own payment page','https://',' maxlength="300" inputmode="url"')
+    +'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:8px;">'+TN_PAY_NOTE+'</div></div></details>';
+}
+// The line on the tournament card, with each way as a link so the organizer can try it.
+function tnPayCardHtml(m,esc){
+  if(!tnHasPay(m)) return '';
+  var ways=tnPayWays(m,String(m.name||'')), a=function(w){ return '<a href="'+esc(w.url)+'" target="_blank" rel="noopener" style="color:var(--red);font-weight:700;">'+esc(w.label?w.label+' '+w.who:'your payment page')+'</a>'; };
+  return '<br>\u{1F4B3} '+(tnPayOk('payFee',m.payFee)?'Entry fee: '+esc(tnPayMoney(m.payFee))+' per team':'Entry fee')+(ways.length?', paid by '+ways.map(a).join(', ')+'. <span style="color:var(--gray);">Tap each one to make sure it opens your account.</span>':'. <span style="color:var(--gray);">No way to pay added yet.</span>');
+}
+// Who has paid: marked by hand, kept by the worker, never on the public tournament.
+var _tnPaid={tid:'', ids:null, at:0, busy:'', err:false};
+async function tnPaidCall(tid,more){
+  var r=await csWorkerPost('/club/tournament-paid',Object.assign({slug:TN_SLUG, exec:tnScToken(), tid:tid},more||{}));
+  if(_tnPaid.tid!==tid) return r;
+  _tnPaid.at=Date.now(); _tnPaid.busy=''; _tnPaid.err=!r.ok&&_tnPaid.ids===null;
+  if(r.ok) _tnPaid.ids=r.j.paid||[];
+  if(_tnPaid.err) setTimeout(function(){ if(_tnPaid.tid===tid&&_tnUi.tid===tid) tnPaidLoad(tid); },16000);
+  tnCardRender();
+  return r;
+}
+function tnPaidLoad(tid){
+  if(_tnPaid.tid!==tid) _tnPaid={tid:tid, ids:null, at:0, busy:'', err:false};
+  if(_tnPaid.busy||Date.now()-_tnPaid.at<15000) return;
+  _tnPaid.at=Date.now(); tnPaidCall(tid);
+}
+function tnPaidMark(teamId,paid){
+  if(_tnPaid.busy||_tnPaid.ids===null) return;
+  _tnPaid.busy=teamId; tnCardRender();
+  tnPaidCall(_tnPaid.tid,{teamId:teamId, paid:paid}).then(function(r){ if(!r.ok) toast('That did not save. Try again.'); else toast(paid?'Marked paid':'Marked not paid'); });
+}
+function tnPaidHtml(r,esc){
+  if(_tnPaid.ids===null) return '';
+  var on=_tnPaid.ids.indexOf(r.id)>=0;
+  if(r.status==='dropped'&&!on) return '';
+  return '<label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;"><input type="checkbox" id="tn-paid-'+esc(r.id)+'" style="width:22px;height:22px;"'+(on?' checked':'')+(_tnPaid.busy?' disabled':'')+' onchange="tnPaidMark(\''+esc(r.id)+'\',this.checked)"> Entry fee paid</label>';
+}
 function tnSaveLocation(){
   var t=tnCur(); if(!t||_tnUi.busy) return;
   var tid=_tnUi.tid, loc=String(_tnUi.loc||'').trim(), addr=String(_tnUi.addr||'').trim();
   if(!loc){ toast('Add a location'); return; }
   if(loc.length>80){ toast('Keep the location to 80 characters or fewer'); return; }
   if(addr.length>200){ toast('Keep the address to 200 characters or fewer'); return; }
-  if(isCity()&&tnPayIssue(_tnUi.pay)){ toast(tnPayIssue(_tnUi.pay)); return; }
+  if(isNewClub()&&tnPayDraftIssue(_tnUi)){ _tnUi.payOpen=true; toast(tnPayDraftIssue(_tnUi)); return; }
   var sch=tnScheduleFrom(_tnUi.regDate,_tnUi.regTime,_tnUi.check,_tnUi.start,_tnUi.end);
   // Written only for an event that has, or had, more than one day.
   if(_tnUi.more.length||t.meta.moreDays) sch.moreDays=_tnUi.more.length?tnMoreFrom(t.meta.date,_tnUi.more):null;
@@ -19649,7 +19727,7 @@ function tnSaveLocation(){
   if(off){ toast((off.name||'A division')+' plays on a day you removed. Move it to another day first'); return; }
   var base=DB_ROOT+'/tournaments/'+tid+'/meta/', u={};
   u[base+'location']=loc; u[base+'locationAddress']=addr||null; u[base+'updatedAt']=Date.now();
-  if(isCity()) u[base+'payUrl']=String(_tnUi.pay||'').trim()||null;
+  if(isNewClub()) TN_PAY_KEYS.forEach(function(k){ var v=tnPayClean(k,_tnUi[k]); if(v!==null||t.meta[k]!=null) u[base+k]=v; });
   Object.keys(sch).forEach(function(k){ u[base+k]=sch[k]; });
   // A deadline moved into the future may close again later, so let the auto-close run again.
   delete _tnAutoClosed[tid];
@@ -19903,12 +19981,16 @@ async function tnExport(){
   var most=rows.reduce(function(n,r){ return Math.max(n,r.players.length); },4);
   var pcols=[], rcols=[]; for(var i=1;i<=most;i++){ var c=i<=4?'Player '+i:'Sub '+(i-4); pcols.push(c); rcols.push(c+' rating'); }
   var mixed=[]; pcols.forEach(function(c,i){ mixed.push(c, rcols[i]); });
-  var header=['Seed','Team','Division','Status','Team rating','Rated'].concat(mixed).concat(['Guys','Girls']);
+  // Entry fee paid, for a tournament with a fee, read fresh. Left out if it cannot be read.
+  var paid=tnHasPay(t.meta)?await csWorkerPost('/club/tournament-paid',{slug:TN_SLUG, exec:tnScToken(), tid:_tnUi.tid}):null;
+  if(paid&&!paid.ok){ paid=null; toast('Who has paid did not load, so that column is left out'); }
+  var header=['Seed','Team','Division','Status'].concat(paid?['Paid']:[]).concat(['Team rating','Rated']).concat(mixed).concat(['Guys','Girls']);
   var out=rows.map(function(r){
     var o={'Seed':r.seed||'', 'Team':r.name, 'Division':r.division, 'Status':r.status,
       'Team rating':r.teamRating!=null?r.teamRating:'Unrated', 'Rated':r.rated+' of '+r.total};
     pcols.forEach(function(c,i){ o[c]=r.players[i]||''; o[rcols[i]]=r.players[i]?(r.ratingLabels[i]||'Unrated'):''; });
     o['Guys']=r.guys; o['Girls']=r.girls;
+    if(paid) o['Paid']=paid.j.paid.indexOf(r.id)>=0?'Yes':'No';
     return o;
   });
   var sumHeader=['Division','Registered','Incomplete','Dropped','Total'], byDiv={}, order=[];
@@ -21261,7 +21343,7 @@ function tnWizMeta(){
   var m={name:String(w.b.name||'').trim(), date:w.b.date, status:'setup'};
   if(String(w.b.loc||'').trim()) m.location=String(w.b.loc).trim();
   if(String(w.b.addr||'').trim()) m.locationAddress=String(w.b.addr).trim();
-  if(isCity()&&String(w.b.pay||'').trim()) m.payUrl=String(w.b.pay).trim();
+  if(isNewClub()) TN_PAY_KEYS.forEach(function(k){ var v=tnPayClean(k,w.b[k]); if(v!==null) m[k]=v; });
   Object.keys(sch).forEach(function(k){ if(sch[k]!=null) m[k]=sch[k]; });
   if(w.sched.more.length) m.moreDays=tnMoreFrom(w.b.date,w.sched.more);
   return m;
@@ -21272,7 +21354,7 @@ function tnWizStepIssue(step){
   if(step===1){
     if(!String(w.b.name||'').trim()) return 'Give the tournament a name';
     if(!/^\d{4}-\d{2}-\d{2}$/.test(w.b.date||'')) return 'Pick a date';
-    if(isCity()&&tnPayIssue(w.b.pay)) return tnPayIssue(w.b.pay);
+    if(isNewClub()&&tnPayDraftIssue(w.b)){ w.payOpen=true; return tnPayDraftIssue(w.b); }
   }
   if(step===2&&!w.divs.length) return 'Add at least one division';
   if(step===3){ var m=tnWizMeta(); return tnScheduleIssue(m,false); }
@@ -21381,7 +21463,7 @@ function tnWizHtml(h){
       +typed('date','tn-w-date','Date',w.b.date,'b.date')
       +field('tn-w-loc','Location',w.b.loc,'b.loc',isCity()?' maxlength="80"':' maxlength="80" placeholder="Langford Green"')
       +field('tn-w-addr','Address <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.b.addr,'b.addr',' maxlength="200"')
-      +(isCity()?field('tn-w-pay','Payment link <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.b.pay,'b.pay',' maxlength="300" inputmode="url" placeholder="https://"')+'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">'+TN_PAY_NOTE+'</div>':'');
+      +(isNewClub()?tnPayFields(w.b,'tn-w-',function(k){ return "tnWizSet('b."+k+"',this.value)"; },'if(_tnWiz)_tnWiz.payOpen=this.open',w.payOpen,{esc:esc, inp:inp, lbl:lbl}):'');
   } else if(s===2){
     html+='<div style="font-size:13px;color:var(--gray);margin-bottom:8px;">Add one or more divisions. Start from a preset and change anything later.</div>';
     html+=w.divs.map(function(d,i){
@@ -22166,7 +22248,7 @@ function tnCardRender(){
       html+='<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:12px;margin-top:10px;">'
         +'<label style="'+lbl+'" for="tn-loc">Location</label>'+txt('tn-loc',_tnUi.loc,"tnSet('loc',this.value)",' maxlength="80"')
         +'<label style="'+lbl+'" for="tn-addr">Address '+opt+'</label>'+txt('tn-addr',_tnUi.addr,"tnSet('addr',this.value)",' maxlength="200"')
-        +(isCity()?'<label style="'+lbl+'" for="tn-pay">Payment link '+opt+'</label>'+txt('tn-pay',_tnUi.pay,"tnSet('pay',this.value)",' maxlength="300" inputmode="url" placeholder="https://"')+'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">'+TN_PAY_NOTE+'</div>':'')
+        +(isNewClub()?tnPayFields(_tnUi,'tn-',function(k){ return "tnSet('"+k+"',this.value)"; },'_tnUi.payOpen=this.open',_tnUi.payOpen,{esc:esc, inp:inp, lbl:lbl}):'')
         +two('<label style="'+lbl+'" for="tn-regdate">Registration closes</label>'+dte('tn-regdate',_tnUi.regDate,'regDate'),
              '<label style="'+lbl+'" for="tn-regtime">at (Eastern)</label>'+tme('tn-regtime',_tnUi.regTime,'regTime'))
         +(_tnUi.more.length?'<div style="font-weight:700;font-size:14px;margin-top:14px;">Day 1: '+esc(tnDayLabel(m.date))+'</div>':'')
@@ -22183,7 +22265,7 @@ function tnCardRender(){
         +(days.length>1?days.map(function(x){ return '<br>\u{23F0} '+esc(tnDayLabel(x.date)+': '+(tnDayTimes(x)||'no times yet')); }).join('')
           :sched?'<br>\u{23F0} '+esc(sched.charAt(0).toUpperCase()+sched.slice(1)):'<br><span style="color:var(--gray);">No check-in or start time yet.</span>')
         +(m.regCloseDate&&m.regCloseTime?'<br>\u{1F4DD} Registration closes '+esc(tnDayLabel(m.regCloseDate))+' at '+esc(tnTimeLabel(m.regCloseTime)):'')
-        +(isCity()&&m.payUrl?'<br>\u{1F4B3} Payment link: '+esc(m.payUrl):'')
+        +tnPayCardHtml(m,esc)
         +' <a href="javascript:void(0)" onclick="tnEditLoc(true)" style="color:var(--red);font-weight:700;">Edit details</a></div>';
     }
     var statusText=!open?tnStatusLabel(m.status)
@@ -22315,6 +22397,12 @@ function tnCardRender(){
       +'<div style="font-weight:700;font-size:14px;">Teams</div>'+btn('Download spreadsheet','tnExport()',true)+'</div>'
       +'<div style="font-size:13px;color:var(--charcoal);margin:8px 0;"><strong>'+cnt(rows,'registered')+'</strong> registered'
       +(cnt(rows,'incomplete')?', '+cnt(rows,'incomplete')+' incomplete':'')+(cnt(rows,'dropped')?', '+cnt(rows,'dropped')+' dropped':'')+'</div>';
+    var payOn=tnHasPay(m)&&rows.length>0;
+    if(payOn){
+      tnPaidLoad(_tnUi.tid);
+      var act=rows.filter(function(r){ return r.status!=='dropped'; });
+      html+='<div style="font-size:13px;margin-bottom:8px;">'+(_tnPaid.ids===null?(_tnPaid.err?'Who has paid did not load. Trying again...':'Loading who has paid...'):'<strong>'+act.filter(function(r){ return _tnPaid.ids.indexOf(r.id)>=0; }).length+' of '+act.length+'</strong> paid. Only the people who run this tournament, and each team on its own page, can see this.')+'</div>';
+    }
     if(divIds.length){
       html+='<div style="font-size:12px;color:var(--gray);line-height:1.6;margin-bottom:8px;">'
         +divIds.map(function(id){
@@ -22398,7 +22486,7 @@ function tnCardRender(){
           +(r.seed?'<span style="color:var(--red);">#'+r.seed+'</span> ':'')+esc(r.name)+'</span>'+badge(r.status)+'</div>'
           +'<div style="font-size:12px;color:var(--gray);line-height:1.5;">'+esc(r.division)
           +' &middot; Team rating <strong style="color:var(--charcoal);">'+(r.teamRating!=null?r.teamRating:'Unrated')+'</strong> ('+r.rated+' of '+r.total+' rated)'
-          +'<br>'+(who||'No players')+'</div>'+swapHtml(r)+moveHtml(r)+'</div>';
+          +'<br>'+(who||'No players')+'</div>'+(payOn?tnPaidHtml(r,esc):'')+swapHtml(r)+moveHtml(r)+'</div>';
       }).join('');
     }
     html+='<p style="font-size:12px;color:var(--gray);line-height:1.6;margin:10px 0 0;">Teams register on the public page and manage themselves with their own links. Seeds sort each division by team rating, the average of its rated players. Ratings are for execs only. Email and phone are never shown here.</p></div>';

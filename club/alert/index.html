@@ -81,11 +81,26 @@ var CP = {
       .replace(/\b(set by|own|your|Your|or) exec\b/g,'$1 staff').replace(/\bfor execs\b/g,'for staff').replace(/\bExec only\b/g,'Staff only')
       .replace(/\ba club (member|tournament)\b/g,'a $1').replace(/\bthe club app\b/g,'your app').replace(/\bfor this club\b/g,'here').replace(/\bthe club owner\b/g,'the owner').replace(/\bClub tournament\b/g,'Tournament').replace(/\bClub (Live|Court Scoring|Tournament)\b/g,'$1');
   },
-  // A city's own payment page for a tournament, or ''. The same rule as the worker's tnPayUrlOk.
-  payUrl: function(cfg, meta){
-    var v = CP.isCity(cfg) && meta ? meta.payUrl : '';
-    if(typeof v !== 'string' || !v || v.length > 300 || /[\s<>"'\\]/.test(v)) return '';
-    try { var u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) ? v : ''; } catch(e){ return ''; }
+  // How teams pay the organizer, for a new club or city: the same names and links as the worker's
+  // tnPayWays. The money goes straight to them and never through CourtSense.
+  payOk: function(k, v){
+    if(k === 'payFee') return typeof v === 'number' && v >= 1 && v <= 10000;
+    if(typeof v !== 'string' || !v) return false;
+    if(k === 'payVenmo') return /^[A-Za-z0-9_-]{5,30}$/.test(v);
+    if(k === 'payCash') return /^(?=.*[A-Za-z])[A-Za-z0-9]{1,20}$/.test(v);
+    if(k === 'payPal') return /^[A-Za-z0-9]{1,20}$/.test(v);
+    if(v.length > 300 || /[\s<>"'\\]/.test(v)) return false;
+    try { var u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname); } catch(e){ return false; }
+  },
+  payFee: function(cfg, m){ return CP.isNewClub(cfg) && m && CP.payOk('payFee', m.payFee) ? '$' + (m.payFee % 1 ? m.payFee.toFixed(2) : m.payFee) : ''; },
+  payWays: function(cfg, m, what){
+    if(!CP.isNewClub(cfg) || !m) return [];
+    var ok = function(k){ return CP.payOk(k, m[k]); }, fee = CP.payFee(cfg, m).slice(1), out = [];
+    if(ok('payVenmo')) out.push({ label:'Venmo', who:'@' + m.payVenmo, url:'https://venmo.com/' + m.payVenmo + '?txn=pay' + (fee ? '&amount=' + fee : '') + '&note=' + encodeURIComponent(what) });
+    if(ok('payCash')) out.push({ label:'Cash App', who:'$' + m.payCash, url:'https://cash.app/$' + m.payCash + (fee ? '/' + fee : '') });
+    if(ok('payPal')) out.push({ label:'PayPal', who:'paypal.me/' + m.payPal, url:'https://paypal.me/' + m.payPal + (fee ? '/' + fee + 'USD' : '') });
+    if(ok('payUrl')) out.push({ label:'', who:'', url:m.payUrl });
+    return out;
   },
   slugOk: function(s){ return typeof s === 'string' && s.length <= 80 && /^[a-z0-9]+([_-][a-z0-9]+)*$/.test(s); },
   name: function(cfg){ return String((cfg.club && cfg.club.tenantName) || cfg.displayName || cfg.schoolName || 'Club').slice(0, 60); },

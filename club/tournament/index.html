@@ -128,7 +128,7 @@
   .setrow .sl{font-size:15px;font-weight:700;color:var(--slate);}
   .setrow input{font-family:'Barlow',sans-serif;font-size:22px;font-weight:700;text-align:center;min-height:54px;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:100%;}
   .setrow input:focus{outline:none;border-color:var(--accent);background:var(--white);}
-  .pay{margin:16px 0;} .pay p{margin-bottom:8px;} .pay a{display:block;text-align:center;text-decoration:none;}
+  .pay{margin:16px 0;} .pay p{margin-bottom:8px;} .pay a{display:block;text-align:center;text-decoration:none;margin-top:10px;} .pay small{display:block;font-family:'Barlow',sans-serif;font-size:14px;letter-spacing:0;text-transform:none;font-weight:600;}
   .lost{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);text-align:left;}
   .lost .link-btn{margin:0 auto;}
   .ym-live{font-size:17px;font-weight:700;color:#b3121b;margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -261,7 +261,7 @@
         <label for="r-team">Team name <span class="opt">(optional)</span></label>
         <input type="text" id="r-team" maxlength="40" autocomplete="off">
       </div>
-      <p class="muted" id="r-pay" style="display:none;">There is an entry fee. You get the payment link as soon as you sign up.</p>
+      <p class="muted" id="r-pay" style="display:none;"></p>
       <div id="r-slots"></div>
       <button class="btn ghost small" id="r-addsub" type="button" onclick="addSub()">+ Add a sub</button>
       <div class="checklist" id="r-check" aria-live="polite"></div>
@@ -296,7 +296,7 @@
         <div class="done-h">Players</div>
         <ul class="roster" id="done-players"></ul>
       </div>
-      <div class="pay" id="done-pay" style="display:none;"><p>There is an entry fee. You pay on the organizer's own page.</p><a class="btn" target="_blank" rel="noopener">Pay your entry fee</a></div>
+      <div class="pay" id="done-pay" style="display:none;"></div>
       <p class="done-mail">A confirmation email is on its way.</p>
       <p>Everyone on the team gets an email with their own link to manage the team.</p>
       <a class="link-btn" id="done-back" href="#">Back to the tournament</a>
@@ -311,7 +311,7 @@
       <div class="kv">Status: <span id="m-status"></span></div>
       <ul class="roster" id="m-players"></ul>
       <div class="note" id="m-note" role="status"></div>
-      <div class="pay" id="m-pay" style="display:none;"><p>There is an entry fee. You pay on the organizer's own page.</p><a class="btn" target="_blank" rel="noopener">Pay your entry fee</a></div>
+      <div class="pay" id="m-pay" style="display:none;"></div>
       <a class="btn" id="m-teampage" href="/team/" style="margin-top:14px;">Open team page</a>
       <div id="m-contacts"></div>
       <div class="section" id="m-game" style="display:none;">
@@ -1718,11 +1718,26 @@ var CP = {
       .replace(/\b(set by|own|your|Your|or) exec\b/g,'$1 staff').replace(/\bfor execs\b/g,'for staff').replace(/\bExec only\b/g,'Staff only')
       .replace(/\ba club (member|tournament)\b/g,'a $1').replace(/\bthe club app\b/g,'your app').replace(/\bfor this club\b/g,'here').replace(/\bthe club owner\b/g,'the owner').replace(/\bClub tournament\b/g,'Tournament').replace(/\bClub (Live|Court Scoring|Tournament)\b/g,'$1');
   },
-  // A city's own payment page for a tournament, or ''. The same rule as the worker's tnPayUrlOk.
-  payUrl: function(cfg, meta){
-    var v = CP.isCity(cfg) && meta ? meta.payUrl : '';
-    if(typeof v !== 'string' || !v || v.length > 300 || /[\s<>"'\\]/.test(v)) return '';
-    try { var u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) ? v : ''; } catch(e){ return ''; }
+  // How teams pay the organizer, for a new club or city: the same names and links as the worker's
+  // tnPayWays. The money goes straight to them and never through CourtSense.
+  payOk: function(k, v){
+    if(k === 'payFee') return typeof v === 'number' && v >= 1 && v <= 10000;
+    if(typeof v !== 'string' || !v) return false;
+    if(k === 'payVenmo') return /^[A-Za-z0-9_-]{5,30}$/.test(v);
+    if(k === 'payCash') return /^(?=.*[A-Za-z])[A-Za-z0-9]{1,20}$/.test(v);
+    if(k === 'payPal') return /^[A-Za-z0-9]{1,20}$/.test(v);
+    if(v.length > 300 || /[\s<>"'\\]/.test(v)) return false;
+    try { var u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname); } catch(e){ return false; }
+  },
+  payFee: function(cfg, m){ return CP.isNewClub(cfg) && m && CP.payOk('payFee', m.payFee) ? '$' + (m.payFee % 1 ? m.payFee.toFixed(2) : m.payFee) : ''; },
+  payWays: function(cfg, m, what){
+    if(!CP.isNewClub(cfg) || !m) return [];
+    var ok = function(k){ return CP.payOk(k, m[k]); }, fee = CP.payFee(cfg, m).slice(1), out = [];
+    if(ok('payVenmo')) out.push({ label:'Venmo', who:'@' + m.payVenmo, url:'https://venmo.com/' + m.payVenmo + '?txn=pay' + (fee ? '&amount=' + fee : '') + '&note=' + encodeURIComponent(what) });
+    if(ok('payCash')) out.push({ label:'Cash App', who:'$' + m.payCash, url:'https://cash.app/$' + m.payCash + (fee ? '/' + fee : '') });
+    if(ok('payPal')) out.push({ label:'PayPal', who:'paypal.me/' + m.payPal, url:'https://paypal.me/' + m.payPal + (fee ? '/' + fee + 'USD' : '') });
+    if(ok('payUrl')) out.push({ label:'', who:'', url:m.payUrl });
+    return out;
   },
   slugOk: function(s){ return typeof s === 'string' && s.length <= 80 && /^[a-z0-9]+([_-][a-z0-9]+)*$/.test(s); },
   name: function(cfg){ return String((cfg.club && cfg.club.tenantName) || cfg.displayName || cfg.schoolName || 'Club').slice(0, 60); },
@@ -1919,15 +1934,26 @@ function divText(r){
   if(r.coed) t += ', at least ' + r.coed.guys + ' guy' + (r.coed.guys === 1 ? '' : 's') + ' and ' + r.coed.girls + ' girl' + (r.coed.girls === 1 ? '' : 's');
   return t;
 }
-// A city's own payment page, when this tournament has one: a note on the form, and the button on
-// the confirmation and on the team's own page.
-function paintPay(){
-  var url = CP.payUrl(CLUB.cfg, state.meta);
-  $('r-pay').style.display = url ? '' : 'none';
+// The entry fee and the ways to pay: a line on the form, and the buttons on the confirmation and
+// on the team's own page. paid: the organizer has marked this team paid.
+function paintPay(team, paid){
+  var m = state.meta || {}, fee = CP.payFee(CLUB.cfg, m), ways = CP.payWays(CLUB.cfg, m, String(m.name || '') + (team ? ', ' + team : ''));
+  var lead = fee ? 'The entry fee is ' + fee + ' per team.' : 'There is an entry fee.', any = !!fee || ways.length > 0;
+  var names = ways.filter(function(w){ return w.label; }).map(function(w){ return w.label; });
+  $('r-pay').style.display = any ? '' : 'none';
+  $('r-pay').textContent = lead + (!ways.length ? ' The organizer will tell you how to pay.' : names.length ? ' You can pay as soon as you sign up, with ' + names.concat(names.length < ways.length ? ['the organizer\'s own page'] : []).join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : ' You get the payment link as soon as you sign up.');
   ['done-pay', 'm-pay'].forEach(function(id){
-    var box = $(id), a = box.querySelector('a');
-    box.style.display = url ? '' : 'none';
-    if(url) a.href = url; else a.removeAttribute('href');
+    var box = $(id), p = document.createElement('p');
+    box.innerHTML = ''; box.style.display = any ? '' : 'none';
+    p.textContent = paid ? 'Your entry fee is marked paid. You are all set.' : lead + (!ways.length ? ' The organizer will tell you how to pay.' : names.length ? ' You pay the organizer directly. Put your team name in the note.' : ' You pay on the organizer\'s own page.');
+    box.appendChild(p);
+    if(!paid) ways.forEach(function(w){
+      var a = document.createElement('a');
+      a.className = 'btn'; a.target = '_blank'; a.rel = 'noopener'; a.href = w.url;
+      a.textContent = w.label ? 'Pay with ' + w.label : ways.length > 1 ? 'Pay on the organizer\'s page' : 'Pay your entry fee';
+      if(w.who){ var s = document.createElement('small'); s.textContent = w.who; a.appendChild(s); }
+      box.appendChild(a);
+    });
   });
 }
 // 6v6 is not on the pickup partner board, so the Find a partner button is hidden for it.
@@ -2228,6 +2254,7 @@ function showRegistered(j){
   stEl.className = j.status === 'registered' ? '' : 'incomplete';
   fillRoster('done-players', j.players || [], '');
   $('done-back').href = location.pathname + '?t=' + encodeURIComponent(state.tid);
+  paintPay(j.teamName || '');
   show('v-done');
   try { window.scrollTo(0, 0); $('done-title').focus(); } catch(x){}
 }
@@ -2286,6 +2313,7 @@ async function loadManage(note){
   st.appendChild(b);
   fillRoster('m-players', j.players || [], j.you || '');
   $('m-note').textContent = note || '';
+  paintPay(j.teamName || '', j.paid === true);
   // Your team: teammates' phone and email (each can hide theirs), by this manage link.
   // Team page (team chat and teammates) by the same personal link.
   $('m-teampage').href = '/team/?slug=' + encodeURIComponent(SLUG) + '&t=' + encodeURIComponent(state.tid) + '&a=' + encodeURIComponent(state.a) + '&m=' + encodeURIComponent(state.m);
@@ -2755,7 +2783,7 @@ async function boot(){
   $('t-reg').textContent = (m.regCloseDate && m.regCloseTime && !pastDeadline())
     ? 'Registration closes ' + dayLabel(m.regCloseDate) + ' at ' + timeLabel(m.regCloseTime) : '';
   document.title = m.name + ' | ' + CLUB.name;
-  paintPay();
+  paintPay('');
   if(state.a || state.m){
     if(!state.a || !state.m){ show('v-link-invalid'); return; }
     await loadManage('');
