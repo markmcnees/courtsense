@@ -530,10 +530,12 @@ window.csPreviewKit=(function(){
   // with the club's sport word. A submission has no club.seasonYear, so the rule alone applies.
   function seasonLine(s,now){
     var ym=yearMonth(s&&s.timeZone,now);
+    if(isCity(s)) return 'Volleyball Tournaments';
     if(isClub(s)) return (ym.m>=8?ym.y+1:ym.y)+' '+clubSportWord(s.sport)+' Season';
     return (ym.m>=6?ym.y+1:ym.y)+' Beach Volleyball Season · Starts in January';
   }
-  function tabs(s){ return isClub(s)?['Exec','Player']:['Coach','Player','Parent']; }
+  function isCity(s){ return isClub(s)&&s.level==='city'; }
+  function tabs(s){ return isCity(s)?['Staff']:isClub(s)?['Exec','Player']:['Coach','Player','Parent']; }
   function displayName(s){ return isClub(s)?(s.clubName||s.schoolName||''):(s.schoolName||''); }
   // The modal body. opts: {logoUrl (a PNG data URL or ''), emoji, now, note}.
   function html(s,opts){
@@ -546,18 +548,18 @@ window.csPreviewKit=(function(){
     var tabRow='<div class="pv-tabs">'+t.map(function(x,i){
       return '<span class="pv-tab'+(i===0?' on':'')+'"'+(i===0?' style="background:'+esc(pal.primary)+';color:#fff;"':'')+'>'+esc(x.toUpperCase())+'</span>';
     }).join('')+'</div>';
-    var join=isClub(s)?'<div class="pv-join" style="color:'+esc(pal.primary)+';">Join '+esc(displayName(s))+'</div>':'';
+    var join=isClub(s)&&!isCity(s)?'<div class="pv-join" style="color:'+esc(pal.primary)+';">Join '+esc(displayName(s))+'</div>':'';
     return '<div class="pv-stage" style="background:linear-gradient(135deg,'+esc(pal.primaryDeeper)+' 0%,'+esc(pal.primary)+' 50%,'+esc(pal.primaryDark)+' 100%);">'+
       '<div class="pv-box">'+
         '<div class="pv-logo">'+logo+'<span class="pv-name" style="color:'+esc(pal.primary)+';">'+esc(displayName(s))+'</span></div>'+
         '<div class="pv-season">'+esc(seasonLine(s,opts.now))+'</div>'+
         tabRow+
         '<div class="pv-field">Email</div><div class="pv-field">Password</div>'+
-        '<div class="pv-btn" style="background:'+esc(pal.primary)+';">SIGN IN'+(isClub(s)?' AS EXEC':'')+'</div>'+
+        '<div class="pv-btn" style="background:'+esc(pal.primary)+';">SIGN IN'+(isCity(s)?' AS STAFF':isClub(s)?' AS EXEC':'')+'</div>'+
         join+
       '</div>'+
     '</div>'+
-    '<p class="pv-note">'+esc(isClub(s)?'Club sign-in':'School sign-in')+'. Preview only: nothing is created or saved.'+(opts.note?' '+esc(opts.note):'')+'</p>';
+    '<p class="pv-note">'+esc(isCity(s)?'City sign-in':isClub(s)?'Club sign-in':'School sign-in')+'. Preview only: nothing is created or saved.'+(opts.note?' '+esc(opts.note):'')+'</p>';
   }
   return {SPORT_WORDS:SPORT_WORDS, clubSportWord:clubSportWord, seasonLine:seasonLine, tabs:tabs, displayName:displayName, html:html};
 })();
@@ -799,7 +801,7 @@ window.csPreviewKit=(function(){
   // the slug field ready to change.
   var CLUB_EMOJIS=['\uD83C\uDFD0','\uD83C\uDF0A','\u2600\uFE0F','\uD83C\uDF34','\uD83C\uDFC6','\u2B50'];
   var SPORT_LABELS={beach:'Beach',grass:'Grass',indoor:'Indoor'};
-  var LEVEL_LABELS={college:'College club',adult:'Adult club'};
+  var LEVEL_LABELS={college:'College club',adult:'Adult club',city:'City or parks department'};
   var TZ_LABELS={'America/New_York':'Eastern','America/Chicago':'Central'};
   // A club's suggested slug is its FULL name: lowercase letters and digits, words joined by
   // hyphens, 40 characters at most, no hyphen at either end. (School cards keep shortSlug.)
@@ -823,6 +825,8 @@ window.csPreviewKit=(function(){
     var colorSw=s.color1?'<div class="swatches"><span class="sw" style="background:'+esc(s.color1)+'"></span></div>':'';
     var slugGuess=clubSlugGuess(s);
     var pending=(s.status||'pending')==='pending';
+    // A city or parks department: tournaments only, no squads.
+    var city=s.level==='city', what=city?'city':'club';
     var body='<div class="grid">'+
       fieldRow('App', s.status==='approved'?appLink(s.provisionedSlug):null)+
       fieldRow('Owner', esc(owner))+
@@ -840,13 +844,13 @@ window.csPreviewKit=(function(){
       CLUB_EMOJIS.map(function(e,i){ return '<button type="button" class="emoji-pick'+(i===0?' on':'')+'" data-e="'+esc(e)+'" style="font-size:22px;padding:4px 8px;margin:0 4px 4px 0;border:2px solid '+(i===0?'var(--teal)':'#dfe5ec')+';border-radius:8px;background:#fff;cursor:pointer;">'+e+'</button>'; }).join('')+
       '</div>'):'';
     var finishPanel='<div class="finish">'+
-      '<h4>Finish setup for this club</h4>'+
-      '<p class="fnote">Confirm the slug, then create the club. The owner gets a welcome email with their sign-in link and the club join link. The slug is permanent once the club saves data.</p>'+
+      '<h4>Finish setup for this '+what+'</h4>'+
+      '<p class="fnote">Confirm the slug, then create the '+what+'. The owner gets a welcome email with their sign-in link'+(city?'':' and the club join link')+'. The slug is permanent once the '+what+' saves data.</p>'+
       '<div class="frow">'+
         '<div class="ff" data-f="slug"><label>URL slug</label><input class="f-slug" value="'+esc(slugGuess)+'"><div class="ferr">Enter a slug (lowercase, dashes ok).</div></div>'+
         '<div class="ff" data-f="emoji"><label>Club emoji</label><input class="f-emoji" maxlength="4" value="\uD83C\uDFD0"></div>'+
       '</div>'+
-      '<button class="genbtn">Create the club</button>'+
+      '<button class="genbtn">Create the '+what+'</button>'+
       '<div class="gen-out"></div>'+
     '</div>';
     var actions;
@@ -870,7 +874,7 @@ window.csPreviewKit=(function(){
           '<div class="card-coach">'+esc(owner)+'</div>'+
           '<div class="card-sub">'+esc([SPORT_LABELS[s.sport]||s.sport, LEVEL_LABELS[s.level]||s.level].filter(Boolean).join(' \u00b7 '))+'</div>'+
         '</div>'+
-        '<span class="badge club-badge" style="background:var(--navy);color:var(--white);margin-right:6px;">CLUB</span>'+
+        '<span class="badge club-badge" style="background:var(--navy);color:var(--white);margin-right:6px;">'+(city?'CITY':'CLUB')+'</span>'+
         '<span class="badge '+esc(s.status||'pending')+'">'+esc(s.status||'pending')+'</span>'+
       '</div>'+
       '<div class="card-body">'+body+picker+finishPanel+'</div>'+
@@ -1484,7 +1488,7 @@ window.csPreviewKit=(function(){
       var welcomeOut=!!(o.res.welcomeEmailSent||o.res.welcomeSent);
       if(finish){
         finish.innerHTML=
-          '<h4>'+(isClub?'Club created.':'School provisioned.')+'</h4>'+
+          '<h4>'+(isClub?(sub.level==='city'?'City created.':'Club created.'):'School provisioned.')+'</h4>'+
           '<div class="grid" style="margin-top:6px;">'+
             '<div class="row full"><div class="k">Live URL</div><div class="v"><a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a></div></div>'+
           '</div>'+

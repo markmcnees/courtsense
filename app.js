@@ -114,7 +114,7 @@ function demoLiveCard(title){
 // never sets it behaves exactly as before. A shell sets playerLoginEnabled:false to
 // close that door, which is the high school position until personal logins ship in
 // December. Coach login and the fan page are untouched either way.
-const PLAYER_LOGIN_ON = SC.playerLoginEnabled !== false;
+const PLAYER_LOGIN_ON = SC.playerLoginEnabled !== false && !isCity();
 // A live high school: not the club, not the demo, and not running on demo data (the pitch
 // page uses the demo's nodes without the demo flag). Its players sign in with their own
 // CourtSense account (the invite claim links it to their roster record), on the Player side
@@ -132,6 +132,19 @@ const COACH_LABEL = (SC && SC.coachLabel) ? SC.coachLabel : 'Coach';
 function isNewClub(){
   var m=String((SC&&SC.dbRoots&&SC.dbRoots.matches)||'');
   return !!(SC&&SC.kind==='club'&&SC.club&&typeof SC.club==='object'&&!SC.demoMode&&m!=='grass_club_matches'&&m.indexOf('demo_')!==0);
+}
+// A city or parks department (config.club.org 'city') is a new club that only runs tournaments: a
+// Tournaments tab and a Staff tab, no members, squads, practices or dues. See CITY LAYER at the
+// end of the file. Every other club, school and demo is false here and runs as before.
+function isCity(){ return isNewClub()&&SC.club.org==='city'; }
+// The tournament tools are written for clubs run by execs. A city reads the same words as staff.
+// The same function sits in the shared page boot of /club/tournament/, /live/, /court/ and /alert/.
+function cityWords(s){
+  return String(s==null?'':s)
+    .replace(/\bthe exec team\b/g,'the staff').replace(/\bThe exec team\b/g,'The staff')
+    .replace(/\b(a|A)n exec\b(?! (?:session|call|account)\b)/g,'$1 staff member').replace(/\b(a|A)nother exec\b/g,'$1nother staff member')
+    .replace(/\b(set by|own|your|Your|or) exec\b/g,'$1 staff').replace(/\bfor execs\b/g,'for staff').replace(/\bExec only\b/g,'Staff only')
+    .replace(/\ba club (member|tournament)\b/g,'a $1').replace(/\bthe club app\b/g,'your app').replace(/\bfor this club\b/g,'here').replace(/\bthe club owner\b/g,'the owner').replace(/\bClub tournament\b/g,'Tournament').replace(/\bClub (Live|Court Scoring|Tournament)\b/g,'$1');
 }
 function newClubFeat(k){ return isNewClub()&&!!(SC.club.features&&SC.club.features[k]===true); }
 // A new club's season line sport word (csClubSeasonLabel). Up here because the sign-in box is
@@ -158,6 +171,7 @@ function ncYearLabel(){ return (SC.club&&typeof SC.club.yearLabel==='string'&&SC
 var NC_HIDDEN_TABS={inbox:1,travel:1,goals:1,practicegroups:1,messages:1,live:1};
 function ncShowTab(t){
   if(!isNewClub()) return true;
+  if(isCity()) return t==='tournaments'||t==='settings';
   if(NC_HIDDEN_TABS[t]) return false;
   if(t==='players'||t==='kings') return newClubFeat('kingsNight');
   if(t==='accounting') return newClubFeat('dues');
@@ -171,7 +185,7 @@ function ncShowTab(t){
 // clubPortalLite: the member portal without the high school season cards, as FSU Grass has it.
 if(isNewClub()){ SC.chatEnabled=newClubFeat('chat'); SC.pickupEnabled=newClubFeat('pickup'); SC.clubPortalLite=true; }
 // The join page for a new club (Session 4b): /{slug}/signup/. FSU Grass keeps its own applyUrl.
-if(isNewClub()&&ncSlug()) SC.applyUrl='/'+ncSlug()+'/signup/';
+if(isNewClub()&&ncSlug()&&!isCity()) SC.applyUrl='/'+ncSlug()+'/signup/';
 if(isNewClub()&&!SC.applyLabel) SC.applyLabel='Join '+((SC.club&&SC.club.tenantName)||SC.displayName||SC.schoolName||'the club');
 // The shirt summary's bucket for members who are not on a squad yet (new clubs only).
 var NC_NO_SQUAD='No squad yet';
@@ -253,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.278';
+const APP_VERSION='1.1.279';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1892,7 +1906,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <input type="email" style="width:100%;padding:12px 14px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;" id="exec-login-email" placeholder="Email you signed up with" autocomplete="email" autocapitalize="none" spellcheck="false">
       <input type="password" style="width:100%;padding:12px 14px;border:2px solid var(--gray-lighter);border-radius:8px;font-family:'Barlow',sans-serif;font-size:15px;margin-top:8px;" id="exec-login-pw" placeholder="Password" autocomplete="current-password">
       <div class="login-error" id="exec-login-error"></div>
-      <button class="login-btn" id="exec-login-btn" onclick="execLoginEmail()">Sign In as Exec</button>
+      <button class="login-btn" id="exec-login-btn" onclick="execLoginEmail()">Sign In as ${isCity()?'Staff':'Exec'}</button>
       <div style="text-align:center;font-family:'Barlow',sans-serif;font-size:13px;color:var(--gray);padding:12px 8px 0;">Forgot password? <a href="/community/reset/" style="color:var(--gray);font-weight:600;text-decoration:underline;">Reset it.</a></div>
       <button type="button" id="pin-alt-link" onclick="showSharedPinPad()" style="display:block;width:100%;background:none;border:none;color:var(--gray);font-family:'Barlow',sans-serif;font-size:13px;font-weight:600;padding:12px 8px 2px;cursor:pointer;text-decoration:underline;">Use the shared PIN instead</button>
       `:''}
@@ -1985,7 +1999,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     </div>
     ` : ''}
     <div class="login-fans" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-lighter);text-align:center;">
-      ${DEMO_CLUB ? `<div style="font-size:12px;color:var(--gray);line-height:1.5;">Sign in as an ${COACH_LABEL} to run the club, or pick any member to see their side. Tap Demo Guide for ideas.</div>` : SC.applyUrl ? `
+      ${DEMO_CLUB ? `<div style="font-size:12px;color:var(--gray);line-height:1.5;">Sign in as an ${COACH_LABEL} to run the club, or pick any member to see their side. Tap Demo Guide for ideas.</div>` : isCity() ? `<div style="font-size:13px;color:var(--gray);line-height:1.5;">Playing in a tournament? You do not sign in here. Use the sign-up link you were sent, or the link in your newest CourtSense email.</div>` : SC.applyUrl ? `
       <!-- Apply path: shells that set applyUrl (e.g. FSU Grass, which has no fans or press) point this
            button at their application instead of the fan overlay. Label and subline come from config. -->
       <button onclick="openApplyPage()" style="display:inline-flex;align-items:center;gap:6px;font-family:'Bebas Neue';font-size:14px;letter-spacing:1.5px;color:var(--on-red);border:none;cursor:pointer;padding:9px 20px;border-radius:8px;background:var(--red);transition:background 0.2s;" onmouseover="this.style.background='var(--red-dark)';" onmouseout="this.style.background='var(--red)';">
@@ -2014,7 +2028,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     </div>
   </div>
   <div class="tabs" id="tabs">
-    <div class="mode-bar${SC.tiersEnabled?'':' mode-bar-hs'}" id="mode-bar">
+    <div class="mode-bar${SC.tiersEnabled?'':' mode-bar-hs'}" id="mode-bar"${isCity()?' style="display:none;"':''}>
       ${SC.tiersEnabled?`
       <button class="mode-btn active" id="mode-manage" onclick="switchMode('manage')">⚙️ Manage</button>
       <button class="mode-btn" id="mode-gameday" onclick="switchMode('gameday')">🏐 Logistics</button>
@@ -2025,8 +2039,11 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <button class="mode-btn" onclick="hsNav('manage',this)">Manage</button>
       `}
     </div>
-    <div class="sub-tabs" id="sub-tabs-gameday"${SC.tiersEnabled?' style="display:none;"':''}>
-      ${SC.tiersEnabled?`
+    <div class="sub-tabs" id="sub-tabs-gameday"${SC.tiersEnabled&&!isCity()?' style="display:none;"':''}>
+      ${isCity()?`
+      <button class="tab active" data-tab="tournaments">Tournaments</button>
+      <button class="tab" data-tab="settings">Staff</button>
+      `:SC.tiersEnabled?`
       <button class="tab active" data-tab="recruiting">Recruiting</button>
       ${ncShowTab('accounting')?'<button class="tab" data-tab="accounting">Accounting</button>':''}
       ${ncShowTab('travel')?'<button class="tab" data-tab="travel">Travel</button>':''}
@@ -2040,8 +2057,8 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <button class="tab" data-tab="duals">Live Scoring</button>
       `}
     </div>
-    <div class="sub-tabs" id="sub-tabs-manage"${SC.tiersEnabled?'':' style="display:none;"'}>
-      ${SC.tiersEnabled?`
+    <div class="sub-tabs" id="sub-tabs-manage"${SC.tiersEnabled&&!isCity()?'':' style="display:none;"'}>
+      ${isCity()?'':SC.tiersEnabled?`
       ${SC.chatEnabled?'<button class="tab active" data-tab="broadcast">Broadcast</button>':''}
       ${ncShowTab('inbox')?'<button class="tab" data-tab="inbox">Inbox</button>':''}
       <button class="tab${SC.chatEnabled?'':' active'}" data-tab="settings">Roster</button>
@@ -7912,6 +7929,10 @@ function loginAsCoach(){
     const bc=document.querySelector('#sub-tabs-manage .tab.active');
     if(bc)bc.click();
   }
+  else if(isCity()){
+    const ct=document.querySelector('#sub-tabs-gameday .tab');
+    if(ct)ct.click();
+  }
   else if(!SC.tiersEnabled){
     // HS four-tab nav lands on Duals with Dashboard active, but the statically-active pane is
     // tab-duals. Click the active tab (Dashboard) so the pane and the tab agree on first paint.
@@ -8101,7 +8122,7 @@ async function execLoginEmail(){
     if(errEl)errEl.textContent=
       (j&&j.code==='rate_limited')?'Too many attempts. Try again in a few minutes.'
       :(j&&j.code==='server_error')?'Something is wrong on our end, not your password. Try again in a few minutes.'
-      :(j&&j.code==='not_exec')?"This account is not on the school's exec list."
+      :(j&&j.code==='not_exec')?(isCity()?'This account is not on the staff list. Ask the owner to add you.':"This account is not on the school's exec list.")
       :'Incorrect email or password';
     done();return;
   }
@@ -10001,6 +10022,7 @@ function csSeasonOwnSet(v){ _schoolSeasonOwn=(typeof v==='string'||typeof v==='n
 // flashes "Starts in January" while the read is on its way.
 function csSeasonPending(){ return HS_ACCOUNT_SIGNIN&&_schoolSeasonKnown&&csSeasonView(_schoolSeasonOwn).pending; }
 function csSeasonLabel(){
+  if(isCity()) return 'Volleyball Tournaments';
   if(isNewClub()) return csClubSeasonLabel();
   // The page is built before the season variable exists; the current year until it does.
   if(!HS_ACCOUNT_SIGNIN){ var a; try{ a=_activeSeason(); }catch(e){ a=String(new Date().getFullYear()); } return seasonLabelText(a); }
@@ -18874,7 +18896,7 @@ function tnWritePaths(tid,paths){
     if(p.indexOf(base)===0){
       var rest=p.slice(base.length);
       if(rest==='meta/status') return !isMap||TN_META_STATUSES.indexOf(paths[p])>=0;
-      if(rest==='meta'||rest==='meta/updatedAt'||rest==='meta/location'||rest==='meta/locationAddress'
+      if(rest==='meta'||rest==='meta/updatedAt'||rest==='meta/location'||rest==='meta/locationAddress'||rest==='meta/payUrl'
         ||TN_SCHEDULE_FIELDS.indexOf(rest.slice(5))>=0&&rest.indexOf('meta/')===0
         ||/^divisions\/[A-Za-z0-9_-]{1,64}$/.test(rest)
         ||/^teams\/[A-Za-z0-9_-]{1,64}\/(seed|pool)$/.test(rest)
@@ -19195,7 +19217,7 @@ function tnDelHtml(t,esc){
     ?tnDelPlural(teams,'team','teams')+' ('+tnDelPlural(players,'player','players')+') '+(teams===1?'is':'are')+' registered. Their links stop working, and they are not told. Let your teams know if the tournament is really canceled.'
     :'No teams are registered.';
   var ok=tnDelNameOk(d.typed,p.name)&&!d.busy;
-  return wrap+box+'<div style="font-size:14px;line-height:1.6;">Delete <strong>'+esc(nm)+'</strong>? It disappears from the club app, the live page, and the partner page. '
+  return wrap+box+'<div style="font-size:14px;line-height:1.6;">Delete <strong>'+esc(nm)+'</strong>? It disappears from '+(isCity()?'your app and the live page':'the club app, the live page, and the partner page')+'. '
     +esc(who)+' You can restore it from Recently deleted for 30 days. Type the tournament name to confirm.</div>'
     +'<label for="tn-del-name" style="display:block;font-size:12px;font-weight:700;color:var(--charcoal);margin:10px 0 4px;">Tournament name</label>'
     +'<input class="form-input" id="tn-del-name" value="'+esc(d.typed)+'" oninput="tnDelType(this.value)" autocomplete="off" autocapitalize="off" spellcheck="false"'+(d.busy?' disabled':'')
@@ -19424,7 +19446,7 @@ function tnEditLoc(open){
   _tnUi.locOpen=!!open;
   if(open){
     var m=t.meta;
-    _tnUi.loc=String(m.location||''); _tnUi.addr=String(m.locationAddress||'');
+    _tnUi.loc=String(m.location||''); _tnUi.addr=String(m.locationAddress||''); _tnUi.pay=String(m.payUrl||'');
     // Default deadline: 11:59 PM the day before the tournament.
     _tnUi.regDate=String(m.regCloseDate||tnDayBefore(m.date)); _tnUi.regTime=String(m.regCloseTime||'23:59');
     _tnUi.check=String(m.checkInTime||''); _tnUi.start=String(m.startTime||''); _tnUi.end=String(m.endTime||'');
@@ -19482,7 +19504,7 @@ function tnCoedText(g,f){ g=+g||0; f=+f||0; return 'at least '+g+' guy'+(g===1?'
 function tnMerge(a,b){ Object.keys(b||{}).forEach(function(k){ a[k]=b[k]; }); return a; }
 
 // What a 6v6 division does not do yet, said wherever the exec picks the size.
-var TN_SIX_NOTE='6v6 games do not count toward player ratings, and the division is not shown on the pickup partner page. Share the sign-up link instead.';
+var TN_SIX_NOTE=isCity()?'6v6 games do not count toward player ratings.':'6v6 games do not count toward player ratings, and the division is not shown on the pickup partner page. Share the sign-up link instead.';
 // Default coed minimums by team size: 2s and 3s need one of each, 4s two of each, 6s three of each.
 function tnCoedDefault(size){ return +size===6?{minGuys:3, minGirls:3}:+size===4?{minGuys:2, minGirls:2}:{minGuys:1, minGirls:1}; }
 function tnNewDivDraft(){
@@ -19595,12 +19617,22 @@ function tnAutoCloseDue(){
     return true;
   });
 }
+// A city's link to its own payment page for this tournament. CourtSense only shows it; the money
+// never comes through here. '' when it is fine or blank. The worker checks the same rule.
+function tnPayIssue(v){
+  var s=String(v||'').trim(); if(!s) return '';
+  var bad='Start the payment link with https://';
+  if(s.length>300||/[\s<>"'\\]/.test(s)) return bad;
+  try{ var u=new URL(s); return u.protocol==='https:'&&!u.username&&!u.password&&/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname)?'':bad; }catch(e){ return bad; }
+}
+var TN_PAY_NOTE='Teams see this link after they sign up and in their email. They pay on your page, so CourtSense never handles the money.';
 function tnSaveLocation(){
   var t=tnCur(); if(!t||_tnUi.busy) return;
   var tid=_tnUi.tid, loc=String(_tnUi.loc||'').trim(), addr=String(_tnUi.addr||'').trim();
   if(!loc){ toast('Add a location'); return; }
   if(loc.length>80){ toast('Keep the location to 80 characters or fewer'); return; }
   if(addr.length>200){ toast('Keep the address to 200 characters or fewer'); return; }
+  if(isCity()&&tnPayIssue(_tnUi.pay)){ toast(tnPayIssue(_tnUi.pay)); return; }
   var sch=tnScheduleFrom(_tnUi.regDate,_tnUi.regTime,_tnUi.check,_tnUi.start,_tnUi.end);
   // Written only for an event that has, or had, more than one day.
   if(_tnUi.more.length||t.meta.moreDays) sch.moreDays=_tnUi.more.length?tnMoreFrom(t.meta.date,_tnUi.more):null;
@@ -19610,6 +19642,7 @@ function tnSaveLocation(){
   if(off){ toast((off.name||'A division')+' plays on a day you removed. Move it to another day first'); return; }
   var base=DB_ROOT+'/tournaments/'+tid+'/meta/', u={};
   u[base+'location']=loc; u[base+'locationAddress']=addr||null; u[base+'updatedAt']=Date.now();
+  if(isCity()) u[base+'payUrl']=String(_tnUi.pay||'').trim()||null;
   Object.keys(sch).forEach(function(k){ u[base+k]=sch[k]; });
   // A deadline moved into the future may close again later, so let the auto-close run again.
   delete _tnAutoClosed[tid];
@@ -21176,6 +21209,7 @@ function tnFillBtn(label,onclick){
 function tnWizOpen(){
   if(_tnUi.busy){ toast('Saving a change. Try again in a moment.'); return; }
   _tnWiz={step:1, idx:0, open:false, b:{name:'', date:'', loc:'', addr:''}, sched:{regDate:'', regTime:'23:59', check:'', start:'', end:'', more:[]}, divs:[]};
+  if(isCity()) _tnWiz.b.pay='';
   tnCardRender();
 }
 function tnWizClose(){ if(_tnWiz&&(_tnWiz.b.name||_tnWiz.divs.length)&&!window.confirm('Leave the setup? What you entered here is not saved.')) return; _tnWiz=null; tnCardRender(); }
@@ -21219,6 +21253,7 @@ function tnWizMeta(){
   var m={name:String(w.b.name||'').trim(), date:w.b.date, status:'setup'};
   if(String(w.b.loc||'').trim()) m.location=String(w.b.loc).trim();
   if(String(w.b.addr||'').trim()) m.locationAddress=String(w.b.addr).trim();
+  if(isCity()&&String(w.b.pay||'').trim()) m.payUrl=String(w.b.pay).trim();
   Object.keys(sch).forEach(function(k){ if(sch[k]!=null) m[k]=sch[k]; });
   if(w.sched.more.length) m.moreDays=tnMoreFrom(w.b.date,w.sched.more);
   return m;
@@ -21229,6 +21264,7 @@ function tnWizStepIssue(step){
   if(step===1){
     if(!String(w.b.name||'').trim()) return 'Give the tournament a name';
     if(!/^\d{4}-\d{2}-\d{2}$/.test(w.b.date||'')) return 'Pick a date';
+    if(isCity()&&tnPayIssue(w.b.pay)) return tnPayIssue(w.b.pay);
   }
   if(step===2&&!w.divs.length) return 'Add at least one division';
   if(step===3){ var m=tnWizMeta(); return tnScheduleIssue(m,false); }
@@ -21335,8 +21371,9 @@ function tnWizHtml(h){
   if(s===1){
     html+=field('tn-w-name','Tournament name',w.b.name,'b.name',' maxlength="80" placeholder="Fall Grass Classic"')
       +typed('date','tn-w-date','Date',w.b.date,'b.date')
-      +field('tn-w-loc','Location',w.b.loc,'b.loc',' maxlength="80" placeholder="Langford Green"')
-      +field('tn-w-addr','Address <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.b.addr,'b.addr',' maxlength="200"');
+      +field('tn-w-loc','Location',w.b.loc,'b.loc',isCity()?' maxlength="80"':' maxlength="80" placeholder="Langford Green"')
+      +field('tn-w-addr','Address <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.b.addr,'b.addr',' maxlength="200"')
+      +(isCity()?field('tn-w-pay','Payment link <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.b.pay,'b.pay',' maxlength="300" inputmode="url" placeholder="https://"')+'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">'+TN_PAY_NOTE+'</div>':'');
   } else if(s===2){
     html+='<div style="font-size:13px;color:var(--gray);margin-bottom:8px;">Add one or more divisions. Start from a preset and change anything later.</div>';
     html+=w.divs.map(function(d,i){
@@ -22121,6 +22158,7 @@ function tnCardRender(){
       html+='<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:12px;margin-top:10px;">'
         +'<label style="'+lbl+'" for="tn-loc">Location</label>'+txt('tn-loc',_tnUi.loc,"tnSet('loc',this.value)",' maxlength="80"')
         +'<label style="'+lbl+'" for="tn-addr">Address '+opt+'</label>'+txt('tn-addr',_tnUi.addr,"tnSet('addr',this.value)",' maxlength="200"')
+        +(isCity()?'<label style="'+lbl+'" for="tn-pay">Payment link '+opt+'</label>'+txt('tn-pay',_tnUi.pay,"tnSet('pay',this.value)",' maxlength="300" inputmode="url" placeholder="https://"')+'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">'+TN_PAY_NOTE+'</div>':'')
         +two('<label style="'+lbl+'" for="tn-regdate">Registration closes</label>'+dte('tn-regdate',_tnUi.regDate,'regDate'),
              '<label style="'+lbl+'" for="tn-regtime">at (Eastern)</label>'+tme('tn-regtime',_tnUi.regTime,'regTime'))
         +(_tnUi.more.length?'<div style="font-weight:700;font-size:14px;margin-top:14px;">Day 1: '+esc(tnDayLabel(m.date))+'</div>':'')
@@ -22137,6 +22175,7 @@ function tnCardRender(){
         +(days.length>1?days.map(function(x){ return '<br>\u{23F0} '+esc(tnDayLabel(x.date)+': '+(tnDayTimes(x)||'no times yet')); }).join('')
           :sched?'<br>\u{23F0} '+esc(sched.charAt(0).toUpperCase()+sched.slice(1)):'<br><span style="color:var(--gray);">No check-in or start time yet.</span>')
         +(m.regCloseDate&&m.regCloseTime?'<br>\u{1F4DD} Registration closes '+esc(tnDayLabel(m.regCloseDate))+' at '+esc(tnTimeLabel(m.regCloseTime)):'')
+        +(isCity()&&m.payUrl?'<br>\u{1F4B3} Payment link: '+esc(m.payUrl):'')
         +' <a href="javascript:void(0)" onclick="tnEditLoc(true)" style="color:var(--red);font-weight:700;">Edit details</a></div>';
     }
     var statusText=!open?tnStatusLabel(m.status)
@@ -22150,7 +22189,7 @@ function tnCardRender(){
         +'</div>';
       if(!open) html+='<div style="font-weight:700;font-size:13px;margin-top:8px;">Ready to open registration?</div>'+tnReadinessHtml(tnReadiness(m,divs),esc)
         +(canOpen?'':'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(schedIssue&&divIds.length&&hasLoc?schedIssue+'.':'Open registration tells you what is still missing.')+'</div>');
-      html+='<div style="font-size:12px;color:var(--gray);margin-top:6px;line-height:1.5;">'+(open
+      if(!isCity()) html+='<div style="font-size:12px;color:var(--gray);margin-top:6px;line-height:1.5;">'+(open
         ?'Each division, except 6v6, is listed on the CourtSense partner page while registration is open.'
         :'Opening registration also lists each division, except 6v6, on the CourtSense partner page.')+'</div>';
     }
@@ -30822,6 +30861,82 @@ var _ncOrig={};
     if(b&&typeof b.innerHTML==='string') b.innerHTML=b.innerHTML.split(' The shared PIN keeps working during the transition.').join('');
     ncRenderClubSettings();
   };
+})();
+
+// ── The city layer ───────────────────────────────────────────
+// Runs after the new club layer, for a city only. Tournaments stay off the pickup partner page,
+// staff are added by email (/club/staff, owner only), and the tournament words read as a city's.
+var _cityStaff={owner:false,list:[]};
+function cityStaffHtml(){
+  var me=null; try{ me=JSON.parse(sessionStorage.getItem('csCoachSession')||'null'); }catch(e){}
+  var myId=me&&me.accountId, owner=_cityStaff.owner, inp='style="flex:1;min-width:130px;"';
+  var rows=_cityStaff.list.map(function(p){
+    var id=ncQ(p.accountId), nm=p.displayName||'Staff member', own=p.role==='owner';
+    return '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--gray-lighter);flex-wrap:wrap;">'
+      +'<span style="flex:1;min-width:140px;font-weight:600;font-size:15px;">'+ncEsc(nm)+(p.accountId===myId?' <span style="font-size:12px;color:var(--gray);font-weight:400;">(you)</span>':'')+'</span>'
+      +(own?'<span class="tier-badge" style="background:#082A4F;color:#fff;">Owner</span>':'')
+      +(owner&&!own?'<button class="btn btn-small btn-secondary" onclick="cityStaffDo(\'transfer\',\''+id+'\')">Make owner</button><button class="btn btn-small btn-danger" onclick="cityStaffDo(\'remove\',\''+id+'\')">Remove</button>':'')
+      +'</div>';
+  }).join('');
+  return '<div class="card"><div class="card-title"><span class="bar"></span> Staff</div>'
+    +'<p style="font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:8px;">Everyone here can set up and run tournaments. Each person signs in with their own email.</p>'+rows
+    +(owner?'<div style="font-weight:700;font-size:14px;margin:16px 0 6px;">Add a staff member</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;"><input class="form-input" id="city-first" placeholder="First name" aria-label="First name" maxlength="40" autocomplete="off" '+inp+'><input class="form-input" id="city-last" placeholder="Last name" aria-label="Last name" maxlength="40" autocomplete="off" '+inp+'></div>'
+      +'<input class="form-input" type="email" id="city-email" placeholder="Work email" aria-label="Work email" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin-top:8px;width:100%;">'
+      +'<button class="btn btn-small" id="city-add" style="background:#082A4F;color:#fff;border:none;margin-top:10px;" onclick="cityStaffAdd()">Add and email them</button>'
+      +'<div style="font-size:12px;color:var(--gray);margin-top:8px;line-height:1.5;">They get an email with a sign-in link. If they lose it before setting a password, add them again to send a new one.</div>'
+      :'<div style="font-size:12px;color:var(--gray);margin-top:10px;">Only the owner can change this list.</div>')+'</div>';
+}
+async function cityStaffLoad(){
+  var box=document.getElementById('exec-mgmt-card'), tok=tnScToken(); if(!box) return;
+  if(!tok){ box.innerHTML=''; return; }
+  var r=await csWorkerPost('/auth/exec-list',{dbRoot:DB_ROOT,token:tok});
+  if(!r.ok||!Array.isArray(r.j.execs)){ box.innerHTML='<div class="card"><p style="font-size:13px;color:var(--gray);">Could not load the staff list. Check your connection, or sign in again.</p></div>'; return; }
+  var me=null; try{ me=JSON.parse(sessionStorage.getItem('csCoachSession')||'null'); }catch(e){}
+  _cityStaff.list=r.j.execs;
+  _cityStaff.owner=r.j.execs.some(function(e){ return e.role==='owner'&&me&&e.accountId===me.accountId; });
+  box.innerHTML=cityStaffHtml();
+}
+var _cityBusy=false;
+async function cityStaffSend(body,done){
+  if(_cityBusy) return; _cityBusy=true;
+  try{ var r=await ncExec('/club/staff',body); if(r.ok){ toast(done(r.j)); await cityStaffLoad(); } }
+  finally{ _cityBusy=false; }
+}
+function cityStaffAdd(){
+  var v=function(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+  var b={action:'add',firstName:v('city-first'),lastName:v('city-last'),email:v('city-email')};
+  if(!b.firstName||!b.lastName){ toast('Enter a first and last name'); return; }
+  if(!/^\S+@\S+\.\S+$/.test(b.email)){ toast('Enter a full email address'); return; }
+  return cityStaffSend(b,function(j){ return !j.emailed?'Added, but the email did not send. Add them again to resend it.':j.again?'Email sent again':'Added. Their email is on its way.'; });
+}
+function cityStaffDo(action,id){
+  var p=_cityStaff.list.filter(function(x){ return x.accountId===id; })[0]; if(!p) return;
+  var nm=p.displayName||'this person';
+  if(!confirm(action==='remove'?'Remove '+nm+' from the staff? They can no longer sign in here.':'Make '+nm+' the owner? You stay on the staff, but only the owner can change this list.')) return;
+  return cityStaffSend({action:action,accountId:id},function(){ return action==='remove'?'Removed':'Ownership moved'; });
+}
+(function cityLayer(){
+  if(!isCity()) return;
+  // Nothing goes on the pickup partner page. The worker refuses a city's listing too.
+  tnListingUpdates=function(){ return Promise.resolve({updates:{}, problems:[], unlisted:[]}); };
+  tnOpenedText=function(){ return 'Registration is open. Share the sign-up link'; };
+  renderExecManagement=function(){ return cityStaffLoad(); };
+  ncRenderClubSettings=function(){};
+  renderRoster=function(){};
+  refreshTab=function(id){ if(id==='tournaments') _ncOrig.refreshTab(id); else if(id==='settings') cityStaffLoad(); };
+  var _confirm=window.confirm.bind(window);
+  window.confirm=function(m){ return _confirm(cityWords(m)); };
+  try{
+    var st=document.createElement('style'); st.textContent='#tab-settings > *:not(#exec-mgmt-card){display:none !important;}'; document.head.appendChild(st);
+    // Text the tournament tools draw is reworded as it lands, before it is painted.
+    var fix=function(n){
+      if(n.nodeType===3){ var w=cityWords(n.nodeValue); if(w!==n.nodeValue) n.nodeValue=w; return; }
+      if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) for(var c=n.firstChild;c;c=c.nextSibling) fix(c);
+    };
+    fix(document.body);
+    new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.type==='characterData') fix(m.target); else m.addedNodes.forEach(fix); }); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  }catch(e){}
 })();
 
 initFB();

@@ -1476,6 +1476,22 @@ var CP = {
     var m = String((cfg.dbRoots && cfg.dbRoots.matches) || '');
     return m !== 'grass_club_matches' && m.indexOf('demo_') !== 0;
   },
+  // A city or parks department (config.club.org 'city'): tournaments only, run by staff.
+  isCity: function(cfg){ return CP.isNewClub(cfg) && cfg.club.org === 'city'; },
+  // The same words as the app's cityWords (a check keeps them equal).
+  cityWords: function(s){
+    return String(s==null?'':s)
+      .replace(/\bthe exec team\b/g,'the staff').replace(/\bThe exec team\b/g,'The staff')
+      .replace(/\b(a|A)n exec\b(?! (?:session|call|account)\b)/g,'$1 staff member').replace(/\b(a|A)nother exec\b/g,'$1nother staff member')
+      .replace(/\b(set by|own|your|Your|or) exec\b/g,'$1 staff').replace(/\bfor execs\b/g,'for staff').replace(/\bExec only\b/g,'Staff only')
+      .replace(/\ba club (member|tournament)\b/g,'a $1').replace(/\bthe club app\b/g,'your app').replace(/\bfor this club\b/g,'here').replace(/\bthe club owner\b/g,'the owner').replace(/\bClub tournament\b/g,'Tournament').replace(/\bClub (Live|Court Scoring|Tournament)\b/g,'$1');
+  },
+  // A city's own payment page for a tournament, or ''. The same rule as the worker's tnPayUrlOk.
+  payUrl: function(cfg, meta){
+    var v = CP.isCity(cfg) && meta ? meta.payUrl : '';
+    if(typeof v !== 'string' || !v || v.length > 300 || /[\s<>"'\\]/.test(v)) return '';
+    try { var u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) ? v : ''; } catch(e){ return ''; }
+  },
   slugOk: function(s){ return typeof s === 'string' && s.length <= 80 && /^[a-z0-9]+([_-][a-z0-9]+)*$/.test(s); },
   name: function(cfg){ return String((cfg.club && cfg.club.tenantName) || cfg.displayName || cfg.schoolName || 'Club').slice(0, 60); },
   short: function(cfg){
@@ -1546,6 +1562,20 @@ function cpPaint(){
 function cpFail(){
   document.body.innerHTML = '<p style="padding:32px 16px;font-family:Barlow,system-ui,sans-serif;font-size:17px;text-align:center;">We could not load this page. Check your connection and refresh.</p>';
 }
+// A city's page: no partner board, and every line reads as a city's before it is painted.
+function cpCity(){
+  document.documentElement.classList.add('city');
+  var st = document.createElement('style'); st.textContent = '.city .partner{display:none !important;}'; document.head.appendChild(st);
+  var fix = function(n){
+    if(n.nodeType === 3){ var w = CP.cityWords(n.nodeValue); if(w !== n.nodeValue) n.nodeValue = w; return; }
+    if(n.nodeType === 1 && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) for(var c = n.firstChild; c; c = c.nextSibling) fix(c);
+  };
+  var ask = window.confirm.bind(window);
+  window.confirm = function(m){ return ask(CP.cityWords(m)); };
+  document.title = CP.cityWords(document.title);
+  fix(document.body);
+  new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); }); }).observe(document.body, { childList:true, subtree:true, characterData:true });
+}
 // Load the club named by ?slug=, then run the page. page: see CP.fallback.
 function cpStart(page, run){
   var slug = String(new URLSearchParams(location.search).get('slug') || '').trim().toLowerCase();
@@ -1558,6 +1588,7 @@ function cpStart(page, run){
     CLUB = { slug: slug, cfg: cfg, base: String(cfg.dbRoots.matches), name: CP.name(cfg), short: CP.short(cfg) };
     if(typeof SLUG !== 'undefined') SLUG = slug;
     cpPaint();
+    if(CP.isCity(cfg)) cpCity();
     run();
   }).catch(cpFail);
 }
