@@ -508,12 +508,19 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   // unsubscribe footer, refuses anyone it should not email, and sends only what was previewed.
   // A blank it cannot fill from the card stays in { }, and the worker refuses it until filled.
   const ONE_TEMPLATES = {
-    college_club: { name: 'College club', subject: '{Club}: tryouts, squads and practice check-in in one app', label: 'See a sample club', url: 'https://courtsense.app/club-demo/',
+    college_club: { name: 'College club', subject: '{Club}: tryouts, squads and practice check-in in one app', label: 'See a sample club', url: 'https://courtsense.app/club-demo/', src: ['bd-club', 'school'],
       body: "Hi {First},\n\nI'm Mark McNees. I built CourtSense, an app for running a volleyball club. Take tryout attendance, build squads, check members in to practice by phone, and message the whole club or one squad.\n\n[button]\n\nIt's free through 2027, and players never pay. The only fee is your feedback.\n\nReply by January 15 and I'll set your club up myself." },
-    parks_rec: { name: 'Parks and Rec', subject: 'Volleyball leagues in {City}', label: 'See how it works', url: 'https://courtsense.app/league/tour/',
-      body: "Hi {First},\n\nI'm Mark McNees. I run volleyball leagues, and I built CourtSense to handle the work: scheduling, scoring, standings and player messages in one place.\n\n[button]\n\nIt's free through 2027, setup included. The only fee is your feedback.\n\nReply by January 15 and I'll set your league up myself." },
+    parks_rec: { name: 'Parks and Rec', subject: 'Volleyball leagues in {City}', label: 'See how it works', url: 'https://courtsense.app/league/tour/', src: ['bd-city', 'city'],
+      body: "Hi {First},\n\nI'm Mark McNees. I love playing in city leagues, and I built CourtSense for the people who run them: scheduling, scoring, standings and player messages in one place.\n\n[button]\n\nIt's free through 2027, setup included. The only fee is your feedback.\n\nReply by January 15 and I'll set your league up myself." },
     blank: { name: 'Blank', subject: '', label: '', url: '', body: 'Hi {First},\n\n' },
   };
+  // The button link with this card's sign-up source: bd-club-<club> or bd-city-<city>, 40
+  // characters at most (what /signup-source.js keeps), or the first part alone with no name.
+  function oneUrl(t, c){
+    if(!t.src) return t.url;
+    const slug = String(c[t.src[1]] || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-/, '');
+    return t.url + '?src=' + (t.src[0] + '-' + slug).slice(0, 40).replace(/-$/, '');
+  }
   const ONE_WHY = { no_email: 'This card has no email.', not_now: 'Marked Not now, so it cannot be sent.', unsubscribed: 'They unsubscribed, so it cannot be sent.', bounced: 'An earlier email to this address bounced, so it cannot be sent.', already_sent: 'This exact email already went to them.', stuck: 'This email was left mid-send. Check Resend first.' };
   function onePanel(c, hooks){
     const box = el('section', 'camp wide');
@@ -540,7 +547,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       return s.replace(/\{(First|Club|City)\}/g, (m, k) => (v[k] || '').trim() || m);
     }
     function stale(){ print = ''; send.disabled = true; frame.hidden = true; say.textContent = ''; bad.hidden = true; const q = box.querySelector('.confirm'); if(q) q.remove(); }
-    function load(){ const t = ONE_TEMPLATES[pickT.value]; subject.value = fill(t.subject); text.value = fill(t.body); label.value = t.label; url.value = t.url; stale(); }
+    function load(){ const t = ONE_TEMPLATES[pickT.value]; subject.value = fill(t.subject); text.value = fill(t.body); label.value = t.label; url.value = oneUrl(t, c); stale(); }
     function showBad(m){ bad.hidden = !m; bad.textContent = m || ''; }
     function lock(on){ busy = on; [pv, test, pickT, subject, text, label, url].forEach(x => { x.disabled = on; }); send.disabled = on || !print; }
     const ask = (action, more) => post('/admin/bd/one-to-one', Object.assign({ action, id: c.id, subject: subject.value, body: text.value, buttonLabel: label.value, buttonUrl: url.value }, more || {}));

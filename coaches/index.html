@@ -59,10 +59,12 @@ blockquote p{font-size:19px;font-style:italic;color:var(--ink);}
 blockquote cite{display:block;margin-top:8px;font-style:normal;font-weight:600;color:var(--slate);font-size:15px;}
 .video{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:var(--navy);color:#ffffff;text-decoration:none;}
 .video .play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;}
-.video .btn-play{width:72px;height:72px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;}
+.video .btn-play{flex:none;width:72px;height:72px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;}
 .video .btn-play::after{content:'';border-style:solid;border-width:14px 0 14px 24px;border-color:transparent transparent transparent var(--navy);margin-left:6px;}
-.video .vlabel{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1.2px;}
+.video .vlabel{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1.2px;line-height:1.1;}
 .video .vsub{font-size:14px;color:#cfe0ee;}
+.lead + .video{margin-bottom:22px;}
+@media (max-width:480px){.video .play{gap:8px;padding:10px 16px;}.video .btn-play{width:56px;height:56px;}}
 .video:focus-visible{outline:3px solid var(--gold);outline-offset:3px;}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
 .vcap{color:var(--slate);font-size:14.5px;margin-top:8px;}
@@ -94,6 +96,10 @@ footer a:hover{text-decoration:underline;}
   <div class="kicker">For Florida high school beach coaches</div>
   <h1>From Sign-up to Signing Day</h1>
   <p class="lead">One app for your beach program, from the first tryout sign-up to the day your seniors commit. Less time on paperwork, more time with your team.</p>
+
+  <a class="video" href="https://youtu.be/cxWfFq1vS84" data-yt="cxWfFq1vS84" data-title="You coach. CourtSense handles the parents." target="_blank" rel="noopener" aria-label="Play the one minute coach video">
+    <span class="play"><span class="btn-play" aria-hidden="true"></span><span class="vlabel">You coach. CourtSense handles the parents.</span><span class="vsub">One minute</span></span>
+  </a>
 
   <div class="offer">
     <strong>Free for the 2027 season.</strong> Join by January 15, 2027 and your program uses CourtSense free all season. The only fee is feedback.
@@ -139,7 +145,7 @@ footer a:hover{text-decoration:underline;}
   <a class="cs-fv" href="/videos/high-school.mp4" data-fv="Watch the high school tour"><span class="cs-fv-pic"><img src="/videos/high-school.jpg" alt="" loading="lazy" width="72" height="128"></span><span><span class="cs-fv-t">Watch the high school tour</span><span class="cs-fv-s">Score live, message families, and see what parents and fans see.</span></span></a>
 
   <h2>The lineup exchange in 90 seconds</h2>
-  <a class="video" id="video" href="https://youtu.be/nvgYD7Uz_ks" target="_blank" rel="noopener" aria-label="Play the 90-second lineup exchange video">
+  <a class="video" href="https://youtu.be/nvgYD7Uz_ks" data-yt="nvgYD7Uz_ks" data-title="The CourtSense lineup exchange in 90 seconds" target="_blank" rel="noopener" aria-label="Play the 90-second lineup exchange video">
     <span class="play"><span class="btn-play" aria-hidden="true"></span><span class="vlabel">Watch the lineup exchange</span><span class="vsub">90 seconds</span></span>
   </a>
   <p class="vcap">Both coaches post. Lineups stay hidden until both are in or the dual starts, then both reveal and lock.</p>
@@ -168,19 +174,20 @@ footer a:hover{text-decoration:underline;}
     for(var i = 0; i < links.length; i++) links[i].href = '/coach/?src=' + encodeURIComponent(src);
   }
 
-  // The video loads from YouTube only when tapped; until then nothing is fetched from YouTube.
-  var v = document.getElementById('video');
-  v.addEventListener('click', function(ev){
+  // Each video loads from YouTube only when tapped; until then nothing is fetched from YouTube.
+  var vids = document.querySelectorAll('a[data-yt]');
+  for(var j = 0; j < vids.length; j++) vids[j].addEventListener('click', play);
+  function play(ev){
+    var v = ev.currentTarget, f = document.createElement('iframe');
     ev.preventDefault();
-    var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/nvgYD7Uz_ks?autoplay=1&rel=0';
-    f.title = 'The CourtSense lineup exchange in 90 seconds';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + v.getAttribute('data-yt') + '?autoplay=1&rel=0';
+    f.title = v.getAttribute('data-title');
     f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.allowFullscreen = true;
     v.innerHTML = '';
     v.appendChild(f);
     v.removeAttribute('href');
-  });
+  }
 })();
 </script>
 
