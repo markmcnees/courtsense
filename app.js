@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.277';
+const APP_VERSION='1.1.278';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -18648,14 +18648,14 @@ var TN_PICKUP_BY='club:fsu_grass'; // not an account id, so pickup leaves listin
 var TN_PICKUP_FIELDS=['id','name','startDate','endDate','days','location','locationAddress','eventUrl','surface','format',
   'organizer','createdBy','createdByName','createdAt','status','source','clubTid','clubDivId'];
 // The schedule fields this card writes on meta (all Eastern time; regClosesAt is epoch ms).
-var TN_SCHEDULE_FIELDS=['regCloseDate','regCloseTime','regClosesAt','checkInTime','startTime','endTime','tz'];
+var TN_SCHEDULE_FIELDS=['regCloseDate','regCloseTime','regClosesAt','checkInTime','startTime','endTime','tz','moreDays'];
 var TN_TZ='America/New_York';
 var TN_CATEGORIES=[['coed','Coed'],['mens',"Men's"],['womens',"Women's"],['open','Open']];
 var _tnList=null;          // { tid: tournament node } from the scoped listener, null until first read
 var _tnRef=null, _tnHandler=null;
 function tnUiDefaults(){ return {tid:'', newOpen:false, newName:'', newDate:'2026-10-11', newLoc:'', newAddr:'',
   newRegDate:'', newRegTime:'23:59', newCheck:'', newStart:'', newEnd:'',
-  locOpen:false, loc:'', addr:'', regDate:'', regTime:'', check:'', start:'', end:'', div:null, busy:false, move:null}; }
+  locOpen:false, loc:'', addr:'', regDate:'', regTime:'', check:'', start:'', end:'', more:[], div:null, busy:false, move:null}; }
 // Tournaments this device already auto-closed at their deadline, so a render never loops.
 var _tnAutoClosed={};
 var _tnUi=tnUiDefaults();
@@ -19355,6 +19355,13 @@ function tnScheduleIssue(sch,forOpen){
   if(sch.endTime&&!tm.test(sch.endTime)) return 'End time does not look right';
   if(sch.endTime&&sch.startTime&&sch.endTime<=sch.startTime) return 'End time should be after play starts';
   if(sch.checkInTime&&sch.startTime&&sch.checkInTime>sch.startTime) return 'Check-in should be at or before play starts';
+  var bad=''; tnArr(sch.moreDays).forEach(function(x){
+    if(bad||!x) return;
+    var on=tnDayLabel(x.date)||'the extra day';
+    if(!tm.test(x.checkInTime||'')||!tm.test(x.startTime||'')) bad='Add a check-in time and a play start time for '+on;
+    else if(x.checkInTime>x.startTime) bad='Check-in should be at or before play starts on '+on;
+  });
+  if(bad) return bad;
   if(forOpen){
     if(!(typeof sch.regClosesAt==='number'&&sch.regClosesAt>Date.now())) return 'Set a registration deadline in the future before opening registration';
     if(!sch.checkInTime||!sch.startTime) return 'Add a check-in time and a play start time before opening registration';
@@ -19368,6 +19375,50 @@ function tnScheduleFrom(regDate,regTime,check,start,end){
   return {regCloseDate:d||null, regCloseTime:t||null, regClosesAt:(d&&t)?tnNyEpoch(d,t):null,
     checkInTime:String(check||'').trim()||null, startTime:String(start||'').trim()||null, endTime:String(end||'').trim()||null, tz:TN_TZ};
 }
+// Extra days as the forms hold them, [{check, start}], to meta.moreDays: each one the next day.
+function tnMoreFrom(date,more){
+  return tnArr(more).slice(0,tnMaxDays()-1).map(function(x,i){ return {date:tnDayPlus(date,i+1), checkInTime:String(x.check||''), startTime:String(x.start||'')}; });
+}
+function tnDayPlus(dateStr,n){
+  var d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr||'')); if(!d) return '';
+  return new Date(Date.UTC(+d[1],+d[2]-1,+d[3]+n)).toISOString().slice(0,10);
+}
+// The extra day rows and the Add a day button. more: [{check, start}]; fn: the handler, called
+// with 'add', 'remove' (the last day) or a field name, then the row and the value.
+function tnMoreHtml(date,more,fn,id,h){
+  var esc=h.esc, one=function(k,label,i,v){ return '<div><label style="'+h.lbl+'" for="'+id+k+i+'">'+label+'</label><input type="time" class="form-input" id="'+id+k+i+'" value="'+esc(v||'')+'" onchange="'+fn+'(\''+k+'\','+i+',this.value)" style="'+h.inp+'"></div>'; };
+  return more.map(function(x,i){
+    return '<div style="border-top:1px solid #d9c7cb;margin-top:14px;padding-top:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'
+      +'<div style="font-weight:700;font-size:14px;">Day '+(i+2)+': '+esc(tnDayLabel(tnDayPlus(date,i+1)))+'</div>'+(i===more.length-1?h.btn('Remove',fn+"('remove')",false):'')+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px;">'+one('check','Check-in',i,x.check)+one('start','Play starts',i,x.start)+'</div></div>';
+  }).join('')
+    +(more.length<tnMaxDays()-1?'<div style="margin-top:12px;">'+h.btn('+ Add a day',fn+"('add')",false)+'</div><div style="font-size:12px;color:var(--gray);margin-top:4px;">Up to three days in a row. Then pick the day for each division.</div>':'');
+}
+function tnMoreEdit(more,k,i,v){
+  if(k==='add'){ if(more.length<tnMaxDays()-1) more.push({check:'', start:''}); }
+  else if(k==='remove') more.pop();
+  else if(more[i]) more[i][k]=v;
+  return k==='add'||k==='remove';
+}
+function tnUiMore(k,i,v){ if(tnMoreEdit(_tnUi.more,k,i,v)) tnCardRender(); }
+function tnWizMore(k,i,v){
+  var w=_tnWiz; if(!w) return;
+  if(!tnMoreEdit(w.sched.more,k,i,v)) return;
+  // A division on a day that was just removed goes back to a day that is left.
+  w.divs.forEach(function(d){ var n=w.sched.more.length+1; if(+d.day>n) d.day=String(n); if(+d.playoffDay>n||+d.playoffDay<=+d.day) d.playoffDay=''; });
+  tnCardRender();
+}
+// Plays on and Playoffs on, for a division draft. '' for a one day event.
+function tnDivDayPick(meta,d,set,id,h){
+  var D=tnEventDays(meta); if(D.length<2) return '';
+  var day=Math.min(D.length,+d.day||1), opt=function(v,on,t){ return '<option value="'+v+'"'+(on?' selected':'')+'>'+h.esc(t)+'</option>'; };
+  var field=function(k,label,opts){ return '<div><label style="'+h.lbl+'" for="'+id+k+'">'+label+'</label><select class="form-input" id="'+id+k+'" onchange="'+set+'(\''+k+'\',this.value)" style="'+h.inp+'">'+opts+'</select></div>'; };
+  return field('day','Plays on',D.map(function(x,i){ return opt(i+1,i+1===day,tnDayLabel(x.date)); }).join(''))
+    +(day<D.length?field('playoffDay','Playoffs on',opt('',!(+d.playoffDay>day),'The same day')+D.map(function(x,i){ return i+1>day?opt(i+1,i+1===+d.playoffDay,tnDayLabel(x.date)):''; }).join('')):'');
+}
+function tnDayDraft(d,k,v){ if(!d) return; d[k]=v; if(k==='day'&&+d.playoffDay<=+v) d.playoffDay=''; tnCardRender(); }
+function tnWizDay(k,v){ if(_tnWiz) tnDayDraft(_tnWiz.divs[_tnWiz.idx],k,v); }
+function tnUiDay(k,v){ tnDayDraft(_tnUi.div,k,v); }
 function tnEditLoc(open){
   var t=tnCur(); if(!t) return;
   _tnUi.locOpen=!!open;
@@ -19377,6 +19428,7 @@ function tnEditLoc(open){
     // Default deadline: 11:59 PM the day before the tournament.
     _tnUi.regDate=String(m.regCloseDate||tnDayBefore(m.date)); _tnUi.regTime=String(m.regCloseTime||'23:59');
     _tnUi.check=String(m.checkInTime||''); _tnUi.start=String(m.startTime||''); _tnUi.end=String(m.endTime||'');
+    _tnUi.more=tnEventDays(m).slice(1).map(function(x){ return {check:x.checkInTime, start:x.startTime}; });
   }
   tnCardRender();
 }
@@ -19438,7 +19490,7 @@ function tnNewDivDraft(){
     courts:'1, 2', poolCount:'2', advancePerPool:'2',
     pBestOf:'1', pScoreTo:'21', pCap:'0', pThird:'15', oBestOf:'1', oScoreTo:'21', oCap:'0', oThird:'15',
     pSwitch:'7', pSwitch3:'5', pTto:'1', pTtoAt:'21', oSwitch:'7', oSwitch3:'5', oTto:'1', oTtoAt:'21',
-    oFormat:'single', oThirdPlace:'0', oReset:'1', oSilver:'0', oSilverThird:'0', pMpm:'20', oMpm:'20'};
+    oFormat:'single', oThirdPlace:'0', oReset:'1', oSilver:'0', oSilverThird:'0', pMpm:'20', oMpm:'20', day:'1', playoffDay:''};
 }
 function tnDivDraftFrom(divId,d){
   var p=d.pool||{}, o=d.playoff||{}, c=d.coed||tnCoedDefault(d.teamSize), pl=tnLiveRules(p), ol=tnLiveRules(o);
@@ -19451,7 +19503,7 @@ function tnDivDraftFrom(divId,d){
     oSwitch:String(ol.switchEvery), oSwitch3:String(ol.thirdSetSwitchEvery), oTto:ol.tto?'1':'0', oTtoAt:String(ol.ttoAt),
     oFormat:o.format==='double'?'double':'single', oThirdPlace:o.thirdPlace?'1':'0', oReset:(o.finalReset===undefined||o.finalReset)?'1':'0',
     oSilver:o.silver?'1':'0', oSilverThird:o.silverThirdPlace?'1':'0', pMpm:String(tnMinutesPerMatch(p)), oMpm:String(tnMinutesPerMatch(o)),
-    expected:d.expectedTeams?String(d.expectedTeams):''};
+    expected:d.expectedTeams?String(d.expectedTeams):'', day:String(d.day||1), playoffDay:d.playoffDay?String(d.playoffDay):''};
 }
 function tnEditDiv(divId){
   var t=tnCur(); if(!t) return;
@@ -19550,8 +19602,12 @@ function tnSaveLocation(){
   if(loc.length>80){ toast('Keep the location to 80 characters or fewer'); return; }
   if(addr.length>200){ toast('Keep the address to 200 characters or fewer'); return; }
   var sch=tnScheduleFrom(_tnUi.regDate,_tnUi.regTime,_tnUi.check,_tnUi.start,_tnUi.end);
+  // Written only for an event that has, or had, more than one day.
+  if(_tnUi.more.length||t.meta.moreDays) sch.moreDays=_tnUi.more.length?tnMoreFrom(t.meta.date,_tnUi.more):null;
   var open=t.meta.status==='registration';
   var issue=tnScheduleIssue(sch,open); if(issue){ toast(issue); return; }
+  var off=Object.keys(tnDivs(t)).map(function(k){ return tnDivs(t)[k]; }).filter(function(d){ return d&&Math.max(+d.day||1,+d.playoffDay||1)>_tnUi.more.length+1; })[0];
+  if(off){ toast((off.name||'A division')+' plays on a day you removed. Move it to another day first'); return; }
   var base=DB_ROOT+'/tournaments/'+tid+'/meta/', u={};
   u[base+'location']=loc; u[base+'locationAddress']=addr||null; u[base+'updatedAt']=Date.now();
   Object.keys(sch).forEach(function(k){ u[base+k]=sch[k]; });
@@ -19559,7 +19615,7 @@ function tnSaveLocation(){
   delete _tnAutoClosed[tid];
   var divIds=Object.keys(tnDivs(t)).filter(function(k){ return !!tnDivs(t)[k]; });
   // While open, the partner listings carry the location too, so refresh them.
-  var nt={meta:Object.assign({},t.meta,{location:loc, locationAddress:addr}), divisions:tnDivs(t)};
+  var nt={meta:Object.assign({},t.meta,sch,{location:loc, locationAddress:addr}), divisions:tnDivs(t)};
   _tnUi.busy=true; tnCardRender();
   (open?tnListingUpdates(tid,nt,'list',divIds):Promise.resolve({updates:{},problems:[]})).then(function(L){
     return tnWrite(tid,tnMerge(u,L.updates)).then(function(ok){
@@ -19612,6 +19668,10 @@ function tnDivFromDraft(d){
   var div={name:name, category:d.category, teamSize:size, rosterMax:rmax, courts:courtNums,
     poolCount:poolCount, advancePerPool:adv, pool:pool, playoff:playoff, coed:null};
   var exp=tnIntIn(d.expected,2,64); if(exp) div.expectedTeams=exp;
+  // Saved only when the division is not on day one, or its playoffs are on a later day.
+  var on=tnIntIn(d.day,1,tnMaxDays())||1, poOn=tnIntIn(d.playoffDay,1,tnMaxDays())||0;
+  if(on>1) div.day=on;
+  if(poOn>on) div.playoffDay=poOn;
   if(d.category==='coed'){
     var mg=tnIntIn(d.minGuys,0,12), mf=tnIntIn(d.minGirls,0,12);
     if(mg==null||mf==null){ return {error:'Coed minimums must be whole numbers'}; }
@@ -20031,6 +20091,12 @@ function tnGdPrev(t,divId){ return (((t&&t.poolsPrev)||{})[divId])||null; }
 // After pools change, once the pools email has gone out: offer to send it again.
 function tnGdPoolsChanged(t){
   var at=((t&&t.meta&&t.meta.notify)||{}).poolsSentAt;
+  if(tnEventDays((t||{}).meta).length>1){
+    // Only the changed division's day, and only when that day's schedules already went out.
+    var n=tnDivDays(t.meta,tnDivs(t)[_tnGd.div]).day+1;
+    if(typeof (t.meta.notify||{})['poolsDay'+n]==='number') tnNotifyResend('pools','Pools changed. Send the '+tnDayLabel(tnEventDays(t.meta)[n-1].date)+' schedules again? Each player gets a fresh link, and their older links stop working.',n);
+    return;
+  }
   if(typeof at==='number') tnNotifyResend('pools','Pools changed. Resend the pools email? Each player gets a fresh link, and their older links stop working.');
 }
 function tnGdLockSeeds(){
@@ -20152,7 +20218,9 @@ function tnGdStart(){
   var t=tnCur(); if(!t||_tnUi.busy||t.meta.status!=='setup') return;
   var any=tnGdDivIds(t).some(function(d){ return tnGdHasPools(t,d); });
   if(!any){ toast('Save pools for at least one division first'); return; }
-  if(!window.confirm('Start pool play? Team rosters freeze for players: withdrawing, adding a player and dropping a team will all need an exec from here on.')) return;
+  if(!window.confirm(tnEventDays(t.meta).length>1
+    ?'Start pool play? Team rosters freeze for players in the divisions that play on the first day. Teams on a later day can still change players until their day begins.'
+    :'Start pool play? Team rosters freeze for players: withdrawing, adding a player and dropping a team will all need an exec from here on.')) return;
   var tid=_tnUi.tid, base=DB_ROOT+'/tournaments/'+tid+'/meta/', u={};
   u[base+'status']='pools'; u[base+'updatedAt']=Date.now();
   _tnUi.busy=true; tnCardRender();
@@ -20298,7 +20366,7 @@ function tnGdHtml(t,h){
 
   if(status==='setup'){
     var anyPools=ids.some(function(d){ return tnGdHasPools(t,d); });
-    html+='<div style="font-size:12px;color:var(--gray);line-height:1.5;margin:6px 0;">Seed each division, save its pools, then start pool play. Starting freezes team changes for players.</div>'
+    html+='<div style="font-size:12px;color:var(--gray);line-height:1.5;margin:6px 0;">Seed each division, save its pools, then start pool play. '+(tnEventDays(m).length>1?'Starting freezes team changes for players on the first day. Later days freeze when they begin.':'Starting freezes team changes for players.')+'</div>'
       +(anyPools?'<div style="margin:8px 0;">'+btn('Start pool play','tnGdStart()',true,'background:var(--red);color:var(--on-red);')+'</div>':'');
   } else {
     html+='<div style="font-size:13px;margin:6px 0;">Status: <strong>'+esc(tnStatusLabel(status))+'</strong></div>'+tnNotifyHtml(t,h);
@@ -20413,7 +20481,7 @@ function tnGdPoolsHtml(t,pools,R,esc,rowsById,scoring,btn,div,seedOf){
     // round is shaded while pool play is on.
     var grid=tnPoolGrid(p,btn&&matches.length?tnDivTimes(t,tnDivOfMid(t,String(matches[0].mid||''))):{});
     if(grid.waves){
-      var cur=(btn&&t.meta&&t.meta.status==='pools')?(grid.rows.filter(function(r){ return r.mids.some(function(mid){ return !(R&&R[mid]); }); })[0]||{}).wave:null;
+      var cur=(btn&&t.meta&&!tnNotYet(t.meta,div,false,Date.now())&&(t.meta.status==='pools'||(t.meta.status==='playoffs'&&tnEventDays(t.meta).length>1)))?(grid.rows.filter(function(r){ return r.mids.some(function(mid){ return !(R&&R[mid]); }); })[0]||{}).wave:null;
       h+='<div style="font-size:12px;font-weight:700;color:var(--gray);margin-top:8px;">Who plays, refs, and sits</div>'
         +tnPoolGridHtml(grid,{name:function(id){ return esc(tnShortName(T[id]&&T[id].name)); }, about:tnAboutLabel, now:cur});
     }
@@ -20547,8 +20615,12 @@ function tnPoStart(){
   var t=tnCur(); if(!t||_tnUi.busy||t.meta.status!=='pools') return;
   var missing=tnGdDivIds(t).filter(function(d){ return tnGdHasPools(t,d)&&!tnPoBracket(t,d); });
   if(missing.length===tnGdDivIds(t).filter(function(d){ return tnGdHasPools(t,d); }).length){ toast('Save playoffs for at least one division first'); return; }
-  if(missing.length&&!window.confirm('No playoffs are saved yet for: '+missing.map(function(d){ return tnDivs(t)[d].name||d; }).join(', ')+'. Start playoffs anyway?')) return;
-  if(!missing.length&&!window.confirm('Start playoffs? The live page and every team switch to the brackets.')) return;
+  // On a later day: not missing, just not played yet.
+  var later=missing.filter(function(d){ return !!tnNotYet(t.meta,tnDivs(t)[d],true,Date.now()); });
+  missing=missing.filter(function(d){ return later.indexOf(d)<0; });
+  var still=later.length?' Still to play: '+later.map(function(d){ return (tnDivs(t)[d].name||d)+' ('+tnNotYet(t.meta,tnDivs(t)[d],true,Date.now())+')'; }).join(', ')+'. You can save those playoffs when their pool play is done.':'';
+  if(missing.length&&!window.confirm('No playoffs are saved yet for: '+missing.map(function(d){ return tnDivs(t)[d].name||d; }).join(', ')+'. Start playoffs anyway?'+still)) return;
+  if(!missing.length&&!window.confirm(later.length?'Start playoffs for the divisions that are ready?'+still:'Start playoffs? The live page and every team switch to the brackets.')) return;
   var tid=_tnUi.tid, base=DB_ROOT+'/tournaments/'+tid+'/meta/', u={};
   u[base+'status']='playoffs'; u[base+'updatedAt']=Date.now();
   _tnUi.busy=true; tnCardRender();
@@ -21103,7 +21175,7 @@ function tnFillBtn(label,onclick){
 }
 function tnWizOpen(){
   if(_tnUi.busy){ toast('Saving a change. Try again in a moment.'); return; }
-  _tnWiz={step:1, idx:0, open:false, b:{name:'', date:'', loc:'', addr:''}, sched:{regDate:'', regTime:'23:59', check:'', start:'', end:''}, divs:[]};
+  _tnWiz={step:1, idx:0, open:false, b:{name:'', date:'', loc:'', addr:''}, sched:{regDate:'', regTime:'23:59', check:'', start:'', end:'', more:[]}, divs:[]};
   tnCardRender();
 }
 function tnWizClose(){ if(_tnWiz&&(_tnWiz.b.name||_tnWiz.divs.length)&&!window.confirm('Leave the setup? What you entered here is not saved.')) return; _tnWiz=null; tnCardRender(); }
@@ -21148,6 +21220,7 @@ function tnWizMeta(){
   if(String(w.b.loc||'').trim()) m.location=String(w.b.loc).trim();
   if(String(w.b.addr||'').trim()) m.locationAddress=String(w.b.addr).trim();
   Object.keys(sch).forEach(function(k){ if(sch[k]!=null) m[k]=sch[k]; });
+  if(w.sched.more.length) m.moreDays=tnMoreFrom(w.b.date,w.sched.more);
   return m;
 }
 // What a step needs before Next. '' when it is fine.
@@ -21219,23 +21292,27 @@ function tnReadinessHtml(items,esc){
 }
 function tnDur(min){ var h=Math.floor(min/60), m=Math.round(min%60); return (h?h+' hr':'')+(h&&m?' ':'')+(m||!h?m+' min':''); }
 // Day at a glance for the wizard's divisions (or a tournament's), by expected team counts.
-function tnDayGlanceHtml(divDrafts,sched,esc){
+function tnDayGlanceHtml(divDrafts,sched,esc,meta){
+  var many=tnEventDays(meta).length>1;
   if(!sched.start) return '<div style="font-size:13px;color:var(--gray);">Add a play start time to see the day at a glance.</div>';
   var latest=null, lines=divDrafts.map(function(d){
     var courts=String(d.courts||'').split(',').map(function(x){ return tnIntIn(x.trim(),1,99); }).filter(function(x){ return x!=null; });
     var fmtOf=function(pre){ return {bestOf:d[pre+'BestOf']==='3'?3:1, minutesPerMatch:tnIntIn(d[pre+'Mpm'],5,180)||undefined}; };
     var po=Object.assign(fmtOf('o'),{format:d.oFormat, thirdPlace:d.oThirdPlace==='1', finalReset:d.oReset==='1', silver:d.oSilver==='1', silverThirdPlace:d.oSilverThird==='1'});
-    var e=tnEstimateDay({teams:tnIntIn(d.expected,2,64)||8, poolSize:tnIntIn(d.poolSize,2,12)||4, adv:tnIntIn(d.advancePerPool,1,16)||2, courts:courts, startTime:sched.start, pool:fmtOf('p'), playoff:po});
+    var ck=tnDivClock(meta,{day:d.day, playoffDay:d.playoffDay||null});
+    var e=tnEstimateDay({teams:tnIntIn(d.expected,2,64)||8, poolSize:tnIntIn(d.poolSize,2,12)||4, adv:tnIntIn(d.advancePerPool,1,16)||2, courts:courts, startTime:ck.startTime||sched.start, dayOffset:ck.dayOffset, playoffAt:ck.playoffAt, pool:fmtOf('p'), playoff:po});
     var nm='<strong>'+esc(d.name||'Division')+'</strong>';
     if(e.error) return nm+': '+esc(e.error)+'.';
-    if(latest==null||e.finish>latest) latest=e.finish;
+    // The end time is day one's, so only what finishes on day one is held to it.
+    var d1=ck.dayOffset?null:ck.playoffAt!=null?e.poolEnd:e.finish;
+    if(d1!=null&&(latest==null||d1>latest)) latest=d1;
     var sz=e.poolSizes.filter(function(x,i,a){ return a.indexOf(x)===i; }).join(' or ');
     return nm+': '+(tnIntIn(d.expected,2,64)||8)+' teams in '+e.poolCount+' pool'+(e.poolCount===1?'':'s')+' of '+sz
       +', '+(e.gamesPerTeam.min===e.gamesPerTeam.max?e.gamesPerTeam.min:e.gamesPerTeam.min+' to '+e.gamesPerTeam.max)+' pool games per team. '
       +'Pool play about '+tnDur(e.poolMinutes)+', playoffs ('+e.advancing+' teams) about '+tnDur(e.playoffMinutes)+'.'
       +(e.doubleExtra?' Double elimination adds about '+tnDur(e.doubleExtra)+' over single.':'')
       +(e.silverTeams?' Silver bracket: '+e.silverTeams+' teams'+(e.silverExtra?', adds about '+tnDur(e.silverExtra):', on its own courts')+'.':'')
-      +' Done '+esc(tnAboutLabel(e.finish))+'.';
+      +(ck.playoffAt!=null?' Pool play done '+esc(tnAboutDay(meta,e.poolEnd))+'. Playoffs done '+esc(tnAboutDay(meta,e.finish))+'.':' Done '+esc(many?tnAboutDay(meta,e.finish):tnAboutLabel(e.finish))+'.');
   });
   var warn='';
   if(latest!=null&&sched.end&&tnHHMMToMin(sched.end)!=null&&latest>tnHHMMToMin(sched.end)) warn='<div style="color:#b02a37;font-weight:700;margin-top:6px;">That runs past the '+esc(tnTimeLabel(sched.end))+' end time. Add courts, use bigger pools, or shorten matches.</div>';
@@ -21270,11 +21347,14 @@ function tnWizHtml(h){
     html+='<div style="font-weight:700;font-size:13px;margin-top:8px;">Add a division</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">'
       +TN_PRESETS.map(function(p){ return btn(esc(p.label),"tnWizAddDiv('"+p.key+"')",false); }).join('')+btn('Custom',"tnWizAddDiv('')",false)+'</div>';
   } else if(s===3){
+    if(w.sched.more.length) html+='<div style="font-size:13px;color:var(--gray);">One sign-up deadline covers every day.</div>';
     html+=typed('date','tn-w-regdate','Registration closes',w.sched.regDate||tnDayBefore(w.b.date),'sched.regDate')
       +typed('time','tn-w-regtime','at (Eastern time)',w.sched.regTime||'23:59','sched.regTime')
+      +(w.sched.more.length?'<div style="font-weight:700;font-size:14px;margin-top:14px;">Day 1: '+esc(tnDayLabel(w.b.date))+'</div>':'')
       +typed('time','tn-w-check','Check-in',w.sched.check,'sched.check')
       +typed('time','tn-w-start','Play starts',w.sched.start,'sched.start')
-      +typed('time','tn-w-end','Ends <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.sched.end,'sched.end');
+      +typed('time','tn-w-end','Ends <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.sched.end,'sched.end')
+      +tnMoreHtml(w.b.date,w.sched.more,'tnWizMore','tn-w-m-',h);
   } else if(s===4){
     var d=w.divs[w.idx]||w.divs[0];
     if(w.divs.length>1) html+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">'+w.divs.map(function(x,i){
@@ -21282,6 +21362,7 @@ function tnWizHtml(h){
     }).join('')+'</div>';
     var yn=[['0','Off'],['1','On']];
     html+='<div style="font-weight:700;font-size:14px;">'+esc(d.name||'Division')+'</div>'
+      +tnDivDayPick(tnWizMeta(),d,'tnWizDay','tn-w-',h)
       +field('tn-w-exp','Expected teams',d.expected,'d.expected',' inputmode="numeric"','expected')
       +pick('tn-w-size','Team size',d.teamSize,'d.teamSize',[['2','2 players'],['3','3 players'],['4','4 players'],['6','6 players']],'teamSize')
         +(+d.teamSize===6?'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(TN_SIX_NOTE)+'</div>':'')
@@ -21311,19 +21392,20 @@ function tnWizHtml(h){
       +field('tn-w-ocap','Cap (0 is none)',d.oCap,'d.oCap',' inputmode="numeric"','cap')
       +(d.oBestOf==='3'?field('tn-w-o3','Third set to',d.oThird,'d.oThird',' inputmode="numeric"','third'):'')
       +field('tn-w-ompm','Minutes per match',d.oMpm,'d.oMpm',' inputmode="numeric"','mpm')
-      +'<div style="font-weight:700;font-size:13px;margin-top:14px;">Day at a glance</div>'+tnDayGlanceHtml(w.divs,w.sched,esc);
+      +'<div style="font-weight:700;font-size:13px;margin-top:14px;">Day at a glance</div>'+tnDayGlanceHtml(w.divs,w.sched,esc,tnWizMeta());
   } else {
     var m=tnWizMeta(), dv={};
     w.divs.forEach(function(d,i){ var r=tnDivFromDraft(Object.assign({},d,{poolCount:tnWizPoolCount(d)})); dv['d'+i]=r.div||{courts:[]}; });
-    html+='<div style="font-size:14px;line-height:1.7;"><strong>'+esc(m.name)+'</strong>, '+esc(tnDayLabel(m.date))+(m.location?', '+esc(m.location):'')
-      +'<br>Check in '+esc(tnTimeLabel(m.checkInTime)||'not set')+', play starts '+esc(tnTimeLabel(m.startTime)||'not set')+(m.endTime?', ends around '+esc(tnTimeLabel(m.endTime)):'')
+    html+='<div style="font-size:14px;line-height:1.7;"><strong>'+esc(m.name)+'</strong>, '+esc(tnDaysLabel(m))+(m.location?', '+esc(m.location):'')
+      +(tnEventDays(m).length>1?tnEventDays(m).map(function(x){ return '<br>'+esc(tnDayLabel(x.date)+': '+tnDayTimes(x)); }).join('')
+        :'<br>Check in '+esc(tnTimeLabel(m.checkInTime)||'not set')+', play starts '+esc(tnTimeLabel(m.startTime)||'not set')+(m.endTime?', ends around '+esc(tnTimeLabel(m.endTime)):''))
       +'<br>Registration closes '+esc(m.regCloseDate?tnDayLabel(m.regCloseDate):'not set')+(m.regCloseTime?' at '+esc(tnTimeLabel(m.regCloseTime)):'')
       +'</div><div style="font-size:13px;line-height:1.7;margin-top:6px;">'+w.divs.map(function(d){
         return '<div><strong>'+esc(d.name||'Division')+'</strong>: '+esc(d.teamSize)+' players a side, roster up to '+esc(d.rosterMax)
-          +(d.category==='coed'?', '+esc(tnCoedText(d.minGuys,d.minGirls)):'')+'</div>';
+          +(d.category==='coed'?', '+esc(tnCoedText(d.minGuys,d.minGirls)):'')+(tnEventDays(m).length>1?'. '+esc(tnDivWhen(m,{day:d.day, playoffDay:d.playoffDay||null})):'')+'</div>';
       }).join('')+'</div>'
       +'<div style="font-weight:700;font-size:13px;margin-top:12px;">Ready to open registration?</div>'+tnReadinessHtml(tnReadiness(m,dv),esc)
-      +'<div style="font-weight:700;font-size:13px;margin-top:12px;">Day at a glance</div>'+tnDayGlanceHtml(w.divs,w.sched,esc)
+      +'<div style="font-weight:700;font-size:13px;margin-top:12px;">Day at a glance</div>'+tnDayGlanceHtml(w.divs,w.sched,esc,tnWizMeta())
       +'<label style="display:flex;gap:10px;align-items:center;min-height:48px;font-size:14px;margin-top:10px;"><input type="checkbox" id="tn-w-open" '+(w.open?'checked':'')+' onchange="tnWizSet(\'open\',this.checked)" style="width:22px;height:22px;"> Open registration right away</label>';
   }
   html+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">'
@@ -21340,25 +21422,26 @@ function tnDivTimes(t,divId){
   if(_tnTimes.t!==t) _tnTimes={t:t, map:{}};
   if(!_tnTimes.map[divId]){
     var d=tnDivs(t)[divId]||{};
-    _tnTimes.map[divId]=tnApproxTimes({startTime:t&&t.meta&&t.meta.startTime, poolMpm:tnMinutesPerMatch(d.pool), playoffMpm:tnMinutesPerMatch(d.playoff),
-      pools:tnGdPools(t,divId), bracket:tnPoBracket(t,divId), silver:tnPoSilver(t,divId)}).times;
+    _tnTimes.map[divId]=tnApproxTimes(Object.assign(tnDivClock(t&&t.meta,d),{poolMpm:tnMinutesPerMatch(d.pool), playoffMpm:tnMinutesPerMatch(d.playoff),
+      pools:tnGdPools(t,divId), bracket:tnPoBracket(t,divId), silver:tnPoSilver(t,divId)})).times;
   }
   return _tnTimes.map[divId];
 }
-function tnAboutMid(t,mid){ var d=tnDivOfMid(t,mid); return d?tnAboutLabel(tnDivTimes(t,d)[mid]):''; }
+function tnAboutMid(t,mid){ var d=tnDivOfMid(t,mid); return d?tnAboutDay(t.meta,tnDivTimes(t,d)[mid]):''; }
 
 // ---- Game-day emails (Start pool play, Start playoffs) ---------------------------------
 // The worker sends them in batches; this keeps calling with the run id until none remain.
 var _tnNotify={};
-async function tnNotify(kind,force){
-  var tid=_tnUi.tid, tok=tnScToken(), prev=_tnNotify[kind]||{};
+// day (1 to 3) sends only the divisions on that day of an event of more than one day.
+async function tnNotify(kind0,force,day){
+  var tid=_tnUi.tid, tok=tnScToken(), kind=kind0+(day||''), prev=_tnNotify[kind]||{};
   if(!tok){ _tnNotify[kind]={state:'error', error:'Sign in as an exec again to email schedules.'}; tnCardRender(); return; }
   var runId=(!force&&prev.state==='error'&&prev.runId)?prev.runId:'', sent=prev.state==='error'?(prev.sent||0):0, total=0;
   _tnNotify[kind]={state:'sending', sent:sent}; tnCardRender();
   try {
     for(var guard=0;guard<60;guard++){
       var r=await fetch(AUTH_WORKER+'/club/tournament-notify',{method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({slug:TN_SLUG, tid:tid, exec:tok, kind:kind, force:!!force&&!runId, runId:runId||undefined})});
+        body:JSON.stringify({slug:TN_SLUG, tid:tid, exec:tok, kind:kind0, day:day||undefined, force:!!force&&!runId, runId:runId||undefined})});
       var j=await r.json().catch(function(){ return null; });
       if(!j||j.ok!==true) throw {runId:runId, msg:(j&&j.error)||'The email service did not answer.'};
       if(j.alreadySent){ _tnNotify[kind]={state:'done', already:true}; break; }
@@ -21372,24 +21455,48 @@ async function tnNotify(kind,force){
   tnCardRender();
 }
 // ask (optional) replaces the question, e.g. after pools change.
-function tnNotifyResend(kind,ask){
+function tnNotifyResend(kind,ask,day){
   var what=kind==='pools'?'schedules':'playoff emails';
   if(!window.confirm(ask||('Send the '+what+' again to every player? Each gets a fresh link, and their older links stop working.'))) return;
-  tnNotify(kind,true);
+  tnNotify(kind,true,day);
+}
+// Event of more than one day: the emails, one day at a time. A day shows once a division on it has
+// something to send, and says whether it went out.
+function tnNotifyDay(kind,n){
+  var t=tnCur(); if(!t) return;
+  var on=tnDayLabel((tnEventDays(t.meta)[n-1]||{}).date), sent=typeof (t.meta.notify||{})[kind+'Day'+n]==='number', what=kind==='pools'?'schedules':'playoff emails';
+  if(!window.confirm((sent?'Send the ':'Email the ')+on+' '+what+(sent?' again':'')+'? Each player gets a fresh link, and their older links stop working.')) return;
+  tnNotify(kind,true,n);
+}
+function tnNotifyDaysHtml(t,h,D,line){
+  var out='', rows='', N=t.meta.notify||{};
+  [['pools','schedules'],['playoffs','playoff emails']].forEach(function(k){
+    if(k[0]==='playoffs'&&t.meta.status!=='playoffs') return;
+    D.forEach(function(x,i){
+      var any=tnGdDivIds(t).some(function(d){ var w=tnDivDays(t.meta,tnDivs(t)[d]); return k[0]==='pools'?w.day===i&&tnGdHasPools(t,d):w.playoffDay===i&&!!tnPoBracket(t,d); });
+      if(!any) return;
+      var day=tnDayLabel(x.date).split(',')[0], sent=typeof N[k[0]+'Day'+(i+1)]==='number';
+      out+=line(k[0]+(i+1),day+' '+k[1]);
+      rows+=h.btn((sent?'Resend ':'Email ')+day+' '+k[1],"tnNotifyDay('"+k[0]+"',"+(i+1)+")",!sent);
+    });
+  });
+  return out+(rows?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">'+rows+'</div>':'');
 }
 function tnNotifyHtml(t,h){
   var esc=h.esc, btn=h.btn, st=t.meta.status, sentMeta=(t.meta.notify||{}), out='';
   var line=function(kind,label){
     var n=_tnNotify[kind], at=sentMeta[kind+'SentAt'];
     if(n&&n.state==='sending') return '<div>Emailing '+label+'... '+(n.sent||0)+(n.total?' of '+n.total:'')+'</div>';
-    if(n&&n.state==='error') return '<div style="color:#b02a37;">'+esc(label.charAt(0).toUpperCase()+label.slice(1))+' did not all go out: '+esc(n.error)+' '+btn('Retry',"tnNotify('"+kind+"',false)",false)+'</div>';
+    if(n&&n.state==='error') return '<div style="color:#b02a37;">'+esc(label.charAt(0).toUpperCase()+label.slice(1))+' did not all go out: '+esc(n.error)+' '+btn('Retry',"tnNotify('"+kind.replace(/\d$/,'')+"',false"+(/\d$/.test(kind)?','+kind.slice(-1):'')+")",false)+'</div>';
     if(n&&n.state==='done'&&!n.already) return '<div style="color:#1e7e34;">'+esc(label.charAt(0).toUpperCase()+label.slice(1))+' emailed to '+n.sent+' player'+(n.sent===1?'':'s')+'.</div>';
     if(typeof at==='number') return '<div style="color:#1e7e34;">'+esc(label.charAt(0).toUpperCase()+label.slice(1))+' emailed'+(sentMeta[kind+'Count']?' to '+sentMeta[kind+'Count']+' players':'')+'.</div>';
     return '';
   };
   if(st==='pools'||st==='playoffs'||st==='final') out+=line('pools','schedules');
   if(st==='playoffs'||st==='final') out+=line('playoffs','playoff emails');
-  if(st==='pools'||st==='playoffs'){
+  var D=tnEventDays(t.meta);
+  if(D.length>1){ if(st==='pools'||st==='playoffs') out+=tnNotifyDaysHtml(t,h,D,line); }
+  else if(st==='pools'||st==='playoffs'){
     out+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">'+btn('Resend schedules',"tnNotifyResend('pools')",false)
       +(st==='playoffs'?btn('Resend playoff emails',"tnNotifyResend('playoffs')",false):'')+'</div>';
   }
@@ -22004,28 +22111,31 @@ function tnCardRender(){
     var hasLoc=!!String(m.location||'').trim();
     var deadline=(typeof m.regClosesAt==='number')?m.regClosesAt:null;
     var pastDeadline=open&&deadline!=null&&Date.now()>=deadline;
-    var schedIssue=tnScheduleIssue(m,true);
+    var schedIssue=tnScheduleIssue(m,true), days=tnEventDays(m);
 
     // Status and location.
     html+='<div style="border-top:1px solid var(--border,#eee);margin-top:14px;padding-top:12px;">'
       +'<div style="font-weight:700;font-size:15px;">'+esc(m.name||_tnUi.tid)+'</div>'
-      +'<div style="font-size:13px;color:var(--gray);margin-top:2px;">'+esc(tnDateLabel(m.date))+'</div>';
+      +'<div style="font-size:13px;color:var(--gray);margin-top:2px;">'+esc(days.length>1?tnDaysLabel(m):tnDateLabel(m.date))+'</div>';
     if(_tnUi.locOpen){
       html+='<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:12px;margin-top:10px;">'
         +'<label style="'+lbl+'" for="tn-loc">Location</label>'+txt('tn-loc',_tnUi.loc,"tnSet('loc',this.value)",' maxlength="80"')
         +'<label style="'+lbl+'" for="tn-addr">Address '+opt+'</label>'+txt('tn-addr',_tnUi.addr,"tnSet('addr',this.value)",' maxlength="200"')
         +two('<label style="'+lbl+'" for="tn-regdate">Registration closes</label>'+dte('tn-regdate',_tnUi.regDate,'regDate'),
              '<label style="'+lbl+'" for="tn-regtime">at (Eastern)</label>'+tme('tn-regtime',_tnUi.regTime,'regTime'))
+        +(_tnUi.more.length?'<div style="font-weight:700;font-size:14px;margin-top:14px;">Day 1: '+esc(tnDayLabel(m.date))+'</div>':'')
         +two('<label style="'+lbl+'" for="tn-check">Check-in</label>'+tme('tn-check',_tnUi.check,'check'),
              '<label style="'+lbl+'" for="tn-start">Play starts</label>'+tme('tn-start',_tnUi.start,'start'))
         +'<label style="'+lbl+'" for="tn-end">Ends '+opt+'</label>'+tme('tn-end',_tnUi.end,'end')
+        +tnMoreHtml(m.date,_tnUi.more,'tnUiMore','tn-m-',{esc:esc, btn:btn, inp:inp, lbl:lbl})
         +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">'+btn('Save details','tnSaveLocation()',true)+btn('Cancel','tnEditLoc(false)',false)+'</div></div>';
     } else {
       var sched=[m.checkInTime?'Check-in '+tnTimeLabel(m.checkInTime):'', m.startTime?'play starts '+tnTimeLabel(m.startTime):'', m.endTime?'ends around '+tnTimeLabel(m.endTime):''].filter(Boolean).join(', ');
       html+='<div style="font-size:13px;margin-top:6px;line-height:1.6;">'+(hasLoc
           ?'\u{1F4CD} '+esc(m.location)+(m.locationAddress?'<span style="color:var(--gray);">, '+esc(m.locationAddress)+'</span>':'')
           :'<span style="color:var(--gray);">No location yet.</span>')
-        +(sched?'<br>\u{23F0} '+esc(sched.charAt(0).toUpperCase()+sched.slice(1)):'<br><span style="color:var(--gray);">No check-in or start time yet.</span>')
+        +(days.length>1?days.map(function(x){ return '<br>\u{23F0} '+esc(tnDayLabel(x.date)+': '+(tnDayTimes(x)||'no times yet')); }).join('')
+          :sched?'<br>\u{23F0} '+esc(sched.charAt(0).toUpperCase()+sched.slice(1)):'<br><span style="color:var(--gray);">No check-in or start time yet.</span>')
         +(m.regCloseDate&&m.regCloseTime?'<br>\u{1F4DD} Registration closes '+esc(tnDayLabel(m.regCloseDate))+' at '+esc(tnTimeLabel(m.regCloseTime)):'')
         +' <a href="javascript:void(0)" onclick="tnEditLoc(true)" style="color:var(--red);font-weight:700;">Edit details</a></div>';
     }
@@ -22084,6 +22194,7 @@ function tnCardRender(){
         +(d.category==='coed'&&d.coed?', '+esc(tnCoedText(d.coed.minGuys,d.coed.minGirls)):'')
         +'<br>Courts '+esc(tnArr(d.courts).join(', '))+', '+esc(d.poolCount)+' pool'+(+d.poolCount===1?'':'s')+', top '+esc(d.advancePerPool)+' per pool advance'
         +'<br>Pool: '+esc(fmt(d.pool))+'. Playoff: '+esc(fmt(d.playoff))+'.'
+        +(days.length>1?'<br>'+esc(tnDivWhen(m,d)):'')
         +'<br><strong>'+nReg+'</strong> team'+(nReg===1?'':'s')+' registered</div></div>'
         +'<div style="display:flex;gap:6px;flex-shrink:0;">'+btn('Edit',"tnEditDiv('"+id+"')",false)+btn('Delete',"tnDeleteDiv('"+id+"')",false,'color:#b02a37;border-color:#b02a37;')+'</div>'
         +'</div></div>';
@@ -22131,6 +22242,7 @@ function tnCardRender(){
         +'<div style="font-weight:700;font-size:14px;">'+(d.divId?'Edit division':'New division')+'</div>'
         +'<label style="'+lbl+'" for="tn-d-name">Name</label>'+txt('tn-d-name',d.name,"tnDivSet('name',this.value)",' maxlength="40" placeholder="Coed 4s"')
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px;">'
+        +tnDivDayPick(m,d,'tnUiDay','tn-d-',{esc:esc, inp:inp, lbl:lbl})
         +'<div><label style="'+lbl+'" for="tn-d-cat">Category</label>'+sel('tn-d-cat',d.category,TN_CATEGORIES,'tnDivCategory(this.value)')+'</div>'
         +'<div><label style="'+lbl+'" for="tn-d-size">Team size</label>'+sel('tn-d-size',d.teamSize,[['2','2v2'],['3','3v3'],['4','4v4'],['6','6v6']],'tnDivSize(this.value)')+(+d.teamSize===6?'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(TN_SIX_NOTE)+'</div>':'')+'</div>'
         +'<div><label style="'+lbl+'" for="tn-d-rmax">Roster max</label>'+txt('tn-d-rmax',d.rosterMax,"tnDivSet('rosterMax',this.value)",' inputmode="numeric"')+'</div>'
@@ -23255,7 +23367,7 @@ function clTnRender(){
   var acct=tnMyAccountId();
   var out=[];
   ids.forEach(function(tid){
-    var m=T[tid].meta, st=m.status, d=String(m.date||''), w=when(m.date), live=TN_LIVE_PAGE+'?t='+encodeURIComponent(tid);
+    var m=T[tid].meta, st=m.status, d=String(m.date||''), D=tnEventDays(m), last=D[D.length-1].date, on=D.some(function(x){ return x.date===today; }), w=D.length>1?tnDaysLabel(m):when(m.date), live=TN_LIVE_PAGE+'?t='+encodeURIComponent(tid);
     var head='<div style="font-size:16px;font-weight:700;color:var(--charcoal);">'+esc(m.name||'Club tournament')+(w?', '+esc(w):'')+'</div>';
     var myTeam=((st==='registration'&&(!d||d>=today))||(st==='setup'&&d>today))?tnMemberTeam(T[tid],acct):'';
     if(myTeam){
@@ -23263,14 +23375,14 @@ function clTnRender(){
     } else if(st==='registration'&&(!d||d>=today)){
       out.push(card('Tournament registration is open', head+bigBtn(TN_REG_PAGE+'?t='+encodeURIComponent(tid),'Register a team')
         +(Object.keys(tnDivs(T[tid])).length&&Object.keys(tnDivs(T[tid])).every(function(k){ return +(tnDivs(T[tid])[k]||{}).teamSize===6; })?'':partnerLink)));
-    } else if(st==='pools'||st==='playoffs'||(d===today&&st!=='final')){
+    } else if(st==='pools'||st==='playoffs'||(on&&st!=='final')){
       var mm=tnMemberMatches(T[tid],tnMyAccountId());
-      out.push(card('Tournament today', head+(m.location?'<div style="font-size:13px;color:var(--gray);">'+esc(m.location)+'</div>':'')+bigBtn(live,'Watch live')
+      out.push(card(D.length>1&&!on?'Tournament':'Tournament today', head+(m.location?'<div style="font-size:13px;color:var(--gray);">'+esc(m.location)+'</div>':'')+bigBtn(live,'Watch live')
         +(mm?'<div style="font-weight:700;font-size:14px;margin:12px 0 6px;">'+(mm.waves?'Your day':'Matches')+'</div>'+tnMemberMatchesHtml(T[tid],mm,esc,null)
           +'<div style="font-size:12px;color:var(--gray);">To score a match, open the Live Scoring tab.</div>':'')));
     } else if(st==='setup'&&d>today){
       out.push(card('Registration closed', head+'<div style="font-size:14px;margin-top:6px;">Registration closed. See you '+esc(w||'on game day')+'.</div>'));
-    } else if(st==='final'&&d>=weekAgo){
+    } else if(st==='final'&&last>=weekAgo){
       out.push(card('Final results', head+bigBtn(live,'See the final results')));
     }
   });
@@ -23283,6 +23395,7 @@ function clTnTeamHtml(t,teamId,acct,esc,partnerLink){
   var line=function(label,val){ return val?'<div style="font-size:14px;margin-top:6px;"><span style="color:var(--gray);">'+label+':</span> '+esc(val)+'</div>':''; };
   var ci=m.checkInTime?tnTimeLabel(m.checkInTime):'', sp=m.startTime?tnTimeLabel(m.startTime):'';
   var times=[ci?'Check in '+ci:'', sp?(ci?'play starts ':'Play starts ')+sp:''].filter(Boolean).join(', ');
+  if(tnEventDays(m).length>1) times=tnDivWhen(m,dv);
   var players=tnArr(tm.players).filter(function(p){ return p&&typeof p==='object'; });
   var mates=players.filter(function(p){ return p.accountId!==acct; }).map(function(p){ return String(p.name||'').trim(); }).filter(Boolean).join(', ');
   var status='';
@@ -23354,7 +23467,7 @@ function tnMemberMatchesHtml(t,mm,esc,scoreBtn){
   if(!mm.list.length) return '<div style="font-size:13px;color:var(--gray);">Your day shows up here once the pools are set.</div>';
   return mm.list.map(function(x,i){
     var b=TN_ROLE_BADGE[x.role]||TN_ROLE_BADGE.playing, now=i===mm.next;
-    var head=[x.label?esc(x.label):'', x.court!=null?'Court '+esc(x.court):'', x.at!=null?esc(tnAboutLabel(x.at)):''].filter(Boolean).join(' &middot; ');
+    var head=[x.label?esc(x.label):'', x.court!=null?'Court '+esc(x.court):'', x.at!=null?esc(tnAboutDay(t.meta,x.at)):''].filter(Boolean).join(' &middot; ');
     var box='<div style="border:'+(now?'2px solid #0f766e':'1px solid var(--border,#e5e5e5)')+';border-radius:10px;padding:10px;margin-bottom:8px;'+(x.role==='sitting'?'background:#f7f7f8;':'')+'">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--gray);font-weight:700;"><span>'+(now?'<span style="color:#0f766e;">Up next</span> &middot; ':'')+head+'</span>'
       +'<span style="border-radius:6px;padding:1px 7px;flex-shrink:0;color:'+b[2]+';background:'+b[1]+';">'+b[0]+'</span></div>';
@@ -23381,8 +23494,8 @@ function tnCurrentForMember(T){
   var weekAgo=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   var ids=Object.keys(T||{}).filter(function(k){ return T[k]&&T[k].meta&&/^[A-Za-z0-9_-]{1,64}$/.test(k); });
   var by=function(f){ return ids.filter(function(k){ return f(T[k].meta); }).sort(function(a,b){ return String(T[b].meta.date||'').localeCompare(String(T[a].meta.date||'')); })[0]; };
-  return by(function(m){ return m.status==='pools'||m.status==='playoffs'; })||by(function(m){ return m.date===today&&m.status!=='final'&&m.status!=='registration'; })
-    ||by(function(m){ return m.status==='final'&&String(m.date||'')>=weekAgo; })||null;
+  return by(function(m){ return m.status==='pools'||m.status==='playoffs'; })||by(function(m){ return tnEventDays(m).some(function(x){ return x.date===today; })&&m.status!=='final'&&m.status!=='registration'; })
+    ||by(function(m){ return m.status==='final'&&tnEventDays(m).some(function(x){ return x.date>=weekAgo; }); })||null;
 }
 
 // ---- Live Scoring tab: Tournament section (grass members) ------------------------------
@@ -23437,8 +23550,10 @@ function ppTnRender(){
     var div=tnDivs(t)[divId]||{}, pools=(t.pools||{})[divId]||{}, times=tnDivTimes(t,divId);
     if(!Object.keys(pools).length) return;
     h+='<div style="font-weight:700;font-size:15px;margin-top:12px;">'+esc(div.name||'Division')+'</div>';
-    // On court now: the earliest match not scored on each court, live ones first.
-    var cand=[], add=function(mm2,label){ if(mm2&&mm2.t1&&mm2.t2&&!R[mm2.mid]&&!mm2.bye&&!mm2.void) cand.push({m:mm2, label:label, live:!!(t.live&&t.live[mm2.mid]), at:times[mm2.mid]==null?1e9:times[mm2.mid]}); };
+    if(tnDivWhen(m,div)) h+='<div style="font-size:13px;color:var(--gray);">'+esc(tnDivWhen(m,div))+'</div>';
+    // On court now: the earliest match not scored on each court, live ones first, never one from a
+    // day that has not begun.
+    var cand=[], add=function(mm2,label){ if(mm2&&!(tnNotYet(m,div,!/^Pool /.test(label),Date.now())&&!(t.live&&t.live[mm2.mid]))&&mm2.t1&&mm2.t2&&!R[mm2.mid]&&!mm2.bye&&!mm2.void) cand.push({m:mm2, label:label, live:!!(t.live&&t.live[mm2.mid]), at:times[mm2.mid]==null?1e9:times[mm2.mid]}); };
     Object.keys(pools).sort().forEach(function(k){ tnArr(pools[k].matches).forEach(function(x){ add(x,'Pool '+k); }); });
     [['bracket','Playoffs'],['silver','Silver']].forEach(function(x){ var b=(t[x[0]]||{})[divId]; if(b) tnBracketView(b,R,div.playoff).matches.forEach(function(y){ add(y,x[1]); }); });
     var best={};
@@ -24552,7 +24667,8 @@ function tnPickupListingKey(tid,divId){ return 'club-'+tid+'-'+divId; }
 function tnPickupListing(o){
   var key=tnPickupListingKey(o.tid,o.divId), meta=o.meta||{}, div=o.div||{}, ex=o.existing||null;
   if(key.length>60) return {key:key, error:'too_long'};
-  var date=String(meta.date||'');
+  // The division's own day, and its playoff day as the end date.
+  var D=tnEventDays(meta), w=tnDivDays(meta,div), date=D[w.day].date;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {key:key, error:'no_date'};
   var loc=String(meta.location||'').trim();
   if(!loc) return {key:key, error:'no_location'};
@@ -24565,7 +24681,7 @@ function tnPickupListing(o){
   var f={};
   f.id=key;
   f.name=(String(meta.name||'Club tournament').trim()+': '+String(div.name||'Division').trim()).slice(0,150);
-  f.startDate=date; f.endDate=date; f.days=[date];
+  f.startDate=date; f.endDate=D[w.playoffDay].date; f.days=[date];
   f.location=loc.slice(0,150);
   f.locationAddress=String(meta.locationAddress||'').trim().slice(0,250)||null;
   f.eventUrl=String(o.regLink||'').slice(0,500);
@@ -25021,8 +25137,63 @@ function tnMinutesPerMatch(fmt){
   var f=fmt||{}, n=tnNum(f.minutesPerMatch);
   return (n&&n>0)?n:((+f.bestOf===3)?45:20);
 }
+
+// ---- Event days ------------------------------------------------------------------------
+// A tournament is one day unless meta.moreDays lists the next one or two, each { date,
+// checkInTime, startTime }. Day one is always meta.date with meta.checkInTime and
+// meta.startTime, so a one day tournament is stored and shown exactly as before. A division
+// plays on day div.day (1 when not set) and its playoffs on day div.playoffDay (its own day
+// when not set). Times stay minutes after midnight of day one, so day two starts at 1440.
+function tnMaxDays(){ return 3; }
+function tnEventDays(meta){
+  var m=meta||{}, one=function(x){ return {date:String(x.date||''), checkInTime:String(x.checkInTime||''), startTime:String(x.startTime||''), endTime:String(x.endTime||'')}; };
+  return [one(m)].concat(tnArr(m.moreDays).filter(function(x){ return x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')); }).slice(0,tnMaxDays()-1).map(one));
+}
+// The division's days as places in tnEventDays (0 is day one). A day that is no longer part of
+// the event reads as the last one, and playoffs are never before pool play.
+function tnDivDays(meta,div){
+  var last=tnEventDays(meta).length-1, d=div||{}, at=function(v){ return Math.min(last,Math.max(0,(Math.floor(+v)||1)-1)); };
+  var day=at(d.day); return {day:day, playoffDay:d.playoffDay==null?day:Math.max(day,at(d.playoffDay))};
+}
+// What tnApproxTimes needs to put a division on its day.
+function tnDivClock(meta,div){
+  var D=tnEventDays(meta), w=tnDivDays(meta,div), start=function(i){ return D[i].startTime||D[0].startTime; }, po=tnHHMMToMin(start(w.playoffDay));
+  return {startTime:start(w.day), dayOffset:w.day*1440, playoffAt:(w.playoffDay>w.day&&po!=null)?w.playoffDay*1440+po:null};
+}
+// The day it is now, as a place in tnEventDays: day one until day two begins (midnight Eastern).
+function tnDayNow(meta,now){
+  var at=0; tnEventDays(meta).forEach(function(x,i){ var t=i?tnNyEpoch(x.date,'00:00'):null; if(t!=null&&now>=t) at=i; });
+  return at;
+}
+// "Saturday, October 9", or "Saturday, October 9 to Sunday, October 10".
+function tnDaysLabel(meta){
+  var D=tnEventDays(meta), a=tnDayLabel(D[0].date);
+  return D.length<2?a:a+' to '+tnDayLabel(D[D.length-1].date);
+}
+// "about 9:00 AM", with the day in front when the event has more than one: "Sun, about 9:00 AM".
+function tnAboutDay(meta,min){
+  var a=tnAboutLabel(min), D=a?tnEventDays(meta):[];
+  return D.length<2?a:tnDayLabel(D[Math.min(D.length-1,Math.max(0,Math.floor(min/1440)))].date).slice(0,3)+', '+a;
+}
+// "check in 8:30 AM, play starts 9:00 AM" for one of tnEventDays. '' with no times.
+function tnDayTimes(x){
+  var ci=tnTimeLabel(x.checkInTime), st=tnTimeLabel(x.startTime);
+  return [ci?'check in '+ci:'', st?'play starts '+st:''].filter(Boolean).join(', ');
+}
+// When a division plays, for an event of more than one day. '' for a one day event.
+function tnDivWhen(meta,div){
+  var D=tnEventDays(meta); if(D.length<2) return '';
+  var w=tnDivDays(meta,div), say=function(i){ var t=tnDayTimes(D[i]); return tnDayLabel(D[i].date)+(t?': '+t:'')+'.'; };
+  return 'Plays '+say(w.day)+(w.playoffDay>w.day?' Playoffs '+say(w.playoffDay):'');
+}
+// The day a division's pool play (or playoffs) is on, "Sunday, October 10", while that day has not
+// begun yet. '' once it has, and always '' for a one day event.
+function tnNotYet(meta,div,playoffs,now){
+  var w=tnDivDays(meta,div), i=playoffs?w.playoffDay:w.day;
+  return i>tnDayNow(meta,now)?tnDayLabel(tnEventDays(meta)[i].date):'';
+}
 // Start times for one division. o: { startTime:'HH:MM', poolMpm, playoffMpm, pools, bracket,
-// silver }. Pool matches: wave w starts at startTime + (w - 1) slots; pools that share a court
+// silver, dayOffset, playoffAt } (the last two from tnDivClock, for an event of several days). Pool matches: wave w starts at startTime + (w - 1) slots; pools that share a court
 // take their waves in turn, so a slot there is one wave of each sharing pool. Playoff and
 // Silver matches follow pool play, court by court in play order (main bracket first when two
 // share an order number). Returns { times:{ mid: minutes }, poolEnd, end } (minutes after
@@ -25030,6 +25201,7 @@ function tnMinutesPerMatch(fmt){
 function tnApproxTimes(o){
   var start=tnHHMMToMin(o&&o.startTime), out={times:{}, poolEnd:null, end:null};
   if(start==null) return out;
+  start+=+o.dayOffset||0;
   var pm=+o.poolMpm||20, om=+o.playoffMpm||20, P=o.pools||{}, keys=Object.keys(P).filter(function(k){ return !!P[k]; }).sort();
   var courtsOf={}, slots=0;
   keys.forEach(function(k){ courtsOf[k]=tnArr(P[k].courts).map(String); });
@@ -25052,9 +25224,9 @@ function tnApproxTimes(o){
     });
   });
   list.sort(function(x,y){ return (x.order-y.order)||(x.b-y.b); });
-  var free={}, end=out.poolEnd;
+  var free={}, end=out.poolEnd, from=Math.max(out.poolEnd,+o.playoffAt||0);
   list.forEach(function(x){
-    var at=(free[x.court]!=null)?free[x.court]:out.poolEnd;
+    var at=(free[x.court]!=null)?free[x.court]:from;
     out.times[x.mid]=at; free[x.court]=at+om; end=Math.max(end,at+om);
   });
   out.end=end;
@@ -25091,12 +25263,12 @@ function tnEstimateDay(o){
   };
   var main=build(f.format==='double'?'double':'single');
   var silver=useSil?tnScheduleBracket(Object.assign({format:'single', opts:{thirdPlace:!!f.silverThirdPlace}},tnBuildBracket(sil,'e-si',{thirdPlace:!!f.silverThirdPlace})),split[1]):null;
-  var base={startTime:o.startTime, poolMpm:tnMinutesPerMatch(o.pool), playoffMpm:tnMinutesPerMatch(f), pools:pv.pools};
+  var base={startTime:o.startTime, dayOffset:o.dayOffset, playoffAt:o.playoffAt, poolMpm:tnMinutesPerMatch(o.pool), playoffMpm:tnMinutesPerMatch(f), pools:pv.pools};
   var all=tnApproxTimes(Object.assign({},base,{bracket:main, silver:silver}));
   var noSil=tnApproxTimes(Object.assign({},base,{bracket:main}));
-  var start=tnHHMMToMin(o.startTime), sizes=keys.map(function(k){ return pv.pools[k].teamIds.length; });
+  var start=tnHHMMToMin(o.startTime)+(+o.dayOffset||0), poFrom=Math.max(all.poolEnd,+o.playoffAt||0), sizes=keys.map(function(k){ return pv.pools[k].teamIds.length; });
   var out={poolCount:keys.length, poolSizes:sizes, gamesPerTeam:{min:Math.min.apply(null,sizes)-1, max:Math.max.apply(null,sizes)-1},
-    advancing:seeds.length, silverTeams:useSil?sil.length:0, poolMinutes:all.poolEnd-start, playoffMinutes:noSil.end-noSil.poolEnd,
+    advancing:seeds.length, silverTeams:useSil?sil.length:0, poolMinutes:all.poolEnd-start, playoffMinutes:Math.max(0,noSil.end-poFrom),
     silverExtra:useSil?Math.max(0,all.end-noSil.end):0, doubleExtra:0, poolEnd:all.poolEnd, finish:all.end};
   if(f.format==='double'&&main){
     var single=tnApproxTimes(Object.assign({},base,{bracket:build('single')}));
