@@ -300,6 +300,7 @@
     <section class="view" id="v-manage">
       <h2>Your team</h2>
       <div class="kv">Division: <b id="m-div"></b></div>
+      <div class="kv" id="m-when" style="display:none;"></div>
       <div class="kv">Team: <b id="m-team"></b></div>
       <div class="kv">Status: <span id="m-status"></span></div>
       <ul class="roster" id="m-players"></ul>
@@ -966,7 +967,8 @@ function tnPickupListingKey(tid,divId){ return 'club-'+tid+'-'+divId; }
 function tnPickupListing(o){
   var key=tnPickupListingKey(o.tid,o.divId), meta=o.meta||{}, div=o.div||{}, ex=o.existing||null;
   if(key.length>60) return {key:key, error:'too_long'};
-  var date=String(meta.date||'');
+  // The division's own day, and its playoff day as the end date.
+  var D=tnEventDays(meta), w=tnDivDays(meta,div), date=D[w.day].date;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return {key:key, error:'no_date'};
   var loc=String(meta.location||'').trim();
   if(!loc) return {key:key, error:'no_location'};
@@ -979,7 +981,7 @@ function tnPickupListing(o){
   var f={};
   f.id=key;
   f.name=(String(meta.name||'Club tournament').trim()+': '+String(div.name||'Division').trim()).slice(0,150);
-  f.startDate=date; f.endDate=date; f.days=[date];
+  f.startDate=date; f.endDate=D[w.playoffDay].date; f.days=[date];
   f.location=loc.slice(0,150);
   f.locationAddress=String(meta.locationAddress||'').trim().slice(0,250)||null;
   f.eventUrl=String(o.regLink||'').slice(0,500);
@@ -1435,8 +1437,63 @@ function tnMinutesPerMatch(fmt){
   var f=fmt||{}, n=tnNum(f.minutesPerMatch);
   return (n&&n>0)?n:((+f.bestOf===3)?45:20);
 }
+
+// ---- Event days ------------------------------------------------------------------------
+// A tournament is one day unless meta.moreDays lists the next one or two, each { date,
+// checkInTime, startTime }. Day one is always meta.date with meta.checkInTime and
+// meta.startTime, so a one day tournament is stored and shown exactly as before. A division
+// plays on day div.day (1 when not set) and its playoffs on day div.playoffDay (its own day
+// when not set). Times stay minutes after midnight of day one, so day two starts at 1440.
+function tnMaxDays(){ return 3; }
+function tnEventDays(meta){
+  var m=meta||{}, one=function(x){ return {date:String(x.date||''), checkInTime:String(x.checkInTime||''), startTime:String(x.startTime||''), endTime:String(x.endTime||'')}; };
+  return [one(m)].concat(tnArr(m.moreDays).filter(function(x){ return x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')); }).slice(0,tnMaxDays()-1).map(one));
+}
+// The division's days as places in tnEventDays (0 is day one). A day that is no longer part of
+// the event reads as the last one, and playoffs are never before pool play.
+function tnDivDays(meta,div){
+  var last=tnEventDays(meta).length-1, d=div||{}, at=function(v){ return Math.min(last,Math.max(0,(Math.floor(+v)||1)-1)); };
+  var day=at(d.day); return {day:day, playoffDay:d.playoffDay==null?day:Math.max(day,at(d.playoffDay))};
+}
+// What tnApproxTimes needs to put a division on its day.
+function tnDivClock(meta,div){
+  var D=tnEventDays(meta), w=tnDivDays(meta,div), start=function(i){ return D[i].startTime||D[0].startTime; }, po=tnHHMMToMin(start(w.playoffDay));
+  return {startTime:start(w.day), dayOffset:w.day*1440, playoffAt:(w.playoffDay>w.day&&po!=null)?w.playoffDay*1440+po:null};
+}
+// The day it is now, as a place in tnEventDays: day one until day two begins (midnight Eastern).
+function tnDayNow(meta,now){
+  var at=0; tnEventDays(meta).forEach(function(x,i){ var t=i?tnNyEpoch(x.date,'00:00'):null; if(t!=null&&now>=t) at=i; });
+  return at;
+}
+// "Saturday, October 9", or "Saturday, October 9 to Sunday, October 10".
+function tnDaysLabel(meta){
+  var D=tnEventDays(meta), a=tnDayLabel(D[0].date);
+  return D.length<2?a:a+' to '+tnDayLabel(D[D.length-1].date);
+}
+// "about 9:00 AM", with the day in front when the event has more than one: "Sun, about 9:00 AM".
+function tnAboutDay(meta,min){
+  var a=tnAboutLabel(min), D=a?tnEventDays(meta):[];
+  return D.length<2?a:tnDayLabel(D[Math.min(D.length-1,Math.max(0,Math.floor(min/1440)))].date).slice(0,3)+', '+a;
+}
+// "check in 8:30 AM, play starts 9:00 AM" for one of tnEventDays. '' with no times.
+function tnDayTimes(x){
+  var ci=tnTimeLabel(x.checkInTime), st=tnTimeLabel(x.startTime);
+  return [ci?'check in '+ci:'', st?'play starts '+st:''].filter(Boolean).join(', ');
+}
+// When a division plays, for an event of more than one day. '' for a one day event.
+function tnDivWhen(meta,div){
+  var D=tnEventDays(meta); if(D.length<2) return '';
+  var w=tnDivDays(meta,div), say=function(i){ var t=tnDayTimes(D[i]); return tnDayLabel(D[i].date)+(t?': '+t:'')+'.'; };
+  return 'Plays '+say(w.day)+(w.playoffDay>w.day?' Playoffs '+say(w.playoffDay):'');
+}
+// The day a division's pool play (or playoffs) is on, "Sunday, October 10", while that day has not
+// begun yet. '' once it has, and always '' for a one day event.
+function tnNotYet(meta,div,playoffs,now){
+  var w=tnDivDays(meta,div), i=playoffs?w.playoffDay:w.day;
+  return i>tnDayNow(meta,now)?tnDayLabel(tnEventDays(meta)[i].date):'';
+}
 // Start times for one division. o: { startTime:'HH:MM', poolMpm, playoffMpm, pools, bracket,
-// silver }. Pool matches: wave w starts at startTime + (w - 1) slots; pools that share a court
+// silver, dayOffset, playoffAt } (the last two from tnDivClock, for an event of several days). Pool matches: wave w starts at startTime + (w - 1) slots; pools that share a court
 // take their waves in turn, so a slot there is one wave of each sharing pool. Playoff and
 // Silver matches follow pool play, court by court in play order (main bracket first when two
 // share an order number). Returns { times:{ mid: minutes }, poolEnd, end } (minutes after
@@ -1444,6 +1501,7 @@ function tnMinutesPerMatch(fmt){
 function tnApproxTimes(o){
   var start=tnHHMMToMin(o&&o.startTime), out={times:{}, poolEnd:null, end:null};
   if(start==null) return out;
+  start+=+o.dayOffset||0;
   var pm=+o.poolMpm||20, om=+o.playoffMpm||20, P=o.pools||{}, keys=Object.keys(P).filter(function(k){ return !!P[k]; }).sort();
   var courtsOf={}, slots=0;
   keys.forEach(function(k){ courtsOf[k]=tnArr(P[k].courts).map(String); });
@@ -1466,9 +1524,9 @@ function tnApproxTimes(o){
     });
   });
   list.sort(function(x,y){ return (x.order-y.order)||(x.b-y.b); });
-  var free={}, end=out.poolEnd;
+  var free={}, end=out.poolEnd, from=Math.max(out.poolEnd,+o.playoffAt||0);
   list.forEach(function(x){
-    var at=(free[x.court]!=null)?free[x.court]:out.poolEnd;
+    var at=(free[x.court]!=null)?free[x.court]:from;
     out.times[x.mid]=at; free[x.court]=at+om; end=Math.max(end,at+om);
   });
   out.end=end;
@@ -1505,12 +1563,12 @@ function tnEstimateDay(o){
   };
   var main=build(f.format==='double'?'double':'single');
   var silver=useSil?tnScheduleBracket(Object.assign({format:'single', opts:{thirdPlace:!!f.silverThirdPlace}},tnBuildBracket(sil,'e-si',{thirdPlace:!!f.silverThirdPlace})),split[1]):null;
-  var base={startTime:o.startTime, poolMpm:tnMinutesPerMatch(o.pool), playoffMpm:tnMinutesPerMatch(f), pools:pv.pools};
+  var base={startTime:o.startTime, dayOffset:o.dayOffset, playoffAt:o.playoffAt, poolMpm:tnMinutesPerMatch(o.pool), playoffMpm:tnMinutesPerMatch(f), pools:pv.pools};
   var all=tnApproxTimes(Object.assign({},base,{bracket:main, silver:silver}));
   var noSil=tnApproxTimes(Object.assign({},base,{bracket:main}));
-  var start=tnHHMMToMin(o.startTime), sizes=keys.map(function(k){ return pv.pools[k].teamIds.length; });
+  var start=tnHHMMToMin(o.startTime)+(+o.dayOffset||0), poFrom=Math.max(all.poolEnd,+o.playoffAt||0), sizes=keys.map(function(k){ return pv.pools[k].teamIds.length; });
   var out={poolCount:keys.length, poolSizes:sizes, gamesPerTeam:{min:Math.min.apply(null,sizes)-1, max:Math.max.apply(null,sizes)-1},
-    advancing:seeds.length, silverTeams:useSil?sil.length:0, poolMinutes:all.poolEnd-start, playoffMinutes:noSil.end-noSil.poolEnd,
+    advancing:seeds.length, silverTeams:useSil?sil.length:0, poolMinutes:all.poolEnd-start, playoffMinutes:Math.max(0,noSil.end-poFrom),
     silverExtra:useSil?Math.max(0,all.end-noSil.end):0, doubleExtra:0, poolEnd:all.poolEnd, finish:all.end};
   if(f.format==='double'&&main){
     var single=tnApproxTimes(Object.assign({},base,{bracket:build('single')}));
@@ -1935,7 +1993,8 @@ function startRegister(){
 function onDivisionChange(fresh){
   state.divId = $('r-div').value;
   var r = curRules();
-  $('r-divinfo').textContent = r ? divText(r) : 'Pick a division to see the team size.';
+  var on = r ? tnDivWhen(state.meta, state.divisions[state.divId]) : '';
+  $('r-divinfo').textContent = r ? divText(r) + (on ? '. ' + on : '') : 'Pick a division to see the team size.';
   var size = r ? r.size : 2, max = r ? r.max : 2;
   var old = fresh === true ? [] : state.slots;
   var next = [];
@@ -2005,9 +2064,10 @@ function showRegistered(j){
   $('done-team').textContent = j.teamName || 'Your team';
   $('done-trn').textContent = m.name ? String(m.name) : 'this tournament';
   $('done-div').textContent = d.name ? String(d.name) : '';
-  var ci = timeLabel(m.checkInTime), st = timeLabel(m.startTime);
-  var when = [dateLabel(m.date), ci ? 'check in ' + ci : '', st ? 'play starts ' + st : ''].filter(Boolean).join(', ');
-  $('done-when').textContent = when;
+  // The division's own day, when the tournament has more than one.
+  var on = tnEventDays(m)[tnDivDays(m, d).day], ci = timeLabel(on.checkInTime), st = timeLabel(on.startTime);
+  var when = [dateLabel(on.date), ci ? 'check in ' + ci : '', st ? 'play starts ' + st : ''].filter(Boolean).join(', ');
+  $('done-when').textContent = tnDivWhen(m, d) || when;
   $('done-when-row').style.display = when ? '' : 'none';
   $('done-where').textContent = m.location ? String(m.location) : '';
   $('done-where-row').style.display = m.location ? '' : 'none';
@@ -2064,6 +2124,8 @@ async function loadManage(note){
   state.manage = j;
   state.manageRules = divRules(state.divisions[j.divId]) || { name: j.divisionName || '', size: 2, max: 2, coed: null };
   $('m-div').textContent = j.divisionName || state.manageRules.name || '';
+  var on = tnDivWhen(state.meta, state.divisions[j.divId]);
+  $('m-when').textContent = on; $('m-when').style.display = on ? '' : 'none';
   $('m-team').textContent = j.teamName || '';
   var st = $('m-status'); st.innerHTML = '';
   var b = document.createElement('span');
@@ -2531,9 +2593,14 @@ async function boot(){
   if(m == null || (typeof m === 'object' && m.status === 'deleting')){ show('v-gone'); return; }
   if(typeof m !== 'object' || !m.name){ invalid(); return; }
   $('t-name').textContent = m.name;
-  $('t-when').textContent = dateLabel(m.date) + (m.location ? ' · ' + m.location : '');
+  var days = tnEventDays(m);
+  $('t-when').textContent = (days.length > 1 ? tnDaysLabel(m) : dateLabel(m.date)) + (m.location ? ' · ' + m.location : '');
   var ci = timeLabel(m.checkInTime), st = timeLabel(m.startTime);
   $('t-sched').textContent = ci && st ? 'Check in ' + ci + ', play starts ' + st : st ? 'Play starts ' + st : ci ? 'Check in ' + ci : '';
+  if(days.length > 1){
+    $('t-sched').style.whiteSpace = 'pre-line';
+    $('t-sched').textContent = days.map(function(x){ var t = tnDayTimes(x); return tnDayLabel(x.date) + (t ? ': ' + t : ''); }).join('\n');
+  }
   $('t-reg').textContent = (m.regCloseDate && m.regCloseTime && !pastDeadline())
     ? 'Registration closes ' + dayLabel(m.regCloseDate) + ' at ' + timeLabel(m.regCloseTime) : '';
   document.title = m.name + ' | FSU Grass Club';
