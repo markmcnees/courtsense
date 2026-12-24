@@ -253,7 +253,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.276';
+const APP_VERSION='1.1.277';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -19385,9 +19385,9 @@ function tnEditLoc(open){
 // Builds the absolute-path updates for the pickup listings of some divisions. mode 'list'
 // writes or refreshes each listing (registration open); mode 'hide' sets status cancelled
 // on each listing that exists. Reads the current listings first so createdAt is kept and a
-// hide never writes to a listing that was never created. Resolves { updates, problems }.
+// hide never writes to a listing that was never created. Resolves { updates, problems, unlisted }.
 function tnListingUpdates(tid,t,mode,divIds,divOverride){
-  var out={updates:{}, problems:[]};
+  var out={updates:{}, problems:[], unlisted:[]};
   if(!db||!divIds.length) return Promise.resolve(out);
   var meta=(t&&t.meta)||{}, divs=tnDivs(t);
   return Promise.all(divIds.map(function(divId){
@@ -19406,18 +19406,33 @@ function tnListingUpdates(tid,t,mode,divIds,divOverride){
       var div=(divOverride&&divOverride[r.divId])||divs[r.divId];
       var L=tnPickupListing({tid:tid, divId:r.divId, meta:meta, div:div, existing:r.ex,
         regLink:TN_REG_PAGE+'?t='+encodeURIComponent(tid), org:TN_PICKUP_ORG, createdBy:TN_PICKUP_BY, now:Date.now()});
+      // 6v6 is not listed on the pickup page. A listing left from a smaller team size is hidden.
+      if(L.error==='bad_size'&&+(div||{}).teamSize===6){
+        var h6=tnPickupHide(r.ex); if(h6) Object.keys(h6).forEach(function(k){ out.updates[base+k]=h6[k]; });
+        out.unlisted.push(div.name||r.divId); return;
+      }
       if(L.error){ out.problems.push((div&&div.name)||r.divId); return; }
       Object.keys(L.fields).forEach(function(k){ out.updates[base+k]=L.fields[k]; });
     });
     return out;
   });
 }
+// What the exec reads after opening registration. 6v6 divisions are named as not listed.
+function tnOpenedText(L,count){
+  if(L.problems.length) return 'Registration is open. Could not list on the partner page: '+L.problems.join(', ');
+  var u=L.unlisted||[];
+  if(!u.length) return 'Registration is open and listed on the partner page';
+  if(u.length>=count) return 'Registration is open. Share the sign-up link: 6v6 is not shown on the partner page';
+  return 'Registration is open and listed on the partner page, except 6v6: '+u.join(', ');
+}
 // "at least 1 guy and 1 girl", "at least 2 guys and 2 girls".
 function tnCoedText(g,f){ g=+g||0; f=+f||0; return 'at least '+g+' guy'+(g===1?'':'s')+' and '+f+' girl'+(f===1?'':'s'); }
 function tnMerge(a,b){ Object.keys(b||{}).forEach(function(k){ a[k]=b[k]; }); return a; }
 
-// Default coed minimums by team size: 2s and 3s need one of each, 4s need two of each.
-function tnCoedDefault(size){ return +size===4?{minGuys:2, minGirls:2}:{minGuys:1, minGirls:1}; }
+// What a 6v6 division does not do yet, said wherever the exec picks the size.
+var TN_SIX_NOTE='6v6 games do not count toward player ratings, and the division is not shown on the pickup partner page. Share the sign-up link instead.';
+// Default coed minimums by team size: 2s and 3s need one of each, 4s two of each, 6s three of each.
+function tnCoedDefault(size){ return +size===6?{minGuys:3, minGirls:3}:+size===4?{minGuys:2, minGirls:2}:{minGuys:1, minGirls:1}; }
 function tnNewDivDraft(){
   return {divId:'', name:'', category:'coed', teamSize:'4', rosterMax:'4', minGuys:'2', minGirls:'2',
     courts:'1, 2', poolCount:'2', advancePerPool:'2',
@@ -19507,7 +19522,7 @@ function tnSetStatus(status,tidIn,auto){
       _tnUi.busy=false;
       if(ok){
         if(auto) toast('Registration closed at its deadline for '+(t.meta.name||'the tournament'));
-        else if(status==='registration') toast(L.problems.length?'Registration is open. Could not list on the partner page: '+L.problems.join(', '):'Registration is open and listed on the partner page');
+        else if(status==='registration') toast(tnOpenedText(L,divIds.length));
         else toast('Registration is closed');
       }
       tnCardRender();
@@ -19562,8 +19577,8 @@ function tnDivFromDraft(d){
   var name=String(d.name||'').trim();
   if(!name){ return {error:'Give the division a name'}; }
   if(name.length>40){ return {error:'Keep the division name to 40 characters or fewer'}; }
-  var size=tnIntIn(d.teamSize,2,4);
-  if(!size){ return {error:'Team size must be 2, 3, or 4'}; }
+  var size=tnIntIn(d.teamSize,2,6);
+  if(!size||size===5){ return {error:'Team size must be 2, 3, 4, or 6'}; }
   var rmax=tnIntIn(d.rosterMax,size,12);
   if(rmax==null){ return {error:'Roster max must be at least the team size ('+size+') and at most 12'}; }
   var courts=String(d.courts||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
@@ -21048,7 +21063,10 @@ var TN_PRESETS=[
   {key:'coed3', label:'Coed 3s', name:'Coed 3s', d:{category:'coed', teamSize:'3', rosterMax:'4', minGuys:'1', minGirls:'1'}},
   {key:'mens4', label:"Men's 4s", name:"Men's 4s", d:{category:'mens', teamSize:'4', rosterMax:'6'}},
   {key:'womens4', label:"Women's 4s", name:"Women's 4s", d:{category:'womens', teamSize:'4', rosterMax:'6'}},
-  {key:'coed4', label:'Coed 4s', name:'Coed 4s', d:{category:'coed', teamSize:'4', rosterMax:'6', minGuys:'2', minGirls:'2'}}
+  {key:'coed4', label:'Coed 4s', name:'Coed 4s', d:{category:'coed', teamSize:'4', rosterMax:'6', minGuys:'2', minGirls:'2'}},
+  {key:'mens6', label:"Men's 6s", name:"Men's 6s", d:{category:'mens', teamSize:'6', rosterMax:'10'}},
+  {key:'womens6', label:"Women's 6s", name:"Women's 6s", d:{category:'womens', teamSize:'6', rosterMax:'10'}},
+  {key:'coed6', label:'Coed 6s', name:'Coed 6s', d:{category:'coed', teamSize:'6', rosterMax:'10', minGuys:'3', minGirls:'3'}}
 ];
 var TN_HELP={
   expected:'Your best guess. It is only used for the day at a glance.',
@@ -21265,7 +21283,8 @@ function tnWizHtml(h){
     var yn=[['0','Off'],['1','On']];
     html+='<div style="font-weight:700;font-size:14px;">'+esc(d.name||'Division')+'</div>'
       +field('tn-w-exp','Expected teams',d.expected,'d.expected',' inputmode="numeric"','expected')
-      +pick('tn-w-size','Team size',d.teamSize,'d.teamSize',[['2','2 players'],['3','3 players'],['4','4 players']],'teamSize')
+      +pick('tn-w-size','Team size',d.teamSize,'d.teamSize',[['2','2 players'],['3','3 players'],['4','4 players'],['6','6 players']],'teamSize')
+        +(+d.teamSize===6?'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(TN_SIX_NOTE)+'</div>':'')
       +field('tn-w-rmax','Roster max',d.rosterMax,'d.rosterMax',' inputmode="numeric"','rosterMax')
       +pick('tn-w-cat','Category',d.category,'d.category',[['coed','Coed'],['mens',"Men's"],['womens',"Women's"],['open','Open']])
       +(d.category==='coed'?field('tn-w-mg','Coed: fewest guys',d.minGuys,'d.minGuys',' inputmode="numeric"','coed')+field('tn-w-mf','Coed: fewest girls',d.minGirls,'d.minGirls',' inputmode="numeric"')
@@ -22022,8 +22041,8 @@ function tnCardRender(){
       if(!open) html+='<div style="font-weight:700;font-size:13px;margin-top:8px;">Ready to open registration?</div>'+tnReadinessHtml(tnReadiness(m,divs),esc)
         +(canOpen?'':'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(schedIssue&&divIds.length&&hasLoc?schedIssue+'.':'Open registration tells you what is still missing.')+'</div>');
       html+='<div style="font-size:12px;color:var(--gray);margin-top:6px;line-height:1.5;">'+(open
-        ?'Each division is listed on the CourtSense partner page while registration is open.'
-        :'Opening registration also lists each division on the CourtSense partner page.')+'</div>';
+        ?'Each division, except 6v6, is listed on the CourtSense partner page while registration is open.'
+        :'Opening registration also lists each division, except 6v6, on the CourtSense partner page.')+'</div>';
     }
     html+='</div>';
 
@@ -22113,7 +22132,7 @@ function tnCardRender(){
         +'<label style="'+lbl+'" for="tn-d-name">Name</label>'+txt('tn-d-name',d.name,"tnDivSet('name',this.value)",' maxlength="40" placeholder="Coed 4s"')
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px;">'
         +'<div><label style="'+lbl+'" for="tn-d-cat">Category</label>'+sel('tn-d-cat',d.category,TN_CATEGORIES,'tnDivCategory(this.value)')+'</div>'
-        +'<div><label style="'+lbl+'" for="tn-d-size">Team size</label>'+sel('tn-d-size',d.teamSize,[['2','2v2'],['3','3v3'],['4','4v4']],'tnDivSize(this.value)')+'</div>'
+        +'<div><label style="'+lbl+'" for="tn-d-size">Team size</label>'+sel('tn-d-size',d.teamSize,[['2','2v2'],['3','3v3'],['4','4v4'],['6','6v6']],'tnDivSize(this.value)')+(+d.teamSize===6?'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(TN_SIX_NOTE)+'</div>':'')+'</div>'
         +'<div><label style="'+lbl+'" for="tn-d-rmax">Roster max</label>'+txt('tn-d-rmax',d.rosterMax,"tnDivSet('rosterMax',this.value)",' inputmode="numeric"')+'</div>'
         +'<div><label style="'+lbl+'" for="tn-d-courts">Courts</label>'+txt('tn-d-courts',d.courts,"tnDivSet('courts',this.value)",' placeholder="1, 2"')+'</div>'
         +(d.category==='coed'
@@ -23243,7 +23262,7 @@ function clTnRender(){
       out.push(card("You're registered", head+clTnTeamHtml(T[tid],myTeam,acct,esc,partnerLink)));
     } else if(st==='registration'&&(!d||d>=today)){
       out.push(card('Tournament registration is open', head+bigBtn(TN_REG_PAGE+'?t='+encodeURIComponent(tid),'Register a team')
-        +partnerLink));
+        +(Object.keys(tnDivs(T[tid])).length&&Object.keys(tnDivs(T[tid])).every(function(k){ return +(tnDivs(T[tid])[k]||{}).teamSize===6; })?'':partnerLink)));
     } else if(st==='pools'||st==='playoffs'||(d===today&&st!=='final')){
       var mm=tnMemberMatches(T[tid],tnMyAccountId());
       out.push(card('Tournament today', head+(m.location?'<div style="font-size:13px;color:var(--gray);">'+esc(m.location)+'</div>':'')+bigBtn(live,'Watch live')
@@ -23285,7 +23304,7 @@ function clTnTeamHtml(t,teamId,acct,esc,partnerLink){
     +line('Division',String(dv.name||'').trim())
     +line('Teammates',mates)
     +line('Status',status)
-    +(tm.status==='incomplete'?partnerLink:'')
+    +(tm.status==='incomplete'&&+dv.teamSize!==6?partnerLink:'')
     +'<div style="font-size:12px;color:var(--gray);margin-top:10px;">Need to change your team? Use the link in your registration email.</div>';
 }
 
@@ -23949,7 +23968,7 @@ function resolveClubRating(clubRosterId){
 // ever mutated. Every name starts with tn. scripts/tn-engine-test.js runs this block on its own.
 // Later steps store one tournament at grass_club_matches/tournaments/{tid} in this shape:
 //   meta      { name, date, status:'registration'|'setup'|'pools'|'playoffs'|'final', createdAt, updatedAt }
-//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4, rosterMax,
+//   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4|6, rosterMax,
 //               coed:{minGuys,minGirls}|null, poolCount, advancePerPool, courts:[n],
 //               pool:{bestOf:1|3, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3, scoreTo, cap, thirdSetTo} } }
 //   teams     { teamId: { divId, name, seed, pool, captainAccountId, players:[ {accountId, name, gender} ] } }
@@ -24465,7 +24484,7 @@ function tnValidateTournament(t){
   });
   Object.keys(divs).forEach(function(d){
     var dv=divs[d]||{}, size=+dv.teamSize, max=(dv.rosterMax!=null)?+dv.rosterMax:size;
-    if([2,3,4].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, or 4',{divId:d});
+    if([2,3,4,6].indexOf(size)<0) add('bad_team_size',dName(d)+' team size must be 2, 3, 4, or 6',{divId:d});
     else if(!(max>=size)) add('bad_roster_max',dName(d)+' roster max is smaller than the team size',{divId:d});
     if(dv.coed&&((+dv.coed.minGuys||0)+(+dv.coed.minGirls||0))>max) add('coed_impossible',dName(d)+' coed minimums need more players than the roster max allows',{divId:d});
   });
@@ -24478,7 +24497,7 @@ function tnValidateTournament(t){
     players.forEach(function(p,i){
       if(!String((p&&p.accountId)||'').trim()) add('player_missing_accountId',tName(id)+' player '+(i+1)+((p&&p.name)?' ('+p.name+')':'')+' is not linked to a CourtSense account',{divId:d, teamId:id});
     });
-    if([2,3,4].indexOf(size)>=0){
+    if([2,3,4,6].indexOf(size)>=0){
       if(players.length<size) add('roster_short',tName(id)+' has '+players.length+' players and needs at least '+size,{divId:d, teamId:id});
       if(max>=size&&players.length>max) add('roster_long',tName(id)+' has '+players.length+' players and the roster max is '+max,{divId:d, teamId:id});
     }
@@ -24538,6 +24557,7 @@ function tnPickupListing(o){
   var loc=String(meta.location||'').trim();
   if(!loc) return {key:key, error:'no_location'};
   var size=+div.teamSize;
+  // The pickup board takes 2v2, 3v3 and 4v4 only, so a 6v6 division is never listed there.
   if([2,3,4].indexOf(size)<0) return {key:key, error:'bad_size'};
   // Pickup keys a division by day, category and level (divIdFor). Club "open" has no pickup
   // category, so it lists as coed; every club division lists at level open.
