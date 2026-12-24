@@ -48,7 +48,7 @@
 <div class="wrap">
   <div class="hero">
     <p class="eyebrow">CourtSense for cities</p>
-    <h1>Run your city's volleyball tournaments</h1>
+    <h1 id="cs-title">Run your city's volleyball tournaments</h1>
     <p>Free for 2027.</p>
   </div>
 
@@ -104,7 +104,7 @@
   <!-- ══ DONE ══ -->
   <div class="card done hidden" id="cs-done">
     <div class="section-title">Request received</div>
-    <p id="done-text">We got your CourtSense city request. You'll get an email as soon as it's approved, usually within a day.</p>
+    <p id="done-text">We got your CourtSense city request. You'll get an email as soon as your tournament app is ready, within 48 hours.</p>
   </div>
 
   <div class="foot">CourtSense &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/club/start/">Volleyball club? Start here</a></div>
@@ -191,7 +191,7 @@ async function csSubmit(){
     try { r = await fetch(SP.URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(SP.payload(f, src)) }); }
     catch(e){ say(SP.message('offline')); return; }
     try { j = await r.json(); } catch(e){ j = null; }
-    if(j && j.ok === true){ $('cs-form').classList.add('hidden'); $('cs-done').classList.remove('hidden'); window.scrollTo(0, 0); return; }
+    if(j && j.ok === true){ $('cs-form').classList.add('hidden'); $('cs-done').classList.remove('hidden'); $('cs-title').textContent = "You're one step closer to saving hours on your city's volleyball tournaments"; window.scrollTo(0, 0); return; }
     say(SP.message(j && j.code, r.status));
   } finally {
     btn.disabled = false; btn.textContent = 'Send my request';
