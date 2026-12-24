@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.279';
+const APP_VERSION='1.1.280';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -18693,6 +18693,10 @@ function tnAttach(){
   _tnHandler=function(s){ _tnList=s.val()||{}; tnCardRender(); };
   _tnRef.on('value',_tnHandler,function(err){ console.warn('tournaments read failed',err); _tnList={}; tnCardRender(); });
 }
+// After a change that did not go through csWorkerPost. Only the new club layer needs it: its
+// tournaments come from the worker, not from a listener.
+function tnReadSoon(){}
+var _tnReadErr='';
 function tnDetach(){
   if(_tnRef&&_tnHandler) _tnRef.off('value',_tnHandler);
   _tnRef=null; _tnHandler=null; _tnList=null;
@@ -19790,7 +19794,7 @@ async function tnMoveGo(){
   } catch(e){ j=null; }
   _tnUi.busy=false;
   if(j&&j.ok===true){
-    _tnUi.move=null;
+    _tnUi.move=null; tnReadSoon();
     toast('Moved to '+(j.toDivision||'the new division')+'. The team was notified.');
   } else {
     mv.step='pick';
@@ -19864,7 +19868,7 @@ async function tnSwapGo(){
   } catch(e){ j=null; }
   _tnUi.busy=false;
   if(j&&j.ok===true){
-    _tnUi.swap=null;
+    _tnUi.swap=null; tnReadSoon();
     toast(j.emailsSent?'Player replaced. Everyone affected was emailed.':'Player replaced. No emails were sent.');
   } else {
     sw.step='pick';
@@ -21014,7 +21018,8 @@ async function tnRateTournament(tid){
   }
   var lost=false;
   try{
-    var t=db?await db.ref(tnNodePath(tid)).once('value').then(function(s){ return s.val(); }).catch(function(){ return null; }):tnCur();
+    // The claim above just brought a new club's tournaments up to date.
+    var t=isNewClub()?csCopy((_tnList||{})[tid]):db?await db.ref(tnNodePath(tid)).once('value').then(function(s){ return s.val(); }).catch(function(){ return null; }):tnCur();
     if(!t||!t.meta){ sum.errors.push('The tournament could not be loaded.'); return sum; }
     if(t.meta.status!=='final'){
       var u={}; u[tnNodePath(tid)+'/meta/status']='final'; u[tnNodePath(tid)+'/meta/updatedAt']=Date.now();
@@ -21860,7 +21865,7 @@ async function tnScPump(){
     _tnSc.queue.shift();
     if(tnScHandle(r,j)) _tnSc.queue=[];
   }
-  _tnSc.busy=false;
+  _tnSc.busy=false; tnReadSoon();
   tnScDraw();
 }
 // True when the taps still waiting should be dropped.
@@ -22094,7 +22099,7 @@ function tnCardRender(){
   };
   var html='<div class="card"><div class="card-title"><span class="bar"></span> \u{1F3C6} Tournament</div>';
 
-  if(_tnList===null){ el.innerHTML=html+'<div style="font-size:13px;color:var(--gray);">Loading tournaments...</div></div>'; return; }
+  if(_tnList===null){ el.innerHTML=html+'<div style="font-size:13px;color:var(--gray);">'+(_tnReadErr||'Loading tournaments...')+'</div></div>'; return; }
   if(_tnWiz){
     el.innerHTML=html+tnWizHtml({esc:esc, btn:btn, inp:inp, lbl:lbl})+'</div>';
     if(focusId){ var wb=document.getElementById(focusId); if(wb){ wb.focus(); try{ var wn=String(wb.value||'').length; if(wb.setSelectionRange&&wb.type==='text') wb.setSelectionRange(wn,wn); }catch(e){} } }
@@ -30845,6 +30850,40 @@ var _ncOrig={};
     if(_ncPrefsFor!==currentPlayerId){ _ncPrefsFor=currentPlayerId; loadEmailPrefs(currentPlayerId); }
   };
 
+  // ── Tournaments, through the worker ──
+  // The database refuses an exec's browser at a new club, so there is no listener: the worker
+  // hands over the club's tournaments when the card opens, after every change, and every ten
+  // seconds while the page is on screen. A failed read keeps what is already shown.
+  var tnAsk=0, tnShown=0, tnTimer=0, tnOn=false;
+  var tnRead=async function(){
+    var tok=tnScToken(); if(!tnOn||!tok) return false;
+    var n=++tnAsk, r=await csPost('/club/tournament-exec-read',{slug:TN_SLUG, exec:tok});
+    if(!tnOn||n<tnShown) return false;   // a later answer is already on screen
+    if(!r.ok){
+      if(_tnList===null){ _tnReadErr=r.kind==='signin'||r.status===403?'Your sign-in has ended. Log out and sign in again.':'Your tournaments did not load. Trying again...'; tnCardRender(); }
+      return false;
+    }
+    tnShown=n; _tnReadErr='';
+    var next=r.j.tournaments||{};
+    if(_tnList!==null&&JSON.stringify(_tnList)===JSON.stringify(next)) return true;
+    _tnList=next; tnCardRender();
+    return true;
+  };
+  var csPost=csWorkerPost;
+  csWorkerPost=async function(path,body){
+    var r=await csPost(path,body);
+    if(tnOn&&/^\/club\/tournament-(exec-write|exec-score|rating-run|delete|restore)$/.test(path)&&!(body&&/^(preview|beat|mark)$/.test(body.action||''))) await tnRead();
+    return r;
+  };
+  tnReadSoon=function(){ tnRead(); };
+  tnAttach=function(){
+    if(tnOn||!db) return;
+    tnOn=true; tnRead();
+    tnTimer=setInterval(function(){ if(document.visibilityState==='visible') tnRead(); },10000);
+  };
+  var tnOff=tnDetach;
+  tnDetach=function(){ tnOn=false; tnShown=tnAsk; _tnReadErr=''; clearInterval(tnTimer); tnOff(); };
+
   // ── Exec list: by club member, through the club's own route ──
   execManage=async function(action,target,name){
     if(action==='remove'&&!confirm('Remove '+(name||'this exec')+' from exec access?')) return;
@@ -30921,6 +30960,13 @@ function cityStaffDo(action,id){
   // Nothing goes on the pickup partner page. The worker refuses a city's listing too.
   tnListingUpdates=function(){ return Promise.resolve({updates:{}, problems:[], unlisted:[]}); };
   tnOpenedText=function(){ return 'Registration is open. Share the sign-up link'; };
+  // A city's app reads nothing from its own node: tournaments and staff come from the worker.
+  listenData=function(){
+    if(!db||_schoolListening) return;
+    _schoolListening=true; _rosterLoaded=true;
+    db.ref('.info/connected').on('value',function(s){ setSS(s.val()===true); });
+    if(!_autoLoginDone){ _autoLoginDone=true; autoLogin(); }
+  };
   renderExecManagement=function(){ return cityStaffLoad(); };
   ncRenderClubSettings=function(){};
   renderRoster=function(){};
