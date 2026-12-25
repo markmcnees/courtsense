@@ -638,9 +638,23 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
         </div>
         <div>
           <label class="lbl">Minimum slots</label>
-          <input class="inp" id="iv-min-slots" type="number" min="1" max="32" value="4" oninput="validateMinSlots()">
+          <input class="inp" id="iv-min-slots" type="number" min="1" max="32" value="4" oninput="validateMinSlots();updateCancelHint()">
           <div id="iv-min-slots-err" style="font-size:11px;color:#dc2626;font-weight:600;margin-top:4px;min-height:14px;"></div>
         </div>
+      </div>
+      <!-- The worker acts on this (pickup-game-on.ts, callOffCheck): minutes before the start. -->
+      <div class="fg">
+        <label class="lbl" for="iv-cancel-offset">If it's still under the minimum</label>
+        <select class="inp" id="iv-cancel-offset" onchange="syncCancelOffset()">
+          <option value="">Keep the game on</option>
+          <option value="60">Call it off 1 hour before</option>
+          <option value="120">Call it off 2 hours before</option>
+          <option value="240">Call it off 4 hours before</option>
+          <option value="480">Call it off 8 hours before</option>
+          <option value="720">Call it off 12 hours before</option>
+          <option value="1440">Call it off 24 hours before</option>
+        </select>
+        <div id="iv-cancel-hint" style="font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5;"></div>
       </div>
       <!-- Editing a posted game: whether the host holds a spot on it. Hidden on a new game. -->
       <label id="iv-host-play-row" style="display:none;align-items:center;gap:10px;padding:6px 0 10px;cursor:pointer;">
@@ -709,24 +723,6 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
         <div style="font-size:12px;color:var(--gray);margin-bottom:10px;line-height:1.5;">Optionally widen who can RSVP as the start approaches. The circle above applies until a tier activates. Tiers are skill based, and each must activate closer to start (fewer hours before) than the one above it.</div>
         <div id="iv-tiers-list"></div>
         <button type="button" class="btn btn-g btn-sm" onclick="addWideningTier()" style="margin-top:4px;">+ Add widening tier</button>
-      </div>
-    </div>
-
-    <!-- Auto-cancel stays hidden until it works ("Nothing cancels automatically yet"). The
-         field stays so a saved choice round-trips on edit. -->
-    <div class="card" id="iv-card-opts" style="display:none;" aria-hidden="true">
-      <div class="ctitle"><span class="bar"></span>Game Options</div>
-      <div class="fg">
-        <label class="lbl">Auto-cancel if minimum not met</label>
-        <select class="inp" id="iv-cancel-offset" onchange="syncCancelOffset()">
-          <option value="">No auto-cancel</option>
-          <option value="60">1 hour before start</option>
-          <option value="120">2 hours before start</option>
-          <option value="240">4 hours before start</option>
-          <option value="480">8 hours before start</option>
-          <option value="720">12 hours before start</option>
-          <option value="1440">24 hours before start</option>
-        </select>
       </div>
     </div>
 
@@ -1162,6 +1158,32 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
     </div>
     <button class="btn btn-p btn-w" onclick="saveGroup()">Save Group</button>
     <button class="btn btn-g btn-w" style="margin-top:8px;" onclick="closeModal('group-editor-modal')">Cancel</button>
+  </div>
+</div>
+
+<!-- JOIN WITH A NAME AND AN EMAIL (signed out; csQuickJoin) -->
+<div class="overlay" id="qj-modal" style="z-index:8500;">
+  <div class="modal">
+    <div class="mtitle"><span>Join this game</span><button class="mclose" aria-label="Close" onclick="closeModal('qj-modal')">✕</button></div>
+    <div id="qj-game" style="font-weight:700;margin:-6px 0 12px;"></div>
+    <div class="row2">
+      <div><label class="lbl" for="qj-first">First name</label><input class="inp" id="qj-first" autocomplete="given-name" maxlength="30"></div>
+      <div><label class="lbl" for="qj-last">Last name</label><input class="inp" id="qj-last" autocomplete="family-name" maxlength="30"></div>
+    </div>
+    <div class="fg">
+      <label class="lbl" for="qj-email">Email</label>
+      <input class="inp" id="qj-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" maxlength="200">
+      <div style="font-size:12px;color:var(--gray);margin-top:4px;">For news about this game. Other players never see it.</div>
+    </div>
+    <div role="radiogroup" aria-label="Your age group" style="margin-bottom:12px;">
+      <label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;"><input type="radio" name="qj-age" value="adult" style="width:20px;height:20px;"> I'm 18 or older</label>
+      <label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;"><input type="radio" name="qj-age" value="teen" style="width:20px;height:20px;"> I'm 13 to 17</label>
+    </div>
+    <div id="qj-ts" style="margin-bottom:8px;"></div>
+    <div id="qj-msg" role="status" style="font-size:13px;font-weight:600;min-height:18px;margin-bottom:8px;line-height:1.4;"></div>
+    <button type="button" class="btn btn-p btn-w" id="qj-send" onclick="qjSend()">Join the game</button>
+    <button type="button" class="btn btn-g btn-w" style="margin-top:8px;" onclick="qjSignIn()">I have an account. Sign in</button>
+    <div style="font-size:12px;color:var(--gray);margin-top:12px;line-height:1.5;text-align:center;">This makes you a free CourtSense account. Set a password and finish your profile later, or <a href="#" onclick="qjRegister();return false;" style="color:var(--primary);">fill it all in now</a>.</div>
   </div>
 </div>
 
@@ -4640,7 +4662,8 @@ function gamePlaceLine(i){
 }
 function gameFilled(i){ return Object.values(i.rsvps || {}).filter(r => r && r.status === 'confirmed').length; }
 const WEEKLY_TAG = '<span class="tag-weekly">Weekly</span>';
-// One open game card. signedOut: Sign in to join (no player names, as always); signed in:
+// One open game card. signedOut: Join opens the name-and-email box (no player names, as always);
+// a rating game asks for a sign-in; signed in:
 // Join, which opens the game to take a spot. A rating game also shows its level line, and
 // a player outside its circle sees Request a spot, Request sent, or (a known minor) Ask the
 // host for an invite link. Every button opens the game, where the request is made.
@@ -4651,7 +4674,7 @@ function openGameCardHTML(i, signedOut){
   let btn;
   if(signedOut) btn = rating
     ? '<button type="button" class="btn-join" onclick="csSignInToJoin(\'' + id + '\', true)">Sign in to request a spot</button>'
-    : '<button type="button" class="btn-join" onclick="csSignInToJoin(\'' + id + '\')">Sign in to join</button>';
+    : '<button type="button" class="btn-join" onclick="csQuickJoin(\'' + id + '\')">Join</button>';
   else if(!rating || jrEligible(i, gameplayKey())) btn = open('Join');
   else {
     jrLoad(i.id);
@@ -9404,6 +9427,7 @@ function startNewInvite(opts){
       if($('iv-game-vibe')) $('iv-game-vibe').value = 'fun';
       if($('iv-game-format')) $('iv-game-format').value = '2s';
       if($('iv-cancel-offset')) $('iv-cancel-offset').value = '';
+      updateCancelHint();
       $('iv-rec').checked = weekly;
       $('iv-rec-freq').value = 'weekly';
       if($('iv-wk-join')) $('iv-wk-join').checked = false;
@@ -9489,10 +9513,11 @@ function startEditInvite(id){
       $('iv-deadline').value = i.rsvpDeadline ? localDateTimeValue(i.rsvpDeadline) : defaultDeadlineISO(i.date, i.startTime);
       // A2 edit: reflect the loaded A1 module state into the added controls. All stored
       // cancel-offset values are select presets (or null), so the option matches; a null
-      // shows "No auto-cancel".
+      // shows "Keep the game on".
       if($('iv-game-vibe')) $('iv-game-vibe').value = inviteGameType.vibe || 'fun';
       if($('iv-game-format')) $('iv-game-format').value = inviteGameType.format || '2s';
       if($('iv-cancel-offset')) $('iv-cancel-offset').value = (inviteCancelDeadlineOffsetMins == null) ? '' : String(inviteCancelDeadlineOffsetMins);
+      updateCancelHint();
       setWeeklyMode(false);
       $('iv-rec').checked = false; // editing one occurrence does not re-generate the series
       toggleRecurring();
@@ -9781,6 +9806,7 @@ function seriesPreviewText(firstISO, plan){
   return dates.length + ' games: ' + (plan.stepDays === 14 ? 'every other ' + day : day + 's') + ', ' + fmt(dates[0]) + ' to ' + fmt(last);
 }
 function updateSeriesPreview(){
+  updateCancelHint();
   const el = $('iv-rec-preview'); if(!el) return;
   if(!$('iv-rec') || !$('iv-rec').checked || !$('iv-date').value){ el.textContent = ''; return; }
   const plan = seriesPlan();
@@ -9805,11 +9831,32 @@ function syncGameType(){
 
 // A2 cancel-offset sync: the select value is MINUTES before start (labels show hours),
 // matching the cancelDeadlineOffsetMins contract buildInviteRecord reads. Empty = null
-// = no auto-cancel. Stored only; no auto-cancel engine acts on it yet.
+// = the game stays on. The worker acts on it on its 15 minute tick (pickup-game-on.ts).
 function syncCancelOffset(){
   const el = $('iv-cancel-offset');
   const v = el ? el.value : '';
   inviteCancelDeadlineOffsetMins = (v === '') ? null : (parseInt(v) || null);
+  updateCancelHint();
+}
+// When a game with this start and choice would be called off, or null when it never is.
+function callOffTime(startMs, mins){ return typeof startMs === 'number' && Number.isInteger(mins) && mins > 0 ? startMs - mins*60000 : null; }
+// The line under the choice: the time, the minimum, who hears. Says so when it has passed.
+function updateCancelHint(){
+  const el = $('iv-cancel-hint'); if(!el) return;
+  const at = callOffTime(computeStartMs($('iv-date').value, $('iv-start').value), inviteCancelDeadlineOffsetMins);
+  if(at === null){ el.textContent = ''; return; }
+  const n = Math.max(1, parseInt($('iv-min-slots').value)||4);
+  el.textContent = at <= Date.now()
+    ? ($('iv-rec').checked ? 'That time has passed for the first game, so this starts with the next one.' : 'That time has already passed for this game. Pick a later one.')
+    : fmtDateTime(at) + ': if fewer than ' + n + ' are in, the game is called off and everyone who signed up is told.';
+}
+// A call-off time that has passed: refused on a new single game, and on an edit that sets it or
+// moves the start. A series goes ahead (the worker leaves out a game posted after its time).
+function callOffProblem(base, cur, recurring){
+  const at = callOffTime(base.startMs, base.cancelDeadlineOffsetMins);
+  if(at === null || at > Date.now() || recurring) return '';
+  if(cur && cur.cancelDeadlineOffsetMins === base.cancelDeadlineOffsetMins && cur.startMs === base.startMs) return '';
+  return 'The call-off time has already passed. Pick a later one, or keep the game on.';
 }
 
 // =====================================================================
@@ -10212,8 +10259,8 @@ function buildInviteRecord(){
   courts.sort((a,b)=>a-b);
   const description = ($('iv-desc').value||'').trim();
   const slots = Math.max(2, parseInt($('iv-slots').value)||6);
-  // minSlots: minimum players for the game to be considered "on". Captured and
-  // stored only for now; no logic acts on it yet (no auto-cancel-under-minimum).
+  // minSlots: minimum players for the game to be considered "on". The worker acts on it:
+  // minimum notices, and calling the game off (cancelDeadlineOffsetMins).
   const minSlots = Math.max(1, parseInt($('iv-min-slots').value)||4);
   const dl = $('iv-deadline').value;
   const rsvpDeadline = dl ? new Date(dl).getTime() : (date && startTime ? new Date(date+'T'+startTime+':00').getTime() - 2*60*60*1000 : null);
@@ -10279,6 +10326,8 @@ async function saveInvite(){
   const gameArea = window.csCourtPage ? csCourtPage.areaForSelect($('iv-loc'), 'iv-city') : { area: null, err: '' };
   if(gameArea.err){ toast(gameArea.err); return; }
   if(!validateMinSlots()){ toast('Minimum slots cannot exceed maximum slots'); return; }
+  const offProblem = callOffProblem(base, inviteEditId ? (D.invites||{})[inviteEditId] : null, !inviteEditId && $('iv-rec').checked);
+  if(offProblem){ toast(offProblem); return; }
   const tierCheck = validateWideningTiers();
   if(!tierCheck.ok){ toast(tierCheck.msg); return; }
   // A new repeating series: how many games ("After N games", or "On a date" turned into a
@@ -10436,8 +10485,8 @@ async function saveInvite(){
 // (laterSeriesIds). Later games take the start and end time (each game's start and sign-up
 // close recomputed on its own date; no game's date ever changes), the place and court, the
 // format and vibe, the slots, the description, who can play (new sign-ups only; everyone
-// already in stays), and a name the host typed. A game left on its automatic title keeps its
-// own. Minimum slots, widening tiers and auto-cancel stay on the one game.
+// already in stays), when a short game is called off, and a name the host typed. A game left
+// on its automatic title keeps its own. Minimum slots and widening tiers stay on the one game.
 let _editScope = null; // null until the host answers; then 'one' or 'later'
 let _hostLeaveOk = false; // true once the host confirmed turning I'm playing off, for this save
 const EDIT_FIELDS = ['name','date','startTime','endTime','location','courtId','court','courts','description','minSlots','rsvpDeadline','startMs','gameType','wideningTiers','cancelDeadlineOffsetMins'];
@@ -10547,6 +10596,7 @@ function editPlan(invites, id, base, scope, now, opts){
     vibe: !sameVal(gt(cur).vibe, gt(base).vibe),
     format: !sameVal(gt(cur).format, gt(base).format),
     slots: !sameVal(cur.slots, base.slots),
+    callOff: !sameVal(cur.cancelDeadlineOffsetMins, base.cancelDeadlineOffsetMins),
     desc: !sameVal(cur.description, base.description)
   };
   // This game: every field that changed.
@@ -10597,6 +10647,7 @@ function editPlan(invites, id, base, scope, now, opts){
       if(typedName) set('name', g.name, base.name);
       else if(autoName) set('name', g.name, autoTitle(g.date));
       if(ch.desc) set('description', g.description, base.description);
+      if(ch.callOff) set('cancelDeadlineOffsetMins', g.cancelDeadlineOffsetMins, base.cancelDeadlineOffsetMins);
       if(ch.slots){
         const r = editSlots(gid, g, base.slots, put, true);
         if(r.held) held++;
@@ -10963,6 +11014,13 @@ function hostSeatOf(inv){
   return '';
 }
 
+// "Called off at ... if fewer than N are in", while the host's call-off time is still ahead.
+function callOffLine(i){
+  const at = callOffTime(i.startMs, i.cancelDeadlineOffsetMins);
+  if(at === null || at <= Date.now() || i.status === 'cancelled') return '';
+  return '<div style="font-size:12px;color:var(--gray);margin-top:4px;">Called off ' + fmtDateTime(at) + ' if fewer than ' + (parseInt(i.minSlots)||1) + ' are in. Everyone who signed up is told.</div>';
+}
+
 function renderInviteDetail(){
   const cont = $('iv-detail-body'); if(!cont) return;
   const i = (D.invites||{})[activeInvite];
@@ -10971,9 +11029,6 @@ function renderInviteDetail(){
   // Tournament partner posts render through their own detail view; everything
   // else about the record (rsvps, guestRequests, chat, host checks) is shared.
   if(i.postType === 'partner'){ renderPartnerDetail(i); return; }
-  // Consume the Door 2 reveal flag once: this render may show the claim form, but the
-  // flag never persists into a later re-render (Firebase .on / other views).
-  const _claimFormNow = _showClaimForm; _showClaimForm = false;
   const me = window.Identity ? Identity.getCurrent() : null;
   // Gameplay key (nameKey) so RSVP state / Drop Out resolve to the RSVP the
   // logged-in player actually holds, not the login id.
@@ -11023,39 +11078,29 @@ function renderInviteDetail(){
   } else if(!isAuthed){
     // Logged-out deep-link visitor (no real CourtSenseAuth session, even if a stale
     // local Identity is present). States:
-    //   1. _claimFormNow (Door 2): the ORIGINAL instant-claim form, unchanged (never on a
-    //      rating game, whose circle the instant claim would skip).
-    //   2. an older pending guest request stashed for this game: a waiting card.
-    //   3. a rating game: Sign in to request a spot (requests need an account).
-    //   4. otherwise: Sign in to join, or Register and grab a spot.
+    //   1. an older pending guest request stashed for this game: a waiting card.
+    //   2. a rating game: Sign in to request a spot (requests need an account).
+    //   3. sign-ups closed: says so.
+    //   4. otherwise: Join (the name-and-email box, csQuickJoin), or sign in.
     // The name-only guest request (Door 1, which wrote guestRequests on the invite) is
     // retired; older guest requests still show to the host until handled.
-    const _origClaimForm = `<div style="font-weight:700;margin-bottom:10px;">Claim your spot</div>
-      <input class="inp" id="claim-first" placeholder="First name" autocomplete="given-name" style="margin-bottom:8px;">
-      <input class="inp" id="claim-last" placeholder="Last name" autocomplete="family-name" style="margin-bottom:8px;">
-      <input class="inp" id="claim-email" type="email" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" style="margin-bottom:10px;">
-      <button class="btn btn-p btn-w" onclick="claimSpot()">Claim Your Spot</button>`;
     let existingReqId = null;
     try { existingReqId = localStorage.getItem('cs_guestreq_'+activeInvite); } catch(e){ existingReqId = null; }
     const pendingReq = existingReqId && i.guestRequests && i.guestRequests[existingReqId] && i.guestRequests[existingReqId].status === 'pending';
     const _sid = escapeHTML(i.id).replace(/'/g,"\\'");
-    if(_claimFormNow && !isRatingGame(i)){
-      actionHTML = _origClaimForm;
-    } else if(pendingReq){
+    if(pendingReq){
       actionHTML = `<div style="font-weight:700;margin-bottom:6px;">Request sent</div>
       <div style="font-size:13px;color:var(--gray);line-height:1.5;">The host will review your request. If they approve you, your game will show up under "Your games" on this device, and we'll email you if you added an address. Want to see your games on any device? Create a free account.</div>`;
     } else if(isRatingGame(i)){
       actionHTML = `<div style="font-weight:700;margin-bottom:6px;">Request a spot</div>
       <div style="font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:10px;">This game is for ${escapeHTML(ratingLevelLine(i))} players. Sign in or create a free account, then ask the host for a spot.</div>
       <button class="btn btn-p btn-w" onclick="csSignInToJoin('${_sid}', true)">Sign in to request a spot</button>`;
+    } else if(deadlinePassed){
+      actionHTML = '<div style="background:var(--gray-lighter);color:var(--gray);border-radius:10px;padding:12px;text-align:center;font-weight:700;">RSVP deadline has passed.</div>';
     } else {
-      actionHTML = `<button class="btn btn-p btn-w" onclick="csSignInToJoin('${_sid}')">Sign in to join</button>
-      <div style="display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--gray);font-size:12px;">
-        <span style="flex:1;height:1px;background:var(--sand-border);"></span>or<span style="flex:1;height:1px;background:var(--sand-border);"></span>
-      </div>
-      <div style="font-weight:700;margin-bottom:6px;">Register and grab a spot now</div>
-      <div style="font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:10px;">Create a free CourtSense account and we'll bring you right back to grab your spot. No host approval needed.</div>
-      <button class="btn btn-p btn-w" onclick="registerAndReturn()">Register and Grab a Spot</button>`;
+      actionHTML = `<div style="font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:10px;">All you need is your name and email. No host approval needed.</div>
+      <button class="btn btn-p btn-w" onclick="csQuickJoin('${_sid}')">${slotsLeft > 0 ? 'Join this game' : 'Join the waitlist'}</button>
+      <button class="btn btn-g btn-w" style="margin-top:8px;" onclick="csSignInToJoin('${_sid}')">I have an account. Sign in</button>`;
     }
   } else if(myRsvp && myRsvp.status==='confirmed'){
     actionHTML = `<div style="background:#d1fae5;color:#065f46;padding:12px;border-radius:10px;text-align:center;margin-bottom:10px;font-weight:700;">You're confirmed (slot ${myRsvp.position||'?'} of ${i.slots||6}).</div>
@@ -11097,7 +11142,7 @@ function renderInviteDetail(){
     ${i.description?`<div style="font-size:14px;color:var(--black);line-height:1.5;margin-top:10px;padding:10px 12px;background:var(--sand);border-radius:8px;">${escapeHTML(i.description)}</div>`:''}
     <div style="font-size:12px;color:var(--gray);margin-top:10px;">
       ${eligDesc} · Hosted by ${escapeHTML(shownName(i.hostName||'Anonymous', i.hostId))}${i.rsvpDeadline?' · RSVP by '+fmtDateTime(i.rsvpDeadline):''}
-    </div>
+    </div>${callOffLine(i)}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-p btn-sm" onclick="openInvitedModal()">Who's invited</button>
       <button class="btn btn-g btn-sm" onclick="shareJoinLink('${escapeHTML(i.id).replace(/'/g,"\\'")}')">Invite a friend</button>
@@ -11378,10 +11423,6 @@ function dbgLog(msg, data){
 
 // First-time-user RSVP path: pick a name, then opt in. Profile setup deferred.
 let _showEmailPrompt = false;
-// Door 2 (Register and grab a spot) reveal flag for the logged-out !myKey branch.
-// Consume-once: renderInviteDetail reads it into a local and resets it immediately,
-// so it drives exactly one render and never sticks across a later re-render or view.
-let _showClaimForm = false;
 // Door 2 register-and-return resume: fire the stashed auto-join at most once, and kick
 // the one-shot profiles load at most once while waiting for the roster to be ready.
 let _resumeJoinFired = false;
@@ -11501,129 +11542,74 @@ function optInInvite(){
   toast(status==='confirmed' ? "You're in ✓" : 'On the waitlist');
 }
 
-// Logged-out deep-link claim: first name, last name, email, then instant RSVP.
-// The deep link is the invitation, so the eligibility gate optInInvite applies
-// is intentionally bypassed here. An existing email reuses that player's identity;
-// a new email also starts the same admin-gated onboarding /pickup/join uses. No
-// password and no account are required to claim (creating a game still needs one).
-async function claimSpot(){
-  const i = (D.invites||{})[activeInvite]; if(!i){ toast('Pickup not found'); return; }
-  if(i.status === 'cancelled'){ toast('Pickup is cancelled'); return; }
-  if(i.rsvpDeadline && i.rsvpDeadline < Date.now()){ toast('RSVP deadline passed'); return; }
-
-  const first = (($('claim-first') && $('claim-first').value) || '').trim();
-  const last  = (($('claim-last')  && $('claim-last').value)  || '').trim();
-  const email = (($('claim-email') && $('claim-email').value) || '').trim();
-  if(!first || !last){ toast('Add your first and last name'); return; }
-  if(!/^\S+@\S+\.\S+$/.test(email)){ toast('Add a valid email'); return; }
-
-  const fullName = first + ' ' + last;
-  const claimKey = Identity.nameKey(fullName);
-
-  // Per-game collision nudge: someone with this exact name key is already on THIS
-  // game and has not dropped. Ask for a middle initial so they stay distinct.
-  const existingRsvps = (D.invites[activeInvite].rsvps) || {};
-  const clash = existingRsvps[claimKey];
-  if(clash && clash.status !== 'declined'){
-    toast('There is already a '+fullName+' on this game. Add a middle initial to your name so we can tell you apart.');
-    return;
-  }
-
-  // Email lookup: reuse an existing player's identity, else treat as a new person.
-  let rsvpName, rsvpKey, isNewPerson = false, claimAccountId = null;
-  try {
-    const r = await fetch('https://courtsense-email-worker.markmcnees-479.workers.dev/auth/lookup', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rosterPath: 'tally_kotb_pickup/players', email: email.toLowerCase() })
-    });
-    const lookup = await r.json();
-    if(!lookup || lookup.ok !== true){ toast('Network error, try again'); return; }
-    if(lookup.found){
-      rsvpName = lookup.displayName || fullName;
-      // Key the RSVP by nameKey (the gameplay key reads use), not the account id,
-      // so a claimed/found player lands where renderInviteDetail looks. Prefer a
-      // looked-up nameKey, else derive it from the resolved display name.
-      rsvpKey  = lookup.nameKey || Identity.nameKey(rsvpName);
-      claimAccountId = lookup.playerId || null; // stable account id for the matched player
-    } else {
-      rsvpName = fullName;
-      rsvpKey  = claimKey;
-      isNewPerson = true;
-    }
-  } catch(e){
-    console.warn('claim lookup failed', e);
-    toast('Network error, try again');
-    return;
-  }
-
-  // Bridge in-app identity so the RSVP key and the post-claim panel agree. Pin the
-  // stored key to rsvpKey (the key the RSVP is written under) so a found player
-  // whose playerId differs from nameKey(displayName) still resolves to their RSVP.
-  if(window.Identity && Identity.setCurrent) Identity.setCurrent(rsvpName, rsvpKey);
-
-  // Compute slot (mirror optInInvite, no eligibility gate).
-  const rsvps = D.invites[activeInvite].rsvps || {};
-  const confirmed = Object.values(rsvps).filter(r=>r.status==='confirmed');
-  const waitlist  = Object.values(rsvps).filter(r=>r.status==='waitlist');
-  const slotsLeft = (i.slots||6) - confirmed.length;
-  const status = slotsLeft > 0 ? 'confirmed' : 'waitlist';
-  const position = status === 'confirmed' ? confirmed.length+1 : waitlist.length+1;
-  // Stamp the account id when the claim matched an existing player (lookup.playerId);
-  // a brand-new person has no account yet, so null.
-  const newRsvp = { name: rsvpName, status, position, respondedAt: Date.now(), accountId: claimAccountId || null };
-
-  // Optimistic local update + persist (mirrors optInInvite).
-  if(!D.invites[activeInvite].rsvps) D.invites[activeInvite].rsvps = {};
-  D.invites[activeInvite].rsvps[rsvpKey] = newRsvp;
-  pendInviteOverride(activeInvite, inv => {
-    if(!inv.rsvps) inv.rsvps = {};
-    inv.rsvps[rsvpKey] = newRsvp;
-  });
-  renderInviteDetail();
-  fbSet('invites/'+activeInvite+'/rsvps/'+rsvpKey, newRsvp);
-
-  // New person: start the same admin-gated onboarding /pickup/join uses. Capture
-  // submittedAt once so the pending row and the claim-notify applicant agree.
-  let regId = null, submittedAt = null;
-  if(isNewPerson){
-    regId = gi('reg');
-    submittedAt = Date.now();
-    fbSet('pending_registrations/'+regId, {
-      id: regId, name: fullName, email, phone: null, status: 'pending',
-      submittedAt, reviewedAt: null, reviewedBy: null, rejectionNote: null
-    });
-  }
-
-  // Instant emails via the worker: a confirmation to the claimer always, plus a host
-  // notification for new people only. The call is not awaited so the claim UI never
-  // blocks; a failure must not undo the RSVP (they are already in the game) and only
-  // changes the follow-up toast.
-  let _claimNotify = null;
-  try {
-    const payload = {
-      email,
-      playerName: rsvpName,
-      isReturning: !isNewPerson,
-      notifyAdmin: isNewPerson,
-      status: status,
-      position: position,
-      game: { gameId: activeInvite, gameName: i.name, date: i.date, startTime: i.startTime, location: i.location, court: i.court }
-    };
-    if(isNewPerson){
-      payload.relatedRegistration = regId;
-      payload.applicant = { name: fullName, email, phone: null, submittedAt };
-    }
-    _claimNotify = notifyWorker('/auth/claim-notify', payload);
-  } catch(e){ console.error('claim-notify build failed', e); }
-
-  // The spot is already held either way. Only the confirmation email can fail.
-  toast(status==='confirmed' ? "You're in ✓" : 'Added to the waitlist');
-  if(_claimNotify) warnIfNotEmailed(_claimNotify, "You're in, but the confirmation email did not send.");
+// ── JOIN WITH A NAME AND AN EMAIL (signed out) ──
+// The box behind Join for a visitor with no account. The worker (POST /pickup/quick-join) makes
+// the account, takes the spot and signs the player in; the email never touches the game record.
+// The box sits outside the game page, so a live update to the game never clears what was typed.
+const QJ_SITE_KEY = '0x4AAAAAAFkHEY06nnevuhhM';
+const QJ_TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let _qjGame = '', _qjToken = '', _qjWidget = null;
+function csQuickJoin(id){
+  const i = (D.invites||{})[id]; if(!i) return;
+  _qjGame = id;
+  const full = gameFilled(i) >= (i.slots||6);
+  $('qj-game').textContent = (i.name||'Pickup') + ', ' + gameWhenLine(i);
+  $('qj-send').textContent = full ? 'Join the waitlist' : 'Join the game';
+  qjMsg('');
+  $('qj-modal').classList.add('on');
+  qjTurnstile();
 }
-
-// Door 2 reveal: flip the consume-once flag and re-render so the !myKey branch shows
-// the ORIGINAL instant-claim form (claimSpot). No other state is touched.
-function showClaimForm(){ _showClaimForm = true; renderInviteDetail(); }
+function qjMsg(text, ok){ const el = $('qj-msg'); el.textContent = text; el.style.color = ok ? 'var(--gray)' : '#b91c1c'; }
+// The person check loads only when the box opens.
+function qjTurnstile(){
+  const draw = () => {
+    if(!window.turnstile || _qjWidget !== null) return;
+    _qjWidget = window.turnstile.render('#qj-ts', { sitekey: QJ_SITE_KEY, theme: 'light',
+      callback: t => { _qjToken = t; }, 'expired-callback': () => { _qjToken = ''; }, 'error-callback': () => { _qjToken = ''; } });
+  };
+  if(window.turnstile){ draw(); return; }
+  if(document.getElementById('ts-script')) return;
+  const sc = document.createElement('script');
+  sc.id = 'ts-script'; sc.src = QJ_TURNSTILE; sc.async = true; sc.defer = true; sc.onload = draw;
+  sc.onerror = () => { sc.remove(); qjMsg('Could not load the check. Try again, or create a full account below.'); };
+  document.head.appendChild(sc);
+}
+// '' when the form would pass the worker's checks, else what to fix.
+function qjProblem(x){
+  if(!x.firstName || !x.lastName) return 'Add your first and last name.';
+  if(!/^\S+@\S+\.\S+$/.test(x.email)) return "That email doesn't look right.";
+  if(x.adult !== true && x.adult !== false) return 'Tell us your age group.';
+  if(!x.turnstileToken) return 'Complete the check first.';
+  return '';
+}
+async function qjSend(){
+  const age = document.querySelector('input[name="qj-age"]:checked');
+  const x = { inviteId: _qjGame, firstName: $('qj-first').value.trim(), lastName: $('qj-last').value.trim(), email: $('qj-email').value.trim(),
+    over13: !!age, adult: age ? age.value === 'adult' : null, turnstileToken: _qjToken, keepSignedIn: true };
+  const problem = qjProblem(x);
+  if(problem){ qjMsg(problem); return; }
+  $('qj-send').disabled = true;
+  qjMsg('Joining...', true);
+  let r = null;
+  try { r = await CourtSenseAuth.quickSignup(x); } catch(e){ console.warn('quick join failed', e); }
+  $('qj-send').disabled = false;
+  // A check works once, so every answer needs a fresh one.
+  _qjToken = '';
+  try { if(window.turnstile && _qjWidget !== null) window.turnstile.reset(_qjWidget); } catch(e){}
+  if(!r || !r.ok){ qjMsg((r && r.error) || 'Could not join. Try again.'); return; }
+  closeModal('qj-modal');
+  const seat = r.seat, inv = (D.invites||{})[x.inviteId], key = gameplayKey();
+  if(seat && inv && key){
+    const mine = { name: x.firstName + ' ' + x.lastName, status: seat.status, position: seat.position, respondedAt: Date.now(), accountId: r.playerId };
+    if(!inv.rsvps) inv.rsvps = {};
+    inv.rsvps[key] = mine;
+    pendInviteOverride(x.inviteId, v => { if(!v.rsvps) v.rsvps = {}; v.rsvps[key] = mine; });
+  }
+  toast(!seat ? "You're signed in, but your spot did not save. Tap Opt In." : seat.status === 'confirmed' ? "You're in ✓ Check your email" : 'On the waitlist. Check your email');
+  openInviteDetail(x.inviteId);
+}
+function qjSignIn(){ closeModal('qj-modal'); csSignInToJoin(_qjGame); }
+function qjRegister(){ activeInvite = _qjGame; registerAndReturn(); }
 
 // Door 2 (register-and-return): stash the current game id and send the visitor to the
 // real signup page. On return (now logged in), tryResumeJoin() (called from refreshAll)
@@ -11689,7 +11675,7 @@ function tryResumeJoin(){
   try { localStorage.removeItem('cs_resume_join'); } catch(_e){}
   // Resolve the logged-in player's display name and gameplay key. Registration
   // via Door 2 for THIS game is the qualification, so we bypass the eligibility
-  // gate optInInvite applies and write the slot directly (mirrors claimSpot).
+  // gate optInInvite applies and write the slot directly.
   const me = window.Identity ? Identity.getCurrent() : null;
   const joinName = (me && me.name) ? me.name : (auth && (auth.displayName || auth.name)) || 'Player';
   const joinKey = myKey; // already computed above via gameplayKey()
@@ -11841,7 +11827,7 @@ function hostDropParticipant(targetKey){
 }
 
 // Host-only: approve a pending guest request (Door 1) into a REAL rsvps slot, then
-// remove the request. Reuses the claimSpot/optInInvite slot math, so a guestRequests
+// remove the request. Reuses the optInInvite slot math, so a guestRequests
 // entry never counts as a slot until it becomes an rsvps entry here. Host-gated at the
 // handler (the render gate alone is console-bypassable).
 function approveGuestRequest(reqId){
@@ -11853,14 +11839,14 @@ function approveGuestRequest(reqId){
 
   const rsvpName = req.name;
   const rsvpKey = Identity.nameKey(rsvpName);
-  // Collision guard (mirror claimSpot): don't clobber a live RSVP under the same key.
+  // Collision guard: don't clobber a live RSVP under the same key.
   const existing = (i.rsvps||{})[rsvpKey];
   if(existing && existing.status !== 'declined'){
     toast('A '+rsvpName+' is already in this game. Approve manually or ask them to add a middle initial.');
     return;
   }
 
-  // Slot math (mirror claimSpot/optInInvite): confirmed if a seat is open, else waitlist.
+  // Slot math (mirror optInInvite): confirmed if a seat is open, else waitlist.
   const rsvps = i.rsvps || {};
   const confirmed = Object.values(rsvps).filter(r=>r.status==='confirmed');
   const waitlist  = Object.values(rsvps).filter(r=>r.status==='waitlist');
@@ -11888,7 +11874,7 @@ function approveGuestRequest(reqId){
   fbDel('invites/'+activeInvite+'/guestRequests/'+reqId);
 
   // Confirmation email to the approved guest, fire-and-forget (mirrors the claim-notify
-  // call in claimSpot). Confirmation-only path: no notifyAdmin, no relatedRegistration,
+  // call). Confirmation-only path: no notifyAdmin, no relatedRegistration,
   // so the worker sends just the "you're in" email and skips the admin block. Only fire
   // when the guest left an email on their request. A failure never undoes the approval.
   const guestEmail = (req && req.email) ? req.email : '';
@@ -11983,7 +11969,7 @@ function hostAddToGame(rsvpName, rsvpKey, accountId){
   if(i.status === 'cancelled'){ toast('Pickup is cancelled'); return; }
   if(i.rsvpDeadline && i.rsvpDeadline < Date.now()){ toast('RSVP deadline passed'); return; }
 
-  // Collision guard (mirror claimSpot): never clobber a live RSVP under this key.
+  // Collision guard: never clobber a live RSVP under this key.
   const rsvps = i.rsvps || {};
   const existing = rsvps[rsvpKey];
   if(existing && existing.status !== 'declined'){

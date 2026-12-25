@@ -741,25 +741,26 @@
   // box, the 18 or older answer and the Turnstile token. On success the session is saved
   // exactly as sign-in saves it (persistSession), so every page sees the player signed
   // in. The worker checks every field; errors come back as the worker words them.
+  // With inviteId it joins that pickup game instead (POST /pickup/quick-join): no password is
+  // sent, the answer carries the seat, and the page's onLogin runs as after any sign-in.
   async function quickSignup(opts){
     const o = opts || {};
     if(o.over13 !== true) return { ok:false, error:'You must be 13 or older to create an account.' };
     const email = String(o.email == null ? '' : o.email).trim().toLowerCase();
     let res = null;
     try {
-      const r = await fetch(AUTH_WORKER + '/auth/quick-signup', {
+      const r = await fetch(AUTH_WORKER + (o.inviteId ? '/pickup/quick-join' : '/auth/quick-signup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign({
           firstName: String(o.firstName == null ? '' : o.firstName).trim(),
           lastName: String(o.lastName == null ? '' : o.lastName).trim(),
           email: email,
-          password: o.password == null ? '' : String(o.password),
           over13: true,
           adult: o.adult === true ? true : o.adult === false ? false : null,
           turnstileToken: String(o.turnstileToken == null ? '' : o.turnstileToken),
           remember: o.keepSignedIn !== false
-        }, signupSourceFields(o.adult)))
+        }, o.inviteId ? { inviteId: String(o.inviteId) } : { password: o.password == null ? '' : String(o.password) }, signupSourceFields(o.adult)))
       });
       res = await r.json();
     } catch(e) {
@@ -776,7 +777,10 @@
     // The gameplay key (pickup RSVPs, ratings) the worker stored, so this first session
     // keys by it and not by the display name. Older workers send none: nothing changes.
     if(typeof res.nameKey === 'string' && res.nameKey) _currentPlayer.nameKey = res.nameKey;
-    return { ok:true, playerId: res.playerId, sessionToken: res.sessionToken || '' };
+    if(o.inviteId && typeof _onLogin === 'function'){
+      try { _onLogin(_currentPlayer); } catch(e){ console.warn('CourtSenseAuth.quickSignup: onLogin handler threw', e); }
+    }
+    return { ok:true, playerId: res.playerId, sessionToken: res.sessionToken || '', seat: res.seat || null };
   }
 
   // ── createPlayer: self-serve community signup ────────────────────────────
