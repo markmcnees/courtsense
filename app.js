@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.283';
+const APP_VERSION='1.1.284';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2599,7 +2599,10 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   <div id="pp-notif-banner"></div>
 
   <!-- Team announcements (coach broadcasts, read-only) -->
-  <div id="pp-broadcasts"></div>`}
+  <div id="pp-broadcasts"></div>
+
+  <!-- Practice plans the coach shared (read-only) -->
+  <div id="pp-plans"></div>`}
 
   <!-- Tab bar. Club: My Info | Club Life | Messages | Live Scoring | Pickup. HS: original set. -->
   <div class="pp-tab-bar">
@@ -5173,6 +5176,7 @@ function hsRenderRanks(){
 function hsPlayerProfileRefresh(){
   if(!_hsPL.on) return Promise.resolve(false);
   var pid=_hsPL.pid;
+  if(typeof hsPlayerPlansLoad==='function') hsPlayerPlansLoad(true);
   return hsPlayerProfileFetch().then(function(j){
     if(!j||!_hsPL.on||_hsPL.pid!==pid) return false;   // a failed refresh keeps the last profile on screen
     _hsApplyProfile(pid,j); _hsPLRender(); return true;
@@ -8245,6 +8249,7 @@ function logout(){
   if(HS_ACCOUNT_SIGNIN){ if(typeof hsListenDrop==='function')hsListenDrop(); if(typeof hsLoadingHide==='function')hsLoadingHide(); _hsRetry=null; _hsReadBar=false; _hsPlayerRec=null; } // signed out: no school listener (L3 prep)
   const _wasHsPlayer=HS_ACCOUNT_SIGNIN&&currentRole==='player';
   currentRole=null;currentPlayerId=null;pinEntry='';
+  if(typeof hsPlansClear==='function')hsPlansClear(); // practice plans hold nothing for the next person
   if(typeof rcClear==='function')rcClear(); // recruiting panels hold nothing for the next person
   if(typeof fbPassSignOut==='function')fbPassSignOut(); // the Firebase pass ends with the CourtSense sign-in (no-op in a demo)
   if(_wasHsPlayer){ hsClearDeviceSignin(); hsPlayerSigninHide(); }
@@ -10591,6 +10596,7 @@ function renderPlayerPortal(){
   const pid=currentPlayerId;
   processPendingTryout(); // record a pending door check-in once the member is logged in
   renderPlayerBroadcasts();
+  if(!SC.tiersEnabled&&typeof hsPlayerPlansLoad==='function'){ hsPlayerPlansRender(); hsPlayerPlansLoad(false); }
   if(SC.tiersEnabled&&typeof renderPlayerPinned==='function')renderPlayerPinned();
   if(SC.tiersEnabled&&typeof ptpSync==='function')ptpSync();
   if(SC.tiersEnabled)ppRenderRating();
@@ -16250,7 +16256,8 @@ function renderPlayerBroadcasts(){
 // ============================================================
 let analysisTier=SC.tiersEnabled?'gold':'all';
 let analysisPlanText='';
-function setAnalysisTier(t){ analysisTier=t; analysisPlanText=''; renderTeamAnalysis(); }
+let _hsPlanAiText='';   // the same AI plan as plain text, so a high school coach can save it
+function setAnalysisTier(t){ analysisTier=t; analysisPlanText=''; _hsPlanAiText=''; renderTeamAnalysis(); }
 
 // ============================================================
 // PRACTICE BUILDER drill-picker mockup (Grass Club only, gated on SC.tiersEnabled).
@@ -16300,14 +16307,16 @@ function removeBuilderBreak(key){ builderSuppressedBreaks.add(key); renderBuilde
 // total minutes. Breaks are computed, not stored, so changing drills, minutes, or the heat band recomputes
 // cleanly. FHSAA Policy 41 bands: normal every ~20 min of drilling, high ~15, extreme ~12. Each break is 10 min.
 // A break that would fall exactly at the end of the whole session is skipped.
-function pbComputeRows(){
+// With no arguments: the club builder's own session. A saved plan passes its own.
+function pbComputeRows(items,heat,suppressed){
+  items=items||builderSession; heat=heat||builderHeatBand; suppressed=suppressed||builderSuppressedBreaks;
   const TH={normal:20,high:15,extreme:12};
-  const threshold=TH[builderHeatBand]||20;
+  const threshold=TH[heat]||20;
   const BREAK_MIN=10;
   const rows=[];
-  const totalDrill=builderSession.reduce((s,x)=>s+Math.max(0,x.minutes||0),0);
+  const totalDrill=items.reduce((s,x)=>s+Math.max(0,x.minutes||0),0);
   let elapsed=0,total=0;
-  builderSession.forEach(d=>{
+  items.forEach(d=>{
     let remaining=Math.max(0,d.minutes||0);
     const dMin=d.minutes||0;
     if(remaining===0){
@@ -16326,7 +16335,7 @@ function pbComputeRows(){
       if(elapsed%threshold===0 && elapsed<totalDrill){
         dBreak++;
         const key=d.rid+':'+dBreak; // stable: owned by this drill, ordinal disambiguates multi-break drills
-        if(!builderSuppressedBreaks.has(key)){
+        if(!suppressed.has(key)){
           rows.push({type:'break',breakKey:key,minutes:BREAK_MIN});
           total+=BREAK_MIN;
         }
@@ -16426,6 +16435,321 @@ function renderBuilder(){
     </div>
   </div>`;
 }
+
+// ===== HS PRACTICE PLANS START =====
+// High schools only (and their demo). A coach builds a plan from drills and notes, saves it,
+// gives it a date, and can share it with players. Live schools go through the worker
+// (/hs/coach/practice-plans, /hs/player/practice-plans, stored where no browser can read), so a
+// plan that is not shared never reaches a player's phone. The demo keeps plans in memory only.
+// The club keeps its own unsaved builder above.
+var _pl={ list:null, at:0, busy:false, fail:'', edit:null, open:{}, allPast:false, saving:false, kept:null };   // coach
+var _plP={ pid:'', list:null, at:0, busy:false, fail:false };                                                   // player
+var _plDemo=null;
+var PLAN_STALE_MS=60000, PLAN_PLAYER_STALE_MS=5*60000, PLAN_MAX_DRILLS=30;
+function hsPlansOn(){ return !SC.tiersEnabled; }
+function _plShiftDay(n){ var d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _plDemoList(){
+  if(!_plDemo) _plDemo=[
+    { id:'ppdemo001', title:'Serve and pass day', date:_plShiftDay(1), time:'16:00', location:'Shoreline Park', heat:'normal', skip:[], shared:true, createdAt:1, updatedAt:1,
+      items:[{name:'Butterfly Passing',minutes:15},{name:'Serve to Zones (1-5)',minutes:20},{name:'Serve Receive to Target',minutes:20},{name:'Games to 15, serve must be in',minutes:20}],
+      text:'Bring water and both jerseys. We serve first on every drill today.' },
+    { id:'ppdemo002', title:'Blocking basics', date:'', time:'', location:'', heat:'normal', skip:[], shared:false, createdAt:1, updatedAt:1,
+      items:[{name:'Block Footwork',minutes:15},{name:'Read & Press',minutes:20},{name:'Peel & Transition',minutes:20}], text:'' }
+  ];
+  return _plDemo;
+}
+// The rows of a saved plan, fluid breaks included, and its true length.
+function hsPlanRows(p){
+  var items=(p.items||[]).map(function(x,i){ return { rid:i, name:x.name, minutes:x.minutes }; });
+  return pbComputeRows(items,p.heat,new Set(p.skip||[]));
+}
+function _plClock(time,add){
+  var m=/^(\d{2}):(\d{2})$/.exec(time||''); if(!m) return '';
+  var t=(parseInt(m[1],10)*60+parseInt(m[2],10)+(add||0))%1440, h=Math.floor(t/60);
+  return (h%12||12)+':'+String(t%60).padStart(2,'0')+(h<12?' AM':' PM');
+}
+function _plWhen(p){ return [p.date?tsReadableDate(p.date):'', _plClock(p.time), p.location||''].filter(Boolean).join(' · '); }
+function _plRowsHtml(p){
+  var at=0;
+  return hsPlanRows(p).rows.map(function(r){
+    var min=r.type==='break'?r.minutes:r.seg, c=_plClock(p.time,at); at+=min;
+    var name=r.type==='break'?'💧 Fluid break (shade)':csEsc(r.name)+(r.totalParts>1?' (part '+(r.part+1)+')':'');
+    return '<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--gray-lighter);font-size:14px;color:'+(r.type==='break'?'#1d4ed8':'var(--charcoal)')+';">'
+      +(c?'<span style="min-width:66px;color:var(--gray);font-size:13px;">'+c+'</span>':'')+'<span style="flex:1;">'+name+'</span><span style="white-space:nowrap;">'+min+' min</span></div>';
+  }).join('');
+}
+function _plBodyHtml(p){
+  var n=hsPlanRows(p);
+  return (n.rows.length?_plRowsHtml(p)+'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;padding:8px 0;color:var(--charcoal);"><span>Total</span><span>'+n.total+' min</span></div>':'')
+    +(p.text?'<div style="white-space:pre-wrap;font-size:14px;line-height:1.6;color:var(--charcoal);padding:6px 0;overflow-wrap:anywhere;">'+csEsc(p.text)+'</div>':'');
+}
+// The plan as plain text, for a group chat or an email.
+function hsPlanText(p){
+  var at=0, n=hsPlanRows(p), out=[p.title], w=_plWhen(p);
+  if(w) out.push(w);
+  if(n.rows.length) out.push('');
+  n.rows.forEach(function(r){
+    var min=r.type==='break'?r.minutes:r.seg, c=_plClock(p.time,at); at+=min;
+    out.push((c?c+'  ':'')+(r.type==='break'?'Fluid break (shade)':r.name+(r.totalParts>1?' (part '+(r.part+1)+')':''))+', '+min+' min');
+  });
+  if(n.rows.length) out.push('Total: '+n.total+' min');
+  if(p.text) out.push('',p.text);
+  return out.join('\n');
+}
+
+// ---- coach: load and save ----
+function hsPlansCall(body){
+  if(!SC.demoMode) return csWorkerPost('/hs/coach/practice-plans',Object.assign({ dbRoot:DB_ROOT, coach:_hsCoachToken() },body));
+  var l=_plDemoList(), i=l.findIndex(function(x){ return x.id===body.id; });
+  if(body.op==='list') return Promise.resolve({ ok:true, j:{ ok:true, plans:JSON.parse(JSON.stringify(l)) } });
+  if(body.op==='delete'){ if(i>=0) l.splice(i,1); return Promise.resolve({ ok:true, j:{ ok:true } }); }
+  var p=Object.assign({ id:body.id, createdAt:i>=0?l[i].createdAt:Date.now(), updatedAt:Date.now() },JSON.parse(JSON.stringify(body.plan)));
+  if(i>=0) l[i]=p; else l.push(p);
+  return Promise.resolve({ ok:true, j:{ ok:true, plan:JSON.parse(JSON.stringify(p)) } });
+}
+function hsPlansLoad(force){
+  if(!hsPlansOn()||currentRole!=='coach'||_pl.busy) return Promise.resolve(false);
+  if(!force&&_pl.list&&Date.now()-_pl.at<PLAN_STALE_MS) return Promise.resolve(true);
+  _pl.busy=true;
+  return hsPlansCall({ op:'list' }).then(function(res){
+    _pl.busy=false;
+    if(currentRole!=='coach') return false;
+    if(res.ok){ _pl.list=res.j.plans||[]; _pl.at=Date.now(); _pl.fail=''; }
+    else _pl.fail=res.kind==='signin'?'Your coach sign-in ended. Sign in again to see your plans.':'Your saved plans could not load.';
+    hsPlansPaint();
+    return !!res.ok;
+  });
+}
+function hsPlansPut(p){ _pl.list=(_pl.list||[]).filter(function(x){ return x.id!==p.id; }).concat([p]); }
+function hsPlansClear(){
+  _pl.list=null; _pl.at=0; _pl.fail=''; _pl.edit=null; _pl.open={}; _pl.allPast=false;
+  _plP={ pid:'', list:null, at:0, busy:false, fail:false };
+  ['hs-plans','pp-plans'].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML=''; });
+}
+
+// ---- coach: the list ----
+function hsPlansRender(){
+  if(!hsPlansOn()||currentRole!=='coach') return;
+  if(_pl.kept&&!_pl.edit){ _pl.edit=_pl.kept; _pl.kept=null; }   // what a coach was writing when their sign-in ended
+  hsPlansPaint(); hsPlansLoad(false);
+}
+function hsPlansPaint(){
+  var el=document.getElementById('hs-plans'); if(!el||currentRole!=='coach') return;
+  if(_pl.edit){ if(!document.getElementById('pl-title')||el._plId!==_pl.edit.id) hsPlanEditPaint(); return; }   // never redrawn under a coach who is typing
+  el._plId='';
+  var today=td(), l=_pl.list||[], key=function(p){ return p.date+(p.time||'99'); };
+  var up=l.filter(function(p){ return p.date&&p.date>=today; }).sort(function(a,b){ return key(a).localeCompare(key(b)); });
+  var none=l.filter(function(p){ return !p.date; }).sort(function(a,b){ return b.updatedAt-a.updatedAt; });
+  var past=l.filter(function(p){ return p.date&&p.date<today; }).sort(function(a,b){ return key(b).localeCompare(key(a)); });
+  var btn=function(label,fn,id,cls){ return '<button type="button" class="btn '+(cls||'btn-secondary')+' btn-small" style="min-height:40px;" onclick="'+fn+'(\''+csEsc(id)+'\')">'+label+'</button>'; };
+  var row=function(p){
+    var n=hsPlanRows(p), open=!!_pl.open[p.id], w=_plWhen(p);
+    var len=n.rows.length?p.items.length+' drill'+(p.items.length===1?'':'s')+', '+n.total+' min':'Notes only';
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--gray-lighter);">'
+      +'<div style="font-weight:700;font-size:15px;color:var(--charcoal);overflow-wrap:anywhere;">'+csEsc(p.title)+(p.shared?' <span style="font-size:11px;font-weight:700;color:#166534;background:#dcfce7;border-radius:10px;padding:2px 8px;white-space:nowrap;">Shared with players</span>':'')+'</div>'
+      +'<div style="font-size:13px;color:var(--gray);margin:2px 0 8px;">'+csEsc(w?w+' · '+len:len)+'</div>'
+      +(open?_plBodyHtml(p):'')
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'+btn(open?'Hide':'View','hsPlanToggle',p.id)+btn('Edit','hsPlanEdit',p.id)+btn('Use again','hsPlanAgain',p.id)+btn(p.shared?'Stop sharing':'Share','hsPlanShare',p.id)+btn('Copy text','hsPlanCopy',p.id)+'</div></div>';
+  };
+  var sec=function(t,rows){ return rows.length?'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;letter-spacing:1px;color:var(--charcoal);margin-top:14px;">'+t+'</div>'+rows.map(row).join(''):''; };
+  var shown=_pl.allPast?past:past.slice(0,3);
+  el.innerHTML='<div class="card"><div class="card-title"><span class="bar"></span> 🗓️ Practice Plans</div>'
+    +'<p style="font-size:13px;color:var(--gray);line-height:1.5;margin-bottom:10px;">Build a practice, save it, and pick a day. Every coach on your PIN sees these. Players see a plan only after you share it.</p>'
+    +'<button type="button" class="btn btn-primary" onclick="hsPlanNew()">+ New practice plan</button>'
+    +(_pl.fail?'<div style="font-size:13px;color:var(--loss-red);margin-top:12px;">'+csEsc(_pl.fail)+' <button type="button" class="btn btn-secondary btn-small" onclick="hsPlansLoad(true)">Try again</button></div>':'')
+    +(!_pl.list&&!_pl.fail?'<div style="font-size:13px;color:var(--gray);margin-top:12px;">Loading your plans...</div>':'')
+    +(_pl.list&&!l.length?'<div style="font-size:13px;color:var(--gray);margin-top:12px;">No saved plans yet.</div>':'')
+    +sec('COMING UP',up)+sec('NO DATE YET',none)+sec('PAST PRACTICES',shown)
+    +(past.length>shown.length?'<button type="button" class="btn btn-secondary btn-small" style="margin-top:10px;" onclick="_pl.allPast=true;hsPlansPaint()">Show all '+past.length+' past practices</button>':'')
+    +'</div>';
+}
+function _plFind(id){ return (_pl.list||[]).find(function(p){ return p.id===id; })||null; }
+function hsPlanToggle(id){ _pl.open[id]=!_pl.open[id]; hsPlansPaint(); }
+function hsPlanCopy(id){ var p=_plFind(id); if(p) hsPlanCopyText(hsPlanText(p)); }
+function hsPlanCopyText(t){
+  var fail=function(){ toast('Copy did not work on this device.'); };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ toast('Plan copied. Paste it anywhere.'); },fail); return; } }catch(e){}
+  fail();
+}
+// Share or stop sharing from the list. A plan with no date opens so the coach can pick one.
+function hsPlanShare(id){
+  var p=_plFind(id); if(!p||_pl.saving) return Promise.resolve(false);
+  if(!p.shared&&!p.date){ hsPlanEdit(id); hsPlanEditMsg('Pick a date first, then share it.'); return Promise.resolve(false); }
+  var want=!p.shared;
+  return hsPlanSend(p.id,p.updatedAt,Object.assign(_plFields(p),{ shared:want })).then(function(res){
+    if(res.ok) toast(want?'Shared with your players':'Players no longer see this plan');
+    else if(res.j&&res.j.code==='changed') hsPlansLoad(true);
+    hsPlansPaint(); return !!res.ok;
+  });
+}
+function _plFields(p){ return { title:p.title, date:p.date, time:p.time, location:p.location, items:p.items, heat:p.heat, skip:p.skip, text:p.text, shared:p.shared }; }
+function hsPlanSend(id,expect,plan){
+  _pl.saving=true;
+  return csSave(function(){ return hsPlansCall({ op:'save', id:id, expect:expect, plan:plan }); },
+    { quiet:true, onSignin:function(){ if(_pl.edit) _pl.kept=_pl.edit; csBarShow('Not saved: your coach sign-in ended. Sign in again'+(_pl.kept?' and your plan will be here to save.':'.'),false); } }).then(function(res){
+    _pl.saving=false;
+    if(res.ok&&res.j&&res.j.plan) hsPlansPut(res.j.plan);
+    else if(res.kind==='refused') csBarShow('Not saved: '+((res.j&&res.j.error)||'that change was refused.'),false);
+    return res;
+  });
+}
+
+// ---- coach: the editor ----
+var _plSeq=0;
+function _plOpen(p,isNew){
+  var items=(p.items||[]).map(function(x){ return { rid:++_plSeq, name:x.name, minutes:x.minutes }; });
+  var skip=new Set((p.skip||[]).map(function(k){ var s=String(k).split(':'), it=items[+s[0]]; return it?it.rid+':'+s[1]:''; }).filter(Boolean));
+  _pl.edit={ id:isNew?gi('pp'):p.id, expect:isNew?0:p.updatedAt, isNew:!!isNew, title:p.title||'', date:p.date||'', time:p.time||'', location:p.location||'', items:items, heat:p.heat||'normal', skip:skip, text:p.text||'', shared:!!p.shared, cat:-1, dirty:false };
+  hsPlanEditPaint();
+  var el=document.getElementById('hs-plans'); if(el&&el.scrollIntoView) el.scrollIntoView({ block:'start' });
+}
+// Opening another plan never drops one that is being written.
+function _plMayLeave(){ return !_pl.edit||!_pl.edit.dirty||window.confirm('Leave this plan without saving your changes?'); }
+function hsPlanNew(){ if(_plMayLeave()) _plOpen({ title:'' },true); }
+function hsPlanEdit(id){ var p=_plFind(id); if(p&&_plMayLeave()) _plOpen(p,false); }
+function hsPlanAgain(id){ var p=_plFind(id); if(p&&_plMayLeave()){ _plOpen(Object.assign({},p,{ date:'', shared:false }),true); hsPlanEditMsg('This is a copy. Pick a day and save it.'); } }
+function hsPlanFromAi(){ if(_hsPlanAiText&&_plMayLeave()){ _plOpen({ title:'Practice plan', text:_hsPlanAiText },true); _pl.edit.dirty=true; hsPlanEditMsg('Change anything you like, then save it.'); } }
+function hsPlanClose(){ if(_plMayLeave()){ _pl.edit=null; hsPlansPaint(); } }
+function hsPlanEditMsg(t){ var el=document.getElementById('pl-msg'); if(el) el.textContent=t||''; }
+function hsPlanField(k,v){ if(_pl.edit){ _pl.edit[k]=v; _pl.edit.dirty=true; } }
+function hsPlanCat(i){ if(_pl.edit){ _pl.edit.cat=_pl.edit.cat===i?-1:i; hsPlanDrillsPaint(); } }
+function hsPlanAddDrill(name){
+  var e=_pl.edit; name=String(name||'').replace(/\s+/g,' ').trim().slice(0,80); if(!e||!name) return;
+  if(e.items.length>=PLAN_MAX_DRILLS){ hsPlanEditMsg('A plan can hold up to '+PLAN_MAX_DRILLS+' drills.'); return; }
+  e.items.push({ rid:++_plSeq, name:name, minutes:20 }); e.dirty=true; hsPlanDrillsPaint();
+}
+function hsPlanPick(si,di){ var c=BUILDER_DRILLS[si]; if(c&&c[1][di]) hsPlanAddDrill(c[1][di]); }
+function hsPlanOwn(){ var el=document.getElementById('pl-own'); if(!el||!el.value.trim()) return; var v=el.value; el.value=''; hsPlanAddDrill(v); }
+function hsPlanDrop(rid){ var e=_pl.edit; if(!e) return; e.items=e.items.filter(function(x){ return x.rid!==rid; }); e.dirty=true; hsPlanDrillsPaint(); }
+function hsPlanUp(rid){ var e=_pl.edit; if(!e) return; var i=e.items.findIndex(function(x){ return x.rid===rid; }); if(i>0){ e.items.splice(i-1,0,e.items.splice(i,1)[0]); e.dirty=true; hsPlanDrillsPaint(); } }
+function hsPlanBreakOff(key){ var e=_pl.edit; if(e){ e.skip.add(key); e.dirty=true; hsPlanDrillsPaint(); } }
+function _plMin(v){ var m=parseInt(v,10); return isNaN(m)?0:Math.min(180,Math.max(0,m)); }
+// While the coach types, only the total moves; the breaks settle when they leave the box.
+function hsPlanMin(rid,v,done){
+  var e=_pl.edit, d=e&&e.items.find(function(x){ return x.rid===rid; }); if(!d) return;
+  d.minutes=_plMin(v); e.dirty=true;
+  if(done){ hsPlanDrillsPaint(); return; }
+  var t=document.getElementById('pl-total'); if(t) t.textContent=pbComputeRows(e.items,e.heat,e.skip).total;
+}
+function hsPlanDrillsPaint(){
+  var el=document.getElementById('pl-drills'), e=_pl.edit; if(!el||!e) return;
+  var c=pbComputeRows(e.items,e.heat,e.skip), sq='min-width:40px;min-height:40px;padding:4px 8px;';
+  var rows=c.rows.map(function(r){
+    if(r.type==='break') return '<div style="display:flex;align-items:center;gap:8px;padding:4px 8px;margin:3px 0;border-radius:6px;background:#e8f0fe;border:1px dashed #1d4ed8;color:#1d4ed8;font-size:13px;"><span style="flex:1;font-weight:700;">💧 Fluid break (shade)</span><span>'+r.minutes+' min</span>'
+      +'<button type="button" class="btn btn-secondary btn-small" style="'+sq+'" aria-label="Remove this fluid break" onclick="hsPlanBreakOff(\''+r.breakKey+'\')">✕</button></div>';
+    var name=csEsc(r.name)+(r.totalParts>1?' (part '+(r.part+1)+')':'');
+    if(r.part>0) return '<div style="display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--gray-lighter);font-size:14px;color:var(--gray);"><span style="flex:1;">'+name+'</span><span>'+r.seg+' min</span></div>';
+    return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--gray-lighter);"><span style="flex:1;min-width:0;font-size:14px;color:var(--charcoal);overflow-wrap:anywhere;">'+name+'</span>'
+      +'<input type="number" inputmode="numeric" min="0" max="180" value="'+r.dMin+'" aria-label="Minutes for '+csEsc(r.name)+'" oninput="hsPlanMin('+r.rid+',this.value)" onchange="hsPlanMin('+r.rid+',this.value,true)" style="width:58px;min-height:40px;padding:4px 6px;border:1px solid var(--gray-light);border-radius:6px;font-size:16px;text-align:center;color:var(--charcoal);"><span style="font-size:12px;color:var(--gray);">min</span>'
+      +'<button type="button" class="btn btn-secondary btn-small" style="'+sq+'" aria-label="Move '+csEsc(r.name)+' up" onclick="hsPlanUp('+r.rid+')">↑</button>'
+      +'<button type="button" class="btn btn-danger btn-small" style="'+sq+'" aria-label="Remove '+csEsc(r.name)+'" onclick="hsPlanDrop('+r.rid+')">✕</button></div>';
+  }).join('');
+  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">'+BUILDER_DRILLS.map(function(b,i){ return '<button type="button" class="filter-btn'+(e.cat===i?' active':'')+'" style="min-height:40px;" onclick="hsPlanCat('+i+')">'+csEsc(b[0])+'</button>'; }).join('')+'</div>'
+    +(e.cat>=0?'<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">'+BUILDER_DRILLS[e.cat][1].map(function(d,di){ return '<button type="button" class="btn btn-secondary btn-small" style="width:100%;justify-content:flex-start;min-height:40px;" onclick="hsPlanPick('+e.cat+','+di+')">+ '+csEsc(d)+'</button>'; }).join('')+'</div>':'')
+    +(rows||'<div style="font-size:13px;color:var(--gray);padding:6px 0;">Tap a skill to see its drills, or add your own below.</div>')
+    +(rows?'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;padding:10px 0;color:var(--charcoal);"><span>Total</span><span><span id="pl-total">'+c.total+'</span> min</span></div>':'');
+}
+function hsPlanEditPaint(){
+  var el=document.getElementById('hs-plans'), e=_pl.edit; if(!el||!e) return;
+  el._plId=e.id;
+  var lab=function(t,inner,flex){ return '<label style="display:block;flex:'+(flex||'1')+';min-width:130px;font-size:13px;font-weight:700;color:var(--charcoal);margin-bottom:10px;">'+t+inner+'</label>'; };
+  var inp=function(id,k,type,ph,max){ return '<input id="'+id+'" class="form-input" type="'+type+'" value="'+csEsc(e[k])+'"'+(ph?' placeholder="'+ph+'"':'')+(max?' maxlength="'+max+'"':'')+' oninput="hsPlanField(\''+k+'\',this.value)" style="width:100%;box-sizing:border-box;min-height:44px;font-size:16px;margin-top:4px;">'; };
+  el.innerHTML='<div class="card"><div class="card-title"><span class="bar"></span> 🗓️ '+(e.isNew?'New Practice Plan':'Edit Practice Plan')+'</div>'
+    +'<div id="pl-msg" role="status" style="font-size:13px;color:var(--charcoal);font-weight:600;margin-bottom:8px;"></div>'
+    +lab('Name',inp('pl-title','title','text','Serve and pass day',80))
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;">'+lab('Date',inp('pl-date','date','date'))+lab('Start time',inp('pl-time','time','time'))+lab('Where',inp('pl-loc','location','text','Court or park',80),'2')+'</div>'
+    +'<div style="font-size:13px;font-weight:700;color:var(--charcoal);margin:4px 0 6px;">Drills</div><div id="pl-drills"></div>'
+    +'<div style="display:flex;gap:8px;margin:8px 0 12px;"><input id="pl-own" class="form-input" type="text" maxlength="80" placeholder="Add your own drill" aria-label="Add your own drill" onkeydown="if(event.key===\'Enter\'){event.preventDefault();hsPlanOwn();}" style="flex:1;min-width:0;min-height:44px;font-size:16px;"><button type="button" class="btn btn-secondary btn-small" style="min-height:44px;" onclick="hsPlanOwn()">Add</button></div>'
+    +lab('Heat','<select id="pl-heat" class="form-input" onchange="hsPlanField(\'heat\',this.value);hsPlanDrillsPaint()" style="width:100%;min-height:44px;font-size:16px;margin-top:4px;">'+[['normal','Normal'],['high','High heat'],['extreme','Extreme heat']].map(function(h){ return '<option value="'+h[0]+'"'+(e.heat===h[0]?' selected':'')+'>'+h[1]+'</option>'; }).join('')+'</select>')
+    +'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin:-4px 0 12px;">Fluid breaks are added for you and follow Florida heat-safety guidance (FHSAA Policy 41). This is not live heat monitoring. Confirm conditions on site.</div>'
+    +lab('Notes','<textarea id="pl-text" class="form-input" rows="5" maxlength="6000" placeholder="Focus, reminders, what to bring" oninput="hsPlanField(\'text\',this.value)" style="width:100%;box-sizing:border-box;font-size:16px;line-height:1.5;margin-top:4px;"></textarea>')
+    +'<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:700;color:var(--charcoal);cursor:pointer;"><input id="pl-share" type="checkbox"'+(e.shared?' checked':'')+' onchange="hsPlanField(\'shared\',this.checked)" style="width:20px;height:20px;">Share with players</label>'
+    +'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-bottom:12px;">Players see the plan and your notes when they sign in. Nobody gets an email or a text.</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="pl-save" class="btn btn-primary" style="flex:2;min-width:150px;" onclick="hsPlanSave()">Save plan</button><button type="button" class="btn btn-secondary" style="flex:1;min-width:110px;" onclick="hsPlanClose()">Close</button></div>'
+    +(e.isNew?'':'<button type="button" class="btn btn-danger btn-small" style="margin-top:12px;min-height:40px;" onclick="hsPlanDelete()">Delete this plan</button>')+'</div>';
+  var t=document.getElementById('pl-text'); if(t) t.value=e.text;
+  hsPlanDrillsPaint();
+}
+function hsPlanSave(){
+  var e=_pl.edit; if(!e||_pl.saving) return Promise.resolve(false);
+  hsPlanOwn();   // a drill typed but not added yet is part of the plan
+  if(!e.items.length&&!e.text.trim()){ hsPlanEditMsg('Add a drill or some notes first.'); return Promise.resolve(false); }
+  if(e.shared&&!e.date){ hsPlanEditMsg('Pick a date before you share this with players.'); var d=document.getElementById('pl-date'); if(d) d.focus(); return Promise.resolve(false); }
+  var at={}; e.items.forEach(function(x,i){ at[x.rid]=i; });
+  var plan={ title:e.title.trim()||'Practice plan', date:e.date, time:e.time, location:e.location.trim(), items:e.items.map(function(x){ return { name:x.name, minutes:x.minutes }; }), heat:e.heat,
+    skip:Array.from(e.skip).map(function(k){ var s=k.split(':'); return at[s[0]]===undefined?'':at[s[0]]+':'+s[1]; }).filter(Boolean), text:e.text.trim(), shared:!!e.shared };
+  var b=document.getElementById('pl-save'); if(b){ b.disabled=true; b.textContent='Saving...'; }
+  hsPlanEditMsg(''); e.dirty=false;
+  return hsPlanSend(e.id,e.expect,plan).then(function(res){
+    b=document.getElementById('pl-save'); if(b){ b.disabled=false; b.textContent='Save plan'; }
+    if(res.ok){
+      toast(plan.shared?'Saved and shared with players':'Practice plan saved');
+      if(_pl.edit===e){
+        // Anything typed while the save was on its way stays open, on top of the saved version.
+        if(e.dirty){ e.isNew=false; e.expect=res.j.plan.updatedAt; hsPlanEditMsg('Saved. You have newer changes, save again to keep them.'); }
+        else { _pl.edit=null; hsPlansPaint(); }
+      }
+      return true;
+    }
+    e.dirty=true;
+    if(res.j&&res.j.code==='changed'){
+      // Someone else saved first. Theirs stays; this one becomes its own plan on the next save.
+      e.id=gi('pp'); e.expect=0; e.isNew=true; e.shared=false;
+      if(res.j.plan) hsPlansPut(res.j.plan);
+      csBarHide();
+      if(_pl.edit===e){ hsPlanEditPaint(); hsPlanEditMsg('Another coach changed or deleted this plan while you had it open. Theirs is kept. Save again to keep yours as a separate plan.'); }
+    }
+    return false;
+  });
+}
+function hsPlanDelete(){
+  var e=_pl.edit; if(!e||e.isNew||_pl.saving) return Promise.resolve(false);
+  if(!window.confirm('Delete this practice plan?'+(e.shared?' Players will no longer see it.':'')+' This cannot be undone.')) return Promise.resolve(false);
+  _pl.saving=true;
+  return csSave(function(){ return hsPlansCall({ op:'delete', id:e.id }); },{ onSignin:function(){ csBarShow('Not deleted: your coach sign-in ended. Sign in again.',false); } }).then(function(res){
+    _pl.saving=false;
+    if(!res.ok) return false;
+    _pl.list=(_pl.list||[]).filter(function(p){ return p.id!==e.id; });
+    if(_pl.edit===e) _pl.edit=null;
+    toast('Practice plan deleted'); hsPlansPaint(); return true;
+  });
+}
+
+// ---- player: shared plans ----
+function hsPlayerPlansLoad(force){
+  if(!hsPlansOn()||currentRole!=='player'||!currentPlayerId) return Promise.resolve(false);
+  var pid=currentPlayerId;
+  if(_plP.pid!==pid) _plP={ pid:pid, list:null, at:0, busy:false, fail:false };
+  var s=_plP;
+  if(s.busy||(!force&&s.at&&Date.now()-s.at<PLAN_PLAYER_STALE_MS)) return Promise.resolve(false);
+  s.busy=true; s.at=Date.now();
+  var from=_plShiftDay(-14);
+  return (SC.demoMode?Promise.resolve({ ok:true, j:{ plans:_plDemoList().filter(function(p){ return p.shared&&p.date>=from; }) } })
+    :csWorkerPost('/hs/player/practice-plans',{ dbRoot:DB_ROOT, token:hsPlayerToken(), pid:pid })).then(function(res){
+    s.busy=false;
+    if(_plP!==s||currentRole!=='player') return false;
+    if(res.ok){ s.list=res.j.plans||[]; s.fail=false; } else s.fail=true;
+    hsPlayerPlansRender(); return !!res.ok;
+  });
+}
+function hsPlayerPlansRender(){
+  var el=document.getElementById('pp-plans'); if(!el) return;
+  if(!hsPlansOn()||currentRole!=='player'||_plP.pid!==currentPlayerId){ el.innerHTML=''; return; }
+  var head='<div class="card" style="padding:12px 14px;margin-top:10px;"><div style="font-family:\'Bebas Neue\';font-size:15px;letter-spacing:1px;color:var(--charcoal);margin-bottom:4px;">🗓️ Practice Plans</div>';
+  if(!_plP.list){ el.innerHTML=_plP.fail?head+'<div style="font-size:13px;color:var(--gray);">Practice plans could not load. <button type="button" class="btn btn-secondary btn-small" onclick="hsPlayerPlansLoad(true)">Try again</button></div></div>':''; return; }
+  var key=function(p){ return p.date+(p.time||'99'); }, today=td(), l=_plP.list.slice().sort(function(a,b){ return key(a).localeCompare(key(b)); });
+  var up=l.filter(function(p){ return p.date>=today; }), past=l.filter(function(p){ return p.date<today; }).reverse();
+  if(!l.length){ el.innerHTML=''; return; }
+  // A plan the player opened or closed stays that way when the page redraws.
+  var was={}; if(el.querySelectorAll) Array.prototype.forEach.call(el.querySelectorAll('details[data-plan]'),function(d){ was[d.getAttribute('data-plan')]=d.open; });
+  var one=function(p,open){
+    var o=was[p.id]===undefined?open:was[p.id];
+    return '<details data-plan="'+csEsc(p.id)+'"'+(o?' open':'')+' style="padding:8px 0;border-bottom:1px solid var(--gray-lighter);"><summary style="cursor:pointer;font-size:15px;color:var(--charcoal);overflow-wrap:anywhere;"><b>'+csEsc(p.title)+'</b><div style="font-size:13px;color:var(--gray);">'+csEsc((p.date===today?'Today · ':'')+_plWhen(p))+'</div></summary>'+_plBodyHtml(p)+'</details>';
+  };
+  el.innerHTML=head+(up.length?up.map(function(p,i){ return one(p,i===0); }).join(''):'<div style="font-size:13px;color:var(--gray);">No practice plan is posted for the days ahead.</div>')
+    +(past.length?'<div style="font-size:13px;font-weight:700;color:var(--gray);margin-top:10px;">Last two weeks</div>'+past.map(function(p){ return one(p,false); }).join(''):'')+'</div>';
+}
+// ===== HS PRACTICE PLANS END =====
 
 // Average ONLY assessed (>0) scores per skill. A 0 means unassessed and is
 // never counted. A skill with zero assessed players gets avg null and is
@@ -27325,18 +27649,21 @@ function renderTeamAnalysis(){
       <div style="margin-bottom:12px;">${rows}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary btn-small" style="flex:1;min-width:160px;" onclick="generatePracticePlan()">Generate Practice Plan</button>
-        <button class="btn btn-secondary btn-small" style="flex:1;min-width:160px;" onclick="toggleBuilder()">Build Practice Plan</button>
+        <button class="btn btn-secondary btn-small" style="flex:1;min-width:160px;" onclick="${SC.tiersEnabled?'toggleBuilder()':'hsPlanNew()'}">Build Practice Plan</button>
       </div>
-      <div id="ta-plan-output" style="margin-top:14px;">${analysisPlanText}</div>
-      <div id="ta-builder" style="margin-top:14px;"></div>`;
+      <div id="ta-plan-output" style="margin-top:14px;">${analysisPlanText}</div>${SC.tiersEnabled?`
+      <div id="ta-builder" style="margin-top:14px;"></div>`:_hsPlanAiText?`<button class="btn btn-primary" style="margin-top:12px;" onclick="hsPlanFromAi()">Save this as a practice plan</button>`:''}`;
   }
-  pane.innerHTML=(SC.tiersEnabled?practiceCheckinHtml()+practiceScheduleEditorHtml():'')+`<div class="card"><div class="card-title"><span class="bar"></span> 📋 Team Analysis</div>
+  // A high school's saved plans sit above the analysis in their own box, which a redraw of the
+  // analysis never touches, so a coach writing a plan keeps what they typed.
+  if(!SC.tiersEnabled&&pane.innerHTML.indexOf('id="ta-analysis"')<0) pane.innerHTML='<div id="hs-plans" style="scroll-margin-top:110px;"></div><div id="ta-analysis"></div>';
+  (SC.tiersEnabled?pane:document.getElementById('ta-analysis')).innerHTML=(SC.tiersEnabled?practiceCheckinHtml()+practiceScheduleEditorHtml():'')+`<div class="card"><div class="card-title"><span class="bar"></span> 📋 Team Analysis</div>
     <p style="font-size:12px;color:var(--gray);margin-bottom:12px;line-height:1.5;">Pick a team to see its collective skill averages, then generate a practice session aimed at the weakest spots. Assessment scores of zero mean unassessed and are left out of the averages.</p>
     ${picker}
     ${body}
   </div>`;
-  // Repaint the drill-picker from state so it survives tier switches and plan re-renders. Club and HS both.
-  renderBuilder();
+  // Repaint the drill-picker from state so it survives tier switches and plan re-renders. Club only.
+  if(SC.tiersEnabled) renderBuilder(); else hsPlansRender();
   if(SC.tiersEnabled){ renderPracticeCheckin(); ptScanStale(); }
 }
 
@@ -27357,6 +27684,7 @@ async function generatePracticePlan(){
     const w2=weakLabels[1]||weakLabels[0]||'passing';
     const w3=weakLabels[2]||weakLabels[1]||weakLabels[0]||'defense';
     const plan=`Practice session for the ${tierLabel} team. The numbers point to ${weakLabels.join(', ')} as the spots holding this group back right now, so the whole session is built around them.\n\nWarmup. Fifteen minutes of dynamic movement and partner pepper, with a deliberate focus on clean ${w1} touches from the very first ball so the standard is set before competition starts.\n\nFocused block one. Spend twenty minutes on ${w1}. Run repeating reps with a clear target and a clean rep versus error count out loud, so players feel the standard climb instead of just going through the motions.\n\nFocused block two. Spend twenty minutes on ${w2} and ${w3} paired together in a single flowing drill, so players have to read and react the way they will in a real rally rather than treating each skill in isolation.\n\nScrimmage focus. Play short games to fifteen where points won with strong ${w1} or ${w2} count double. That rewards the exact habits this team needs and makes the weak spots the path to winning.\n\nCooldown. Five minutes of light movement and a quick circle where each player names one rep that felt better than last week, so the group leaves seeing progress on ${weakLabels.join(' and ')}.\n\n${COACH_SIGNOFF}.`;
+    _hsPlanAiText=plan;
     analysisPlanText=`<div style="white-space:pre-wrap;font-size:13px;line-height:1.7;color:var(--charcoal);">${plan}</div>`;
     renderTeamAnalysis();
     toast('Practice plan generated');
@@ -27397,6 +27725,7 @@ Write a single practice session plan targeting these weak spots. Include a warmu
       if(o0)o0.innerHTML='<div style="color:var(--loss-red);font-size:13px;">The AI returned an empty plan. Try again.</div>';
       return;
     }
+    _hsPlanAiText=text;
     analysisPlanText=`<div style="white-space:pre-wrap;font-size:13px;line-height:1.7;color:var(--charcoal);">${text}</div>`;
     renderTeamAnalysis();
     toast('Practice plan generated');
