@@ -83,7 +83,7 @@ footer a{margin:0 6px;text-decoration:none;}
       <h1 id="title"></h1>
       <p class="sub" id="grad"></p>
       <label class="check" for="a-guardian"><input type="checkbox" id="a-guardian"> <span>I am this player's parent or guardian</span></label>
-      <label class="check" for="a-13"><input type="checkbox" id="a-13"> <span>My player is 13 or older</span></label>
+      <label class="check" for="a-13"><input type="checkbox" id="a-13"> <span id="a-13-text">My player is 13 or older</span></label>
     </section>
 
     <section class="card hidden" id="signin-card">
@@ -159,8 +159,13 @@ footer a{margin:0 6px;text-decoration:none;}
       if(!c.turnstileToken) return 'Complete the check first.';
       return '';
     },
-    confirmBody:function(link,extra){
-      var b={ t:link.t, s:link.s, attestGuardian:true, attest13:true };
+    // A player the coach added as under 13: the parent agrees to that instead of "13 or older".
+    ageLabel:function(info){ return info&&info.under13===true
+      ?'My player is under 13. I agree to them being on this team\'s roster. They will not have a login, and messages come to me.'
+      :'My player is 13 or older'; },
+    confirmBody:function(link,extra,under13){
+      var b={ t:link.t, s:link.s, attestGuardian:true };
+      b[under13===true?'attestUnder13':'attest13']=true;
       if(extra.sessionToken) b.sessionToken=extra.sessionToken;
       else { b.create={ firstName:extra.firstName, lastName:extra.lastName, password:extra.password }; b.turnstileToken=extra.turnstileToken; }
       return b;
@@ -269,7 +274,7 @@ footer a{margin:0 6px;text-decoration:none;}
     var tok=sessionToken();
     if(!tok){ pendingSignIn=true; if(window.CourtSenseAuth) CourtSenseAuth.showLogin(); return; }
     $('signin-btn').disabled=true; $('signin-msg').className='msg'; $('signin-msg').textContent='Confirming...';
-    post('/hs/guardian/confirm',K.confirmBody(link,{ sessionToken:tok })).then(function(res){ handleResult(res,'signin-msg','signin-btn'); })
+    post('/hs/guardian/confirm',K.confirmBody(link,{ sessionToken:tok },info.under13)).then(function(res){ handleResult(res,'signin-msg','signin-btn'); })
       .catch(function(){ $('signin-btn').disabled=false; $('signin-msg').className='msg err'; $('signin-msg').textContent='Could not reach CourtSense. Check your connection and try again.'; });
   }
   $('signin-btn').addEventListener('click',function(){
@@ -303,7 +308,7 @@ footer a{margin:0 6px;text-decoration:none;}
     var p=K.createProblem(c); if(p){ $('create-msg').textContent=p; return; }
     $('c-first').removeAttribute('aria-invalid'); $('c-last').removeAttribute('aria-invalid');
     $('create-btn').disabled=true; $('create-msg').className='msg'; $('create-msg').textContent='Creating your account...';
-    post('/hs/guardian/confirm',K.confirmBody(link,c)).then(function(res){
+    post('/hs/guardian/confirm',K.confirmBody(link,c,info.under13)).then(function(res){
       created=!!(res.j&&res.j.ok===true);
       if(!handleResult(res,'create-msg','create-btn')){ tsToken=''; try{ if(window.turnstile&&tsWidget!==null) window.turnstile.reset(tsWidget); }catch(e){} }
     }).catch(function(){ $('create-btn').disabled=false; $('create-msg').className='msg err'; $('create-msg').textContent='Could not reach CourtSense. Check your connection and try again.'; });
@@ -317,6 +322,7 @@ footer a{margin:0 6px;text-decoration:none;}
       if(!j||j.ok!==true){ refused(j&&j.code); return; }
       info=j;
       $('title').textContent=K.title(j);
+      $('a-13-text').textContent=K.ageLabel(j);
       $('grad').textContent=K.gradLine(j);
       $('hint-a').textContent=j.emailHint||'';
       $('hint-b').textContent=j.emailHint||'';
