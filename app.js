@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.282';
+const APP_VERSION='1.1.283';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1478,7 +1478,7 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .notif-banner-title{font-family:'Bebas Neue',sans-serif;font-size:18px;margin-bottom:4px;}
 .notif-banner-detail{font-size:13px;font-weight:700;}
 .class-badge{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:0.5px;}
-.class-SR{background:var(--black);color:var(--white);}.class-JR{background:var(--red);color:var(--on-red);}.class-SO{background:var(--gold);color:var(--black);}.class-FR{background:var(--gray-light);color:var(--charcoal);}
+.class-SR{background:var(--black);color:var(--white);}.class-JR{background:var(--red);color:var(--on-red);}.class-SO{background:var(--gold);color:var(--black);}.class-FR,.class-MS{background:var(--gray-light);color:var(--charcoal);}
 .tier-badge,.badge-exec,.badge-faculty{display:inline-block;font-family:'Bebas Neue',sans-serif;font-size:11px;padding:2px 8px;border-radius:4px;letter-spacing:1px;}
 .tier-garnet{background:#782F40;color:#ffffff;}.tier-gold{background:#CEB888;color:#2d2d2d;}.tier-unassigned{background:var(--gray-light);color:var(--charcoal);}
 .tier-roster{background:#082A4F;color:#fff;}.tier-development{background:#217F7F;color:#fff;}
@@ -1508,6 +1508,10 @@ body{font-family:'Barlow',sans-serif;background:var(--cream);color:var(--black);
 .cs-addp .form-row>*{min-width:0;}
 .cs-addp-sub{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:1px;color:var(--gray);margin:4px 0 6px;}
 .cs-needed{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red);}
+.btn[hidden],.form-input[hidden]{display:none;}
+.cs-addp-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;line-height:1.4;color:var(--charcoal);cursor:pointer;margin:0 0 6px;}.cs-addp-check input{width:20px;height:20px;flex:0 0 auto;margin:0;accent-color:#082A4F;}
+.cs-addp-note{font-size:13px;line-height:1.5;color:var(--charcoal);background:#FBF7F0;border:1px solid #E6DDCC;border-radius:8px;padding:10px 12px;margin:0 0 10px;}
+.cs-addp-done{font-size:14px;line-height:1.5;color:#1E4620;background:#EDF7ED;border:1px solid #B7DDB9;border-radius:8px;padding:10px 12px;margin-top:10px;}
 .cs-needed-hint{font-size:12px;color:var(--red);font-weight:700;}
 .team-section{padding:14px;border-radius:8px;margin-bottom:10px;}
 .team-section.team-a{background:#fef2f2;border:2px solid #fecaca;}
@@ -2448,17 +2452,20 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
         <input type="email" class="form-input" id="new-p2-email" placeholder="Parent 2 Email" style="max-width:200px;">
         <input type="tel" class="form-input" id="new-p2-phone" placeholder="Parent 2 Phone" style="max-width:170px;"></div>
       <button class="btn btn-secondary" id="add-player">Add Player</button></div>`:`<div class="card cs-addp"><div class="card-title"><span class="bar"></span> Add Player</div>
+      <p style="font-size:13px;color:var(--charcoal);line-height:1.5;margin:0 0 10px;">They go straight onto your roster. You do not have to wait for a parent to approve.</p>
       <form id="add-player-form" autocomplete="off" onsubmit="return false;" oninput="_addpClearMark(event)">
       <div class="form-row" style="margin-bottom:8px;"><input type="text" class="form-input" id="new-first" placeholder="First Name" ${_noFill('first')}><input type="text" class="form-input" id="new-last" placeholder="Last Name" ${_noFill('last')}></div>
-      <div class="form-row" style="margin-bottom:4px;">
+      <label class="cs-addp-check"><input type="checkbox" id="new-under13" onchange="_addpUnder13()"><span>This player is under 13</span></label>
+      <div id="new-under13-note" class="cs-addp-note" hidden>Under 13, everything goes through a parent or guardian. The player has no login, email or texts, and shows as a first name and last initial everywhere.</div>
+      <div id="new-own-contacts"><div class="form-row" style="margin-bottom:4px;">
         <input type="email" class="form-input" id="new-email" placeholder="Player Email" inputmode="email" autocapitalize="none" spellcheck="false" ${_noFill('pe')}>
         <input type="tel" class="form-input" id="new-phone" placeholder="Player Cell" inputmode="tel" ${_noFill('pc')}></div>
-      <div style="font-size:11px;color:var(--gray);margin-bottom:10px;">The player's own email and cell, not a parent's or guardian's.</div>
+      <div style="font-size:11px;color:var(--gray);margin-bottom:10px;">The player's own email and cell, not a parent's or guardian's.</div></div>
       <div class="form-row" style="margin-bottom:10px;">
         <input type="number" class="form-input" id="new-jersey" placeholder="Jersey #" min="0" max="99" ${_noFill('jn')}>
         <input type="number" class="form-input" id="new-truvolley" placeholder="TruVolley Rating" step="0.01" min="0" ${_noFill('tv')}></div>
       <div class="form-row" style="margin-bottom:10px;">
-        <select class="form-select" id="new-class"><option value="FR">Freshman</option><option value="SO">Sophomore</option><option value="JR">Junior</option><option value="SR">Senior</option></select>
+        <select class="form-select" id="new-class"><option value="MS">Middle School</option><option value="FR" selected>Freshman</option><option value="SO">Sophomore</option><option value="JR">Junior</option><option value="SR">Senior</option></select>
         <select class="form-select" id="new-court"><option value="1">Court 1</option><option value="2">Court 2</option><option value="3">Court 3</option><option value="4">Court 4</option><option value="5">Court 5</option><option value="6">Court 6, Exhib</option><option value="7">Court 7, Exhib</option><option value="8">Court 8, Exhib</option></select></div>
       <div class="form-row" style="margin-bottom:10px;">
         <input type="number" class="form-input" id="new-gradyear" placeholder="Grad Year" min="2025" max="2035" ${_noFill('gy')}>
@@ -2479,8 +2486,11 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <div class="form-row" style="margin-bottom:12px;">
         <input type="email" class="form-input" id="new-p2-email" placeholder="Parent or Guardian 2 Email (optional)" inputmode="email" autocapitalize="none" spellcheck="false" ${_noFill('g2e')}>
         <input type="tel" class="form-input" id="new-p2-phone" placeholder="Parent or Guardian 2 Phone (optional)" inputmode="tel" ${_noFill('g2p')}></div>
+      <label class="cs-addp-check"><input type="checkbox" id="new-email-parents" checked><span>Email each parent or guardian a link to confirm and open their parent view</span></label>
       <div id="addp-msg" class="cs-needed-hint" style="margin-bottom:8px;"></div>
       <button type="button" class="btn btn-secondary" id="add-player">Add Player</button>
+      <button type="button" class="btn btn-secondary" id="add-player-anyway" style="margin-top:8px;" hidden onclick="hsRosterAdd(true)">Add anyway</button>
+      <div id="addp-done" class="cs-addp-done" role="status" aria-live="polite" hidden></div>
       </form></div>`}
     <div class="card">
     <div class="card-title"><span class="bar"></span> Import and Export</div>
@@ -2891,7 +2901,8 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
           <input type="email" id="cpm-p2-email" class="form-input" placeholder="Parent 2 Email" style="flex:1;min-width:150px;padding:8px;font-size:13px;">
           <input type="tel" id="cpm-p2-phone" class="form-input" placeholder="Parent 2 Phone" style="flex:1;min-width:120px;padding:8px;font-size:13px;">
         </div>` : `<form id="cpm-contacts-form" autocomplete="off" onsubmit="return false;" oninput="_cpmMarkNeeded()">
-        <div class="form-row" style="gap:8px;margin-bottom:8px;">
+        <div id="cpm-under13" class="cs-addp-note" hidden></div>
+        <div class="form-row" id="cpm-own-contacts" style="gap:8px;margin-bottom:8px;">
           <input type="email" id="cpm-id-email" placeholder="Player Email" inputmode="email" autocapitalize="none" spellcheck="false" class="form-input" style="flex:1;min-width:0;padding:8px;font-size:13px;" ${_noFill('cpe')}>
           <input type="tel" id="cpm-id-phone" placeholder="Player Cell" inputmode="tel" class="form-input" style="flex:1;min-width:0;padding:8px;font-size:13px;" ${_noFill('cpc')}>
         </div>
@@ -3989,7 +4000,7 @@ function execSyncLeadership(accountId,isExec){
 
 const COURTS=[1,2,3,4,5,6,7,8],CL={1:'PG 1',2:'PG 2',3:'PG 3',4:'PG 4',5:'PG 5',6:'Exhib',7:'Exhib',8:'Exhib'};
 const EXHIBITION_COURTS=new Set([6,7,8]);
-const CO={SR:0,JR:1,SO:2,FR:3};
+const CO={SR:0,JR:1,SO:2,FR:3,MS:4};
 let db=null;
 
 let D={players:[],matches:[],planned:[],gamedays:[],scrimmages:[],schedule:[],standings:{},goals:{},assignments:{},duals:[],opponents:{},liveScoring:{},quizScores:{},tierRequests:{},broadcasts:{},threads:{},tryoutSessions:{},tryoutAttendance:{},practiceSchedule:{},travel:{},standing:{},pinned:null};
@@ -6051,6 +6062,12 @@ function _hsContactsInvalid(flat){
 // callers read as "not known yet", never as "nothing on file".
 let _hsContacts=null;
 let _hsContactsPending=false;
+// Players the coach added as under 13. The mark is in the school's private record and comes
+// with the contacts, so it is known only once the worker has answered.
+const _hsUnder13={};
+function hsIsUnder13(pid){ return _hsUnder13[pid]===true; }
+// "Lopez" and "l" both become "L.". The worker does the same (src/hs-roster-add.ts).
+function hsLastInitial(s){ const m=/\p{L}/u.exec(String(s==null?'':s)); return m?m[0].toUpperCase()+'.':''; }
 async function _hsContactsFetch(ids){
   const token=_hsCoachToken();
   if(!token||!ids.length)return null;
@@ -6061,6 +6078,7 @@ async function _hsContactsFetch(ids){
     const out={};
     Object.keys(j.contacts).forEach(pid=>{
       out[pid]=_hsFlatContacts(j.contacts[pid]);
+      if(j.contacts[pid].under13===true)_hsUnder13[pid]=true;else delete _hsUnder13[pid];
       if(typeof glSeedRoster==='function')glSeedRoster(pid,j.contacts[pid].guardian);
     });
     return out;
@@ -7126,8 +7144,9 @@ function savePlayerName(pid){
   const ln=document.getElementById('eln-'+pid)?.value.trim();
   if(!fn||!ln){toast('First and last name required');return;}
   const p=gP(pid);if(!p)return;
-  fbSet('players/'+pid,{...p,firstName:fn,lastName:ln});
-  toast('Name updated: '+fn+' '+ln);
+  const last=hsIsUnder13(pid)?(hsLastInitial(ln)||p.lastName):ln;   // under 13 stays an initial
+  fbSet('players/'+pid,{...p,firstName:fn,lastName:last});
+  toast('Name updated: '+fn+' '+last);
 }
 // Exec tier setter (Grass Club only). Mirrors savePlayerName's whole-object spread write so no other field is disturbed.
 // Also mutates the in-memory player so the change reflects immediately in demo mode, where fbSet is a no-op.
@@ -7309,6 +7328,9 @@ function hsClaimCell(p){
   if(SC.tiersEnabled||currentRole!=='coach'||!p)return '';
   if(p.accountId){
     return '<span title="This player has claimed their record" style="font-size:10px;font-weight:700;color:var(--win,#059669);white-space:nowrap;padding:0 4px;">Claimed</span>';
+  }
+  if(hsIsUnder13(p.id)){
+    return '<span title="Under 13: no login. Everything goes through a parent or guardian." style="font-size:10px;font-weight:700;color:var(--gray);white-space:nowrap;padding:0 4px;">Under 13</span>';
   }
   if(_hsPlayerEmail(p.id)===''){
     return '<span title="Add an email on the player card before inviting" style="font-size:10px;color:var(--gray);white-space:nowrap;padding:0 4px;">No email</span>';
@@ -7650,9 +7672,12 @@ function _addpValidate(){
     if((kind==='email'&&!_validEmail(v))||(kind==='phone'&&!_validPhone(v))){fix.push(title);mark(id);}
   };
   chk('new-first','First Name','text',true);
-  chk('new-last','Last Name','text',true);
-  chk('new-email','Player Email','email',true);
-  chk('new-phone','Player Cell','phone',true);
+  const young=!!document.getElementById('new-under13')?.checked;
+  chk('new-last',young?'Last Initial':'Last Name','text',true);
+  if(!young){
+    chk('new-email','Player Email','email',true);
+    chk('new-phone','Player Cell','phone',true);
+  }
   chk('new-p1-name','Parent or Guardian 1 Name','text',true);
   chk('new-p1-email','Parent or Guardian 1 Email','email',true);
   chk('new-p1-phone','Parent or Guardian 1 Phone','phone',true);
@@ -7681,27 +7706,112 @@ function _addpClearMark(ev){
   const form=document.getElementById('add-player-form');
   const box=document.getElementById('addp-msg');
   if(form&&box&&!form.querySelector('.cs-needed'))box.textContent='';
+  // Any edit after "already on the roster" is a new question, so Add anyway goes away.
+  const any=document.getElementById('add-player-anyway');if(any)any.hidden=true;
+  const done=document.getElementById('addp-done');if(done)done.hidden=true;
+}
+// The under 13 box: the player's own email and cell go away (and are cleared, so nothing
+// typed there is ever sent), and the last name becomes an initial.
+function _addpUnder13(){
+  const on=!!document.getElementById('new-under13')?.checked;
+  const own=document.getElementById('new-own-contacts'),note=document.getElementById('new-under13-note'),last=document.getElementById('new-last'),cls=document.getElementById('new-class');
+  if(own)own.hidden=on;
+  if(note)note.hidden=!on;
+  if(on)['new-email','new-phone'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('cs-needed');}});
+  if(last){
+    last.placeholder=on?'Last Initial':'Last Name';
+    if(on&&last.value.trim())last.value=hsLastInitial(last.value);
+  }
+  if(cls){ if(on){ if(cls.value!=='MS')cls.dataset.was=cls.value; cls.value='MS'; } else if(cls.value==='MS')cls.value=cls.dataset.was||'FR'; }
+}
+// Live schools: one call puts the player, both parents and the profile on file together
+// (POST /hs/roster/add), so a player is never half added and nobody waits on a parent. The id
+// is made once per player typed in, so tapping again after a lost answer never adds twice.
+// Another name is another player and gets its own id.
+let _addpId='', _addpName='', _addpBusy=false;
+const _ADDP_FIELDS={firstName:'new-first',lastName:'new-last',playerEmail:'new-email',playerPhone:'new-phone','parent1.name':'new-p1-name','parent1.email':'new-p1-email','parent1.phone':'new-p1-phone','parent2.name':'new-p2-name','parent2.email':'new-p2-email','parent2.phone':'new-p2-phone',classYear:'new-class',court:'new-court',jersey:'new-jersey',gradYear:'new-gradyear',height:'new-height',reach:'new-reach',position:'new-role',preferredSide:'new-side',dominantHand:'new-hand',truvolley:'new-truvolley'};
+function _addpBody(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const whole=id=>{const s=v(id);return s===''?null:Number(s);};
+  const under13=!!document.getElementById('new-under13')?.checked;
+  const parent=n=>({name:v('new-p'+n+'-name'),email:v('new-p'+n+'-email').toLowerCase(),phone:v('new-p'+n+'-phone')});
+  const contacts={parent1:parent(1),parent2:parent(2)};
+  if(!under13){contacts.playerEmail=v('new-email').toLowerCase();contacts.playerPhone=v('new-phone');}
+  return {under13,emailParents:!!document.getElementById('new-email-parents')?.checked,contacts,
+    player:{firstName:v('new-first'),lastName:under13?hsLastInitial(v('new-last')):v('new-last'),classYear:v('new-class'),court:whole('new-court'),jersey:whole('new-jersey'),gradYear:whole('new-gradyear'),
+      height:v('new-height'),reach:v('new-reach'),position:v('new-role'),preferredSide:v('new-side'),dominantHand:v('new-hand'),truvolley:whole('new-truvolley')}};
+}
+// What happened with each parent's link, in one line. '' when the coach did not ask for any.
+function _addpParentsLine(parents){
+  const sent=[],other=[];
+  [['parent1','Parent or Guardian 1'],['parent2','Parent or Guardian 2']].forEach(([k,label])=>{
+    const r=parents&&parents[k]; if(!r)return;
+    if(r==='sent')sent.push(label);
+    else if(r==='sent_today')other.push(label+' was already sent a link in the last 24 hours.');
+    else if(r==='no_email')other.push(label+' has no email on file, so no link went out.');
+    else if(r==='school_limit')other.push(label+' was not sent a link because the team hit today\'s limit. Send it from the player card tomorrow.');
+    else if(r!=='confirmed')other.push('The link to '+label+' did not send. Try again from the player card.');
+  });
+  return (sent.length?'We emailed a link to '+sent.join(' and ')+'. ':'')+other.join(' ');
+}
+function _addpClear(){
+  const form=document.getElementById('add-player-form');
+  if(form)form.querySelectorAll('.cs-needed').forEach(el=>el.classList.remove('cs-needed'));
+  const msg=document.getElementById('addp-msg');if(msg)msg.textContent='';
+  const any=document.getElementById('add-player-anyway');if(any)any.hidden=true;
+  ['new-first','new-last','new-email','new-phone','new-jersey','new-truvolley','new-gradyear','new-height','new-reach','new-hand','new-side','new-role','new-p1-name','new-p1-email','new-p1-phone','new-p2-name','new-p2-email','new-p2-phone'].forEach(eid=>{const el=document.getElementById(eid);if(el)el.value='';});
+}
+async function hsRosterAdd(anyway){
+  if(_addpBusy||!_addpValidate())return;
+  const btn=document.getElementById('add-player'),any=document.getElementById('add-player-anyway'),msg=document.getElementById('addp-msg'),done=document.getElementById('addp-done');
+  const say=t=>{if(msg)msg.textContent=t;};
+  const token=_hsCoachToken();
+  if(!token){say('Your coach session expired. Sign in again.');return;}
+  const body=_addpBody();
+  const who=(body.player.firstName+' '+body.player.lastName).toLowerCase();
+  if(!_addpId||_addpName!==who){_addpId=gi('p');_addpName=who;}
+  _addpBusy=true;say('');
+  if(done)done.hidden=true;
+  if(btn){btn.disabled=true;btn.textContent='Adding...';}
+  if(any){any.disabled=true;any.hidden=true;}
+  const res=await csWorkerPost('/hs/roster/add',Object.assign({dbRoot:DB_ROOT,token,playerId:_addpId,confirmDuplicate:anyway===true},body)).catch(()=>null);
+  _addpBusy=false;
+  if(btn){btn.disabled=false;btn.textContent='Add Player';}
+  if(any)any.disabled=false;
+  const j=res&&res.j;
+  if(j&&j.ok===true){
+    _addpId='';
+    const nm=body.player.firstName+' '+body.player.lastName,u=document.getElementById('new-under13');
+    _addpClear();
+    if(u){u.checked=false;_addpUnder13();}
+    if(done){
+      done.textContent=(nm+' is on the roster. '+(j.joinedSignup?'They had already signed up, so we joined the two. ':'')+_addpParentsLine(j.parents)).trim();
+      done.hidden=false;
+    }
+    toast('Player added!');
+    if(typeof hsPublicSyncSoon==='function')hsPublicSyncSoon(null);
+    _hsContactsFetch([j.playerId]).then(m=>{ if(m&&_hsContacts&&m[j.playerId])_hsContacts[j.playerId]=m[j.playerId]; if(currentRole==='coach'&&typeof renderRoster==='function')renderRoster(); });
+    return;
+  }
+  const code=j&&j.code;
+  if(code==='possible_duplicate'){ say('A player with this name is already on the roster.');if(any)any.hidden=false;return; }
+  const el=j&&j.field&&document.getElementById(_ADDP_FIELDS[j.field]||'');
+  if(el)el.classList.add('cs-needed');
+  say(code==='forbidden'?'Your coach session expired. Sign in again.'
+    :code==='rate_limited'?'Too many adds just now. Try again in a few minutes.'
+    :code&&code!=='server_error'&&typeof j.error==='string'?j.error
+    :'Could not add the player. Check your connection and try again.');
 }
 const _addP=document.getElementById('add-player'); if(_addP) _addP.addEventListener('click',()=>{
+  // A live school adds through the worker. The rest of this is the club and the demo.
+  if(_hsContactsMode()){hsRosterAdd(false);return;}
   const f=document.getElementById('new-first').value.trim(),l=document.getElementById('new-last').value.trim();
-  if(_hsContactsMode()&&!_addpValidate())return;
   if(!f||!l){toast('Enter first and last name');return;}
   // Player email is optional. A coach who does not have it yet still adds the player.
   // Validated only when something was typed, so a blank never blocks the add.
   const _em=(document.getElementById('new-email')?.value||'').trim().toLowerCase();
   if(_em&&!_validEmail(_em)){toast('That email does not look right. Check it, or clear it to add without one.');return;}
-  // On a live school the player's own email and cell and both parents go to the private
-  // node through the worker, never to profiles. Every field is checked before anything
-  // is written, so a typo never leaves a half-added player.
   const _hsc=_hsContactsMode();
-  const _cv=elId=>(document.getElementById(elId)?.value||'').trim();
-  const _contacts={};
-  if(_hsc){
-    const _src={playerEmail:_em,playerPhone:_cv('new-phone'),'parent1.name':_cv('new-p1-name'),'parent1.email':_cv('new-p1-email').toLowerCase(),'parent1.phone':_cv('new-p1-phone'),'parent2.name':_cv('new-p2-name'),'parent2.email':_cv('new-p2-email').toLowerCase(),'parent2.phone':_cv('new-p2-phone')};
-    Object.keys(_src).forEach(k=>{if(_src[k])_contacts[k]=_src[k];});
-    const _bad=_hsContactsInvalid(_contacts);
-    if(_bad){toast(_bad);return;}
-  }
   const jersey=document.getElementById('new-jersey').value;
   const id=gi('p');const _rosterWrite=fbSet('players/'+id,{id,firstName:f,lastName:l,classYear:document.getElementById('new-class').value,court:parseInt(document.getElementById('new-court').value),jersey:jersey?parseInt(jersey):null});
   // Recruiting identity fields live on the profiles node (existing model: pp.height/position/preferredSide/dominantHand),
@@ -7716,22 +7826,12 @@ const _addP=document.getElementById('add-player'); if(_addP) _addP.addEventListe
   if(!_hsc&&_p1)prof.parent1=_p1;                                    // only write a parent with at least one field
   if(!_hsc&&_p2)prof.parent2=_p2;
   if(db){const _v=csCopy(prof);hsCoachWrite(()=>db.ref(SC.dbRoots.profiles+'/players/'+id).update(_v));}
-  // Contacts are saved through the worker after the roster write lands, because the
-  // worker only saves for a player who is on the roster. Nothing is sent when every
-  // contact field was blank. Off a live school the email keeps its old path.
-  if(_hsc&&Object.keys(_contacts).length){
-    _rosterWrite.then(function(ok){ return ok?_hsContactsSave(id,_contacts):false; }).then(function(ok){
-      if(!ok)toast('Player added, but the contact details did not save. Add them from the player card.');
-    });
-  }else if(!_hsc&&_em){
+  if(!_hsc&&_em){
     _rosterWrite.then(function(ok){ return ok?_playerEmailSave(id,_em):false; }).then(function(ok){
       if(!ok)toast('Player added, but the email did not save. Add it from the player card.');
     });
   }
-  const _addpForm=document.getElementById('add-player-form');
-  if(_addpForm)_addpForm.querySelectorAll('.cs-needed').forEach(el=>el.classList.remove('cs-needed'));
-  const _addpMsg=document.getElementById('addp-msg');if(_addpMsg)_addpMsg.textContent='';
-  ['new-first','new-last','new-email','new-phone','new-jersey','new-truvolley','new-gradyear','new-height','new-reach','new-hand','new-side','new-role','new-p1-name','new-p1-email','new-p1-phone','new-p2-name','new-p2-email','new-p2-phone'].forEach(eid=>{const el=document.getElementById(eid);if(el)el.value='';});
+  _addpClear();
   toast('Player added!');});
 
 // Data export (JSON). Named so the Manage Import/Export card can call it directly. Excel export is exportExcel().
@@ -9640,7 +9740,7 @@ function pvPrefsOf(j){
     grid={};
     PV_NOTIFY.forEach(function(t){ var r=j.notify[t[0]]||{}; grid[t[0]]={ email:r.email===true, text:r.text===true }; });
   }
-  return { player:j.playerTexts, grid:grid, otherOff:j.otherOff===true, started:j.teamTexts==='approved',
+  return { player:j.playerTexts, under13:j.under13===true, grid:grid, otherOff:j.otherOff===true, started:j.teamTexts==='approved',
     my:{ status:['pending','confirmed','stopped'].indexOf(st)>=0?st:'off', last4:/^\d{4}$/.test(j.myTexts.last4)?j.myTexts.last4:'',
       cellOf:(Array.isArray(j.myTexts.cellOf)?j.myTexts.cellOf:[]).filter(function(n){ return typeof n==='string'&&n; }) } };
 }
@@ -9915,6 +10015,7 @@ function pvSettingsHtml(s,inChild){
       h+='<div class="pv-tgl-row">';
       if(!p) h+='<div class="pv-muted">Loading...</div>';
       else if(p.failed) h+='<div class="pv-muted">Could not load the settings for '+pvEsc(pvName(c))+'. Open this page again to retry.</div>';
+      else if(p.under13) h+='<div class="pv-muted" id="pv-under13-'+i+'">'+pvEsc(pvName(c))+' is listed as under 13, so texts and emails go only to you.</div>';
       else{
         h+='<div class="pv-tgl-line"><span id="pv-tgl-l-'+i+'">'+pvEsc(pvName(c))+' can get schedule and result texts</span><button type="button" class="pv-tgl" role="switch" aria-checked="'+p.player+'" aria-labelledby="pv-tgl-l-'+i+'" id="pv-tgl-'+i+'" onclick="pvSetPlayerTexts('+i+')"'+(s.saving?' disabled':'')+'><span></span></button></div>';
         if(p.otherOff) h+='<div class="pv-card-note" id="pv-tgl-other-'+i+'">Another parent turned these off, so they stay off.</div>';
@@ -11438,7 +11539,8 @@ function _cpmMarkNeeded(){
   if(!_hsContactsMode()||!hint)return;
   const st=_cpmContactState;
   if(!st||!st.loaded)return;
-  const miss=_HS_REQUIRED_CONTACTS.filter(k=>els[k]&&!(els[k].value||'').trim());
+  const young=hsIsUnder13(st.pid);
+  const miss=_HS_REQUIRED_CONTACTS.filter(k=>els[k]&&!(els[k].value||'').trim()&&!(young&&/^player/.test(k)));
   miss.forEach(k=>els[k].classList.add('cs-needed'));
   if(miss.length)hint.textContent='Needed: '+miss.map(k=>_HS_CONTACT_TITLES[k]).join(', ');
 }
@@ -11457,6 +11559,7 @@ function _cpmContactsPrefill(pid){
   Object.keys(els).forEach(k=>{els[k].value=base[k]||'';});
   const st={pid:pid,loaded:!!cached,initial:Object.assign({},base)};
   _cpmContactState=st;
+  _cpmUnder13(pid);
   _cpmMarkNeeded();
   if(typeof glRenderModal==='function')glRenderModal(pid);
   _hsContactsFetch([pid]).then(function(m){
@@ -11469,8 +11572,40 @@ function _cpmContactsPrefill(pid){
     Object.keys(els).forEach(k=>{ if(_cpmNorm(k,els[k].value)===(st.initial[k]||''))els[k].value=fresh[k]||''; });
     st.initial=Object.assign({},fresh);
     st.loaded=true;
+    _cpmUnder13(pid);
     _cpmMarkNeeded();
   });
+}
+// The card of a player added as under 13: no email or cell of their own, and a way to say they
+// have turned 13 (which asks for the last name, since only the initial is on file).
+function _cpmUnder13(pid){
+  const box=document.getElementById('cpm-under13'),own=document.getElementById('cpm-own-contacts');
+  if(!box||!own)return;
+  const on=hsIsUnder13(pid);
+  box.hidden=!on;own.style.display=on?'none':'';
+  if(!on){box.textContent='';delete box.dataset.pid;return;}
+  if(box.dataset.pid===pid)return;   // already drawn: keep what the coach is typing
+  box.dataset.pid=pid;box.textContent='';
+  box.appendChild(document.createTextNode('Under 13. This player has no login, email or texts. Everything goes through a parent or guardian.'));
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:8px;';
+  const inp=document.createElement('input');inp.type='text';inp.className='form-input';inp.id='cpm-t13-last';inp.placeholder='Full last name';inp.setAttribute('aria-label','Full last name');inp.maxLength=40;inp.autocomplete='off';inp.style.cssText='flex:1;min-width:0;';inp.hidden=true;
+  const btn=document.createElement('button');btn.type='button';btn.className='btn btn-small btn-secondary';btn.id='cpm-t13-btn';btn.textContent='They turned 13';
+  const msg=document.createElement('div');msg.id='cpm-t13-msg';msg.className='cs-needed-hint';msg.setAttribute('role','status');
+  btn.addEventListener('click',async function(){
+    if(inp.hidden){inp.hidden=false;btn.textContent='Save, they are 13';inp.focus();return;}
+    const last=inp.value.trim();
+    if(last.replace(/\W/g,'').length<2){msg.textContent='Add the full last name.';return;}
+    btn.disabled=true;msg.textContent='';
+    const res=await csWorkerPost('/hs/roster/turned-13',{dbRoot:DB_ROOT,token:_hsCoachToken(),playerId:pid,lastName:last,attest13:true}).catch(()=>null);
+    btn.disabled=false;
+    if(!(res&&res.j&&res.j.ok===true)){msg.textContent=res&&res.j&&res.j.code==='forbidden'?'Your coach session expired. Sign in again.':'Could not save. Try again.';return;}
+    delete _hsUnder13[pid];
+    toast('Saved. Add their email and cell, then invite them.');
+    const st=_cpmContactState;
+    if(st&&st.pid===pid){const nm=document.getElementById('cpm-name'),p=gP(pid);if(nm&&p)nm.textContent=p.firstName+' '+last;_cpmUnder13(pid);_cpmMarkNeeded();}
+    if(typeof renderRoster==='function')renderRoster();
+  });
+  row.appendChild(inp);row.appendChild(btn);box.appendChild(row);box.appendChild(msg);
 }
 
 function coachAddDrill(){
@@ -12455,6 +12590,11 @@ function _importParseRows(rows){
       else errors.push({row:rowNum,why:'Player phone is not a valid phone number, field skipped'});
     }
     const existing=byName[nameKey(first)+'\u0000'+nameKey(last)]||null;
+    // On the roster as under 13, where only an initial is on file. A sheet would add them a
+    // second time with a full name, so the row is left out and the coach is told.
+    if(!existing&&_hsContactsMode()&&(D.players||[]).some(p=>hsIsUnder13(p.id)&&nameKey(p.firstName||'')===nameKey(first)&&hsLastInitial(p.lastName)===hsLastInitial(last))){
+      errors.push({row:rowNum,why:'matches a player on the roster as under 13, row skipped. Edit them from the player card'});continue;
+    }
     const height=cell(r,C.height), reach=cell(r,C.reach);
     // Position/Side/Hand come from dropdown words; normalize to the app's stored values.
     // An unrecognized value is skipped for that field (never written raw) and reported.
@@ -17613,6 +17753,7 @@ function hsRecRender(){
   if(_hsRec.status!=='ok'){ hsRecProblem(card,_hsRec.status,hsRecLoad); return; }
   if(_hsRec.waiting>0){
     card.appendChild(_hrEl('div',{'class':'hs-rec-waiting',style:'font-size:13px;color:var(--gray);margin:0 0 10px;'},hsRecWaitingText(_hsRec.waiting)));
+    if(!SC.demoMode) card.appendChild(_hrBtn('Add a player by hand','margin:0 0 12px;'+_HR_GHOST,function(){ rosterEmptyAddPlayer(); }));
   }
   // With no sign-ups yet the chips still show, so the coach can reach Tryout ratings and set up
   // station phones before tryouts.
