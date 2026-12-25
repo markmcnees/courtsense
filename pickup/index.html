@@ -12104,12 +12104,39 @@ function declineGuestRequest(reqId){
 
 function cancelInvite(){
   if(!isLoggedInHost((D.invites||{})[activeInvite])){ toast('Only the host can cancel this game'); return; }
-  if(!confirm('Cancel this pickup? Everyone confirmed or waitlisted will see it as cancelled.')) return;
+  if(!confirm('Cancel this pickup? Everyone confirmed or waitlisted will be told it is off.')) return;
+  const id = activeInvite;
   D.invites[activeInvite].status = 'cancelled';
   pendInviteOverride(activeInvite, inv => { inv.status = 'cancelled'; });
   renderInviteDetail();
-  fbSet('invites/'+activeInvite+'/status', 'cancelled');
   toast('Cancelled');
+  return fbSet('invites/'+id+'/status', 'cancelled').then(ok => ok ? tellCancelled([id]) : null);
+}
+// After the host's own cancel: the worker tells everyone who signed up (POST
+// /pickup/game/cancel, the host's session). ids: one game, or this and all later ones, so a
+// player in several of them gets one notice. Safe to send again: nobody is told twice. The
+// answer names the players CourtSense has no way to reach, for the host to tell.
+async function tellCancelled(ids){
+  let j = null;
+  if(await ensureNotifySession()){
+    try{
+      const res = await fetch(NOTIFY_WORKER + '/pickup/game/cancel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(withNotifySession({ inviteIds: ids }))
+      });
+      j = await res.json();
+    }catch(e){ console.error('cancel notice failed', e); j = { ok: false, code: 'error' }; }
+  } else j = { ok: false, code: 'no_session' };
+  if(j && j.ok === true){
+    const missed = Array.isArray(j.notTold) ? j.notTold.filter(n => typeof n === 'string') : [];
+    if(missed.length) inviteEmailNotice((j.players > 0 ? 'The other players are being told. ' : '') + 'We have no way to reach: ' + missed.join(', ') + '. Please let them know.');
+    else if(j.players > 0) toast('Cancelled. The players are being told.');
+    return;
+  }
+  const code = String((j && j.code) || '');
+  if(code === 'no_session') inviteEmailNotice('The game is cancelled, but the players have not been told. Sign in to tell them.', 'Sign in', () => askSignIn('Sign in to tell the players.', () => tellCancelled(ids)));
+  else if(code === 'not_host') inviteEmailNotice('The game is cancelled, but we could not tell the players. Please let them know.');
+  else inviteEmailNotice('The game is cancelled, but the players may not have been told.', 'Try again', () => tellCancelled(ids));
 }
 
 // The games "Cancel this and all later games" cancels: this game and every later one in the
@@ -12129,21 +12156,22 @@ function laterSeriesIds(invites, inv){
   }).sort((a, b) => startOf(invites[a]) - startOf(invites[b]));
 }
 // Host only. One status write per game, each at that game's own path (never a parent node).
-// No email, the same as cancelling one game.
+// Then the worker tells the players, one notice each.
 function cancelLaterGames(){
   const inv = (D.invites||{})[activeInvite];
   if(!isLoggedInHost(inv)){ toast('Only the host can cancel this game'); return; }
   const ids = laterSeriesIds(D.invites || {}, inv);
   if(ids.length < 2){ cancelInvite(); return; }
   const later = ids.length - 1;
-  if(!confirm('Cancel this game and the ' + later + ' later game' + (later === 1 ? '' : 's') + ' in this series? Everyone confirmed or waitlisted will see them as cancelled.')) return;
-  ids.forEach(id => {
+  if(!confirm('Cancel this game and the ' + later + ' later game' + (later === 1 ? '' : 's') + ' in this series? Everyone confirmed or waitlisted will be told.')) return;
+  const saved = ids.map(id => {
     D.invites[id].status = 'cancelled';
     pendInviteOverride(id, x => { x.status = 'cancelled'; });
-    fbSet('invites/'+id+'/status', 'cancelled');
+    return fbSet('invites/'+id+'/status', 'cancelled').then(ok => ok ? id : null);
   });
   renderInviteDetail();
   toast('Cancelled ' + ids.length + ' games');
+  return Promise.all(saved).then(done => { const off = done.filter(Boolean); if(off.length) return tellCancelled(off); });
 }
 
 // BOOT

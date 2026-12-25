@@ -264,5 +264,5 @@
   R('POST', /^\/pickup\/poll\/mine$/, function(){ return { ok: true, polls: [demo.pollMineRow(ME.id, Date.now())] }; });
   R('GET', /^\/pickup\/forecast$/, function(){ return { ok: false, code: 'demo_mode' }; });
   // A game joined or left, sign-ups and the like: nothing is sent, the page carries on.
-  R('POST', /^\/pickup\/(game\/joined|game\/left|series\/joined|spot-filled-notify|offer-notify|ask-notify|ask-answered-notify|invite-notify|series-changed|partner-accept-notify|game-area)$/, function(){ return { ok: true, demo: true }; });
+  R('POST', /^\/pickup\/(game\/joined|game\/left|game\/cancel|series\/joined|spot-filled-notify|offer-notify|ask-notify|ask-answered-notify|invite-notify|series-changed|partner-accept-notify|game-area)$/, function(){ return { ok: true, demo: true }; });
 })();
