@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#082A4F">
+<title>ATL Beach | Book a court</title>
+<meta name="description" content="Book a sand court at ATL Beach in Smyrna, Georgia.">
+<link rel="manifest" href="/atl-beach/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon_large.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-title" content="ATL Beach">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script src="/signup-source.js?v=ceb113de"></script>
+<script src="/auth.js?v=d8c79a9e"></script>
+<style>
+  :root{ --navy:#082A4F; --accent:#1F4E79; --sand:#FBF7F0; --ink:#13243A; --gray:#566475; --line:#DDD5C5; --red:#B3261E; --green:#1B6B43; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--sand); color:var(--ink); font-family:'Barlow',system-ui,sans-serif; font-size:16px; line-height:1.45; }
+  .hidden{ display:none !important; }
+  header{ background:var(--navy); color:#fff; padding:14px 16px; }
+  .bar{ max-width:720px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  h1,h2{ font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:1px; line-height:1.05; margin:0; }
+  h1{ font-size:32px; } h2{ font-size:24px; color:var(--navy); margin:0 0 10px; }
+  .bar a,.link{ background:none; border:none; font:inherit; font-weight:600; cursor:pointer; min-height:44px; padding:0 4px; text-decoration:underline; }
+  .bar .link{ color:#fff; } .link{ color:var(--accent); }
+  main{ max-width:720px; margin:0 auto; padding:16px 16px 40px; }
+  section{ margin:0 0 28px; }
+  .strip{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 8px; margin:0 -2px; }
+  .opt{ flex:none; min-height:48px; min-width:52px; padding:6px 12px; border:2px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; text-align:center; }
+  .opt small{ display:block; font-weight:500; color:var(--gray); font-size:13px; }
+  .opt[aria-pressed=true]{ background:var(--accent); border-color:var(--accent); color:#fff; } .opt[aria-pressed=true] small{ color:#fff; }
+  .opt[disabled]{ background:transparent; color:var(--gray); cursor:default; border-style:dashed; }
+  .times{ display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px; }
+  .lab{ font-weight:600; margin:14px 0 6px; }
+  .btn{ display:block; width:100%; min-height:50px; padding:12px; border:none; border-radius:10px; background:var(--accent); color:#fff; font-family:'Bebas Neue',sans-serif; font-size:21px; letter-spacing:1px; cursor:pointer; text-align:center; text-decoration:none; }
+  .btn[disabled]{ opacity:.6; } .btn.alt{ background:#fff; color:var(--accent); border:2px solid var(--accent); }
+  .btn.sm{ width:auto; display:inline-block; min-height:44px; font-size:17px; padding:8px 14px; }
+  .row{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:0 0 10px; }
+  .row b{ font-weight:700; } .row .acts{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .code{ font-size:28px; font-weight:700; letter-spacing:4px; font-variant-numeric:tabular-nums; }
+  .muted{ color:var(--gray); font-size:15px; } .good{ color:var(--green); font-weight:600; } .due{ color:var(--red); font-weight:600; }
+  .msg{ padding:10px 12px; border-radius:8px; margin:0 0 12px; background:#FCEBE9; color:var(--red); font-weight:600; } .msg.ok{ background:#E6F3EB; color:var(--green); }
+  label.f{ display:block; font-weight:600; margin:10px 0 4px; }
+  input,select{ width:100%; min-height:46px; padding:10px; border:2px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tier{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-bottom:8px; }
+  :focus-visible{ outline:3px solid #F2B22E; outline-offset:2px; }
+  .scroll{ overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  table{ border-collapse:collapse; width:100%; font-size:13px; } th,td{ border:1px solid var(--line); padding:6px 4px; text-align:center; min-width:58px; height:34px; }
+  th{ font-weight:600; background:#F3EDE1; } th:first-child{ position:sticky; left:0; }
+  td.p{ background:#DCEFE4; } td.u{ background:#FBE3C0; } td.b{ background:#D8DEE6; }
+  footer{ text-align:center; color:var(--gray); font-size:14px; padding:0 16px 32px; } footer a{ color:var(--gray); }
+</style>
+</head>
+<body>
+<header><div class="bar"><h1>ATL Beach</h1><button class="link" id="acct" type="button">Sign in</button></div></header>
+<main>
+  <div class="msg hidden" id="msg" role="status"></div>
+  <div class="strip hidden" id="tabs"></div>
+  <div id="view"><p class="muted">Loading courts...</p></div>
+</main>
+<footer>5350 Oakdale Rd SE, Smyrna, GA<br>Powered by <a href="/">CourtSense</a> &middot; <a href="/privacy/">Privacy</a></footer>
+
+<script>
+/* FB:BEGIN pure helpers (no DOM, no network), read by the worker's facility-booking-pages-check */
+var FB = {
+  DAYS: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MONTHS: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  esc: function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]; }); },
+  add: function(date, n){ return new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); },
+  day: function(date){ var d = new Date(date + 'T00:00:00Z'); return { dow: FB.DAYS[d.getUTCDay()], md: FB.MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() }; },
+  hour: function(h){ return (h % 12 === 0 ? 12 : h % 12) + (h % 24 >= 12 ? ' PM' : ' AM'); },
+  span: function(s, n){ return FB.hour(s) + ' to ' + FB.hour(s + n); },
+  money: function(n){ return '$' + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(n)); },
+  price: function(s, percent, start, hours){ var t = 0; for(var h = start; h < start + hours; h++) t += h >= s.lateFrom ? s.rateLate : s.rateDay; return Math.round(t * percent) / 100; },
+  free: function(v, start, hours){
+    var out = [];
+    for(var c = 1; c <= v.facility.courts; c++) if(!v.taken.some(function(t){ return t.courts.indexOf(c) >= 0 && start < t.end && t.start < start + hours; })) out.push(c);
+    return out;
+  },
+  // The hour on the facility's clock (Eastern), so a past time is never offered today.
+  nowHour: function(ms){ return +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(ms)); },
+  starts: function(v, hours, ms){
+    var out = [];
+    for(var h = v.facility.open; h + hours <= v.facility.close; h++) if(v.date !== v.today || h > FB.nowHour(ms)) out.push({ start: h, courts: FB.free(v, h, hours) });
+    return out;
+  },
+  gate: function(g, start){
+    if(!g || g.state === 'off') return '';
+    if(g.state === 'unpaid') return 'Your gate code shows here once ATL Beach marks this paid.';
+    if(g.state === 'later') return 'Your gate code shows here 24 hours before you play.';
+    if(g.state === 'ready') return 'Works from ' + FB.hour(Math.max(0, start - 1)) + '. Close the gate behind you.';
+    return 'We could not get your gate code. Try again in a minute, or call ATL Beach.';
+  },
+};
+/* FB:END */
+
+var WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev', FACILITY = 'atl-beach';
+var FB_CONFIG = { apiKey:'AIzaSyC8Ue06XPvGXo1XTloewPvDRBWtK5tDAj8', authDomain:'leon-beach-volleyball.firebaseapp.com', databaseURL:'https://leon-beach-volleyball-default-rtdb.firebaseio.com', projectId:'leon-beach-volleyball' };
+var V = null, S = null, st = { tab: 'book', date: '', hours: 1, start: null, court: null, sure: '' }, busy = false, seq = 0;
+function $(id){ return document.getElementById(id); }
+function token(){ try { return CourtSenseAuth.getSessionToken() || ''; } catch(e){ return ''; } }
+function say(text, ok){ var m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (ok ? ' ok' : '') + (text ? '' : ' hidden'); if(text) m.scrollIntoView({ block: 'nearest' }); }
+async function post(path, body){
+  try {
+    var r = await fetch(WORKER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ facility: FACILITY, token: token() }, body)) });
+    return await r.json();
+  } catch(e){ return { ok: false, error: 'You look offline. Check your connection and try again.' }; }
+}
+async function load(){
+  var n = ++seq, staffTab = st.tab !== 'book';
+  var j = await post('/facility/view', st.date ? { date: st.date } : {});
+  if(n !== seq) return;
+  if(!j.ok){ say(j.error); if(!V) $('view').innerHTML = '<button class="btn sm" data-do="reload">Try again</button>'; return; }
+  V = j; st.date = j.date;
+  if(!(j.me && j.me.staff)) st.tab = 'book';
+  else if(staffTab){
+    var s = await post('/facility/staff', { action: 'overview', date: st.date });
+    if(n !== seq) return;
+    if(s.ok) S = s; else { say(s.error); return; }
+  }
+  draw();
+}
+function opt(attrs, on, html, off){ return '<button type="button" class="opt" ' + attrs + ' aria-pressed="' + (on ? 'true' : 'false') + '"' + (off ? ' disabled' : '') + '>' + html + '</button>'; }
+function dayStrip(ahead){
+  var h = '';
+  for(var i = 0; i <= ahead; i++){ var d = FB.add(V.today, i), x = FB.day(d); h += opt('data-do="date" data-v="' + d + '"', d === st.date, (i ? x.dow : 'Today') + '<small>' + x.md + '</small>'); }
+  return '<div class="strip">' + h + '</div>';
+}
+function draw(){
+  var scroll = document.querySelector('#view .strip'), left = scroll ? scroll.scrollLeft : 0;
+  $('acct').textContent = V.me ? 'Sign out' : 'Sign in';
+  var staff = !!(V.me && V.me.staff);
+  $('tabs').classList.toggle('hidden', !staff);
+  if(staff) $('tabs').innerHTML = [['book', 'Book'], ['sched', 'Schedule'], ['members', 'Members'], ['setup', 'Settings']].map(function(t){ return opt('data-do="tab" data-v="' + t[0] + '"', st.tab === t[0], t[1]); }).join('');
+  $('view').innerHTML = st.tab === 'sched' ? drawSched() : st.tab === 'members' ? drawMembers() : st.tab === 'setup' ? drawSetup() : drawBook();
+  var again = document.querySelector('#view .strip'); if(again) again.scrollLeft = left;
+}
+
+// ── booking ──────────────────────────────────────────────────
+function drawBook(){
+  var s = V.settings, me = V.me, percent = me ? me.percent : 100, ahead = me ? me.daysAhead : s.daysAhead, h = '';
+  if(me && me.bookings.length){
+    h += '<section><h2>Your courts</h2>' + me.bookings.map(function(b){
+      var x = FB.day(b.date), key = 'c' + b.id, pay = !b.paid && b.price > 0;
+      return '<div class="row"><b>' + x.dow + ', ' + x.md + ', ' + FB.span(b.start, b.hours) + '</b><br>Court ' + b.court + (b.price > 0 ? ' &middot; ' + (b.paid ? '<span class="good">Paid</span>' : '<span class="due">' + FB.money(b.price) + ' to pay</span>') : '')
+        + (b.gate.state === 'ready' ? '<div>Gate code</div><div class="code">' + FB.esc(b.gate.code) + '</div>' : '')
+        + (FB.gate(b.gate, b.start) ? '<div class="muted">' + FB.esc(FB.gate(b.gate, b.start)) + '</div>' : '')
+        + (pay && !s.payUrl ? '<div class="muted">Pay at ATL Beach.</div>' : '')
+        + (pay || !b.price ? '<div class="acts">' + (pay && s.payUrl ? '<a class="btn sm" target="_blank" rel="noopener" href="' + FB.esc(s.payUrl) + '">Pay ATL Beach</a>' : '')
+          + '<button class="btn sm alt" data-do="cancel" data-v="' + b.id + '" data-d="' + b.date + '">' + (st.sure === key ? 'Tap again to cancel' : 'Cancel booking') + '</button></div>' : '') + '</div>';
+    }).join('') + '</section>';
+  }
+  h += '<section><h2>Book a court</h2>' + dayStrip(ahead);
+  h += '<div class="lab">How long</div><div class="strip">';
+  for(var n = 1; n <= s.maxHours; n++) h += opt('data-do="hours" data-v="' + n + '"', n === st.hours, n + (n === 1 ? ' hour' : ' hours'));
+  h += '</div><div class="lab">Start time</div>';
+  var times = FB.starts(V, st.hours, Date.now());
+  h += times.length ? '<div class="times">' + times.map(function(t){ var k = t.courts.length; return opt('data-do="start" data-v="' + t.start + '"', t.start === st.start, FB.hour(t.start) + '<small>' + (k ? k + (k === 1 ? ' court open' : ' courts open') : 'Full') + '</small>', !k); }).join('') + '</div>' : '<p class="muted">No times left today. Pick another day.</p>';
+  if(st.start !== null){
+    var open = FB.free(V, st.start, st.hours), p = FB.price(s, percent, st.start, st.hours);
+    h += '<div class="lab">Court</div><div class="times" style="grid-template-columns:repeat(5,1fr);margin-bottom:12px">' + open.map(function(c){ return opt('data-do="court" data-v="' + c + '"', c === st.court, String(c)); }).join('') + '</div>';
+    h += '<button class="btn" data-do="book"' + (st.court ? '' : ' disabled') + '>' + (me ? 'Book ' + (st.court ? 'court ' + st.court : '') + (p ? ' for ' + FB.money(p) : '') : 'Sign in to book') + '</button>';
+  }
+  h += '</section>';
+  if(!me) h += '<p class="muted">Free account, 13 and older. You can look at open courts without one.</p>';
+  else if(me.member) h += '<p class="muted">' + (me.member.active ? FB.esc(me.member.tier) + ' membership, paid through ' + FB.day(me.member.paidThrough).md + '.' : 'Your membership has run out. See ATL Beach to renew.') + '</p>';
+  else if(me.asked) h += '<p class="muted">We told ATL Beach you are a member. They will confirm it.</p>';
+  else h += '<p><button class="link" data-do="ask">I\'m an ATL Beach member</button></p>';
+  return h;
+}
+
+// ── staff ────────────────────────────────────────────────────
+function drawSched(){
+  var f = S.facility, h = '<section><h2>Schedule</h2><label class="f" for="sd">Day</label><input type="date" id="sd" data-on="date" min="' + S.today + '" max="' + FB.add(S.today, 60) + '" value="' + S.date + '">';
+  h += '<div class="lab">Courts</div><div class="scroll" tabindex="0"><table><tr><th>Time</th>';
+  for(var c = 1; c <= f.courts; c++) h += '<th>' + c + '</th>';
+  h += '</tr>';
+  for(var t = f.open; t < f.close; t++){
+    h += '<tr><th>' + FB.hour(t) + '</th>';
+    for(c = 1; c <= f.courts; c++){
+      var b = S.bookings.find(function(x){ return x.court === c && t >= x.start && t < x.start + x.hours; }), k = S.blocks.find(function(x){ return x.courts.indexOf(c) >= 0 && t >= x.start && t < x.end; });
+      h += b ? '<td class="' + (b.paid ? 'p' : 'u') + '">' + FB.esc(b.name.split(' ')[0]) + '</td>' : k ? '<td class="b">' + FB.esc(k.label) + '</td>' : '<td></td>';
+    }
+    h += '</tr>';
+  }
+  h += '</table></div><p class="muted">Green is paid, orange is not paid yet, gray is blocked.</p></section><section><h2>Bookings</h2>';
+  h += S.bookings.length ? S.bookings.slice().sort(function(a, b){ return a.start - b.start || a.court - b.court; }).map(function(b){
+    return '<div class="row"><b>' + FB.esc(b.name) + '</b><br>' + FB.span(b.start, b.hours) + ', court ' + b.court + ' &middot; ' + (b.paid ? '<span class="good">' + (b.price ? FB.money(b.price) + ' paid' : 'Free') + '</span>' : '<span class="due">' + FB.money(b.price) + ' not paid</span>')
+      + '<div class="acts"><button class="btn sm' + (b.paid ? ' alt' : '') + '" data-do="paid" data-v="' + b.id + '" data-p="' + (b.paid ? '0' : '1') + '">' + (b.paid ? 'Mark not paid' : 'Mark paid') + '</button><button class="btn sm alt" data-do="scancel" data-v="' + b.id + '">' + (st.sure === 's' + b.id ? 'Tap again to cancel' : 'Cancel') + '</button></div></div>';
+  }).join('') : '<p class="muted">No bookings this day.</p>';
+  h += '</section><section><h2>Blocked courts</h2>' + (S.blocks.length ? S.blocks.map(function(k){
+    return '<div class="row"><b>' + FB.esc(k.label) + '</b><br>' + FB.span(k.start, k.end - k.start) + ', ' + (k.courts.length === f.courts ? 'all courts' : (k.courts.length === 1 ? 'court ' : 'courts ') + k.courts.join(', ')) + '<div class="acts"><button class="btn sm alt" data-do="unblock" data-v="' + k.id + '">Open this day</button><button class="btn sm alt" data-do="unblockrest" data-v="' + k.id + '">' + (st.sure === 'r' + k.id ? 'Tap again to open them all' : 'Open this and later weeks') + '</button></div></div>';
+  }).join('') : '<p class="muted">Nothing blocked this day.</p>');
+  var hrs = function(a, b, sel){ var o = ''; for(var i = a; i <= b; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + FB.hour(i) + '</option>'; return o; };
+  h += '<div class="lab">Block courts on ' + FB.day(S.date).dow + ', ' + FB.day(S.date).md + '</div><label class="f" for="bl">Name</label><input id="bl" maxlength="40" placeholder="League night"><div class="two"><div><label class="f" for="bs">From</label><select id="bs">' + hrs(f.open, f.close - 1, 18) + '</select></div><div><label class="f" for="be">To</label><select id="be">' + hrs(f.open + 1, f.close, 21) + '</select></div></div>';
+  h += '<div class="lab">Courts</div><div class="times" id="bc" style="grid-template-columns:repeat(5,1fr)">';
+  for(c = 1; c <= f.courts; c++) h += opt('data-do="bcourt" data-v="' + c + '"', false, String(c));
+  h += '</div><label class="f" for="bw">Repeat every week for</label><select id="bw">'; for(var w = 1; w <= 16; w++) h += '<option value="' + w + '">' + (w === 1 ? 'Just this day' : w + ' weeks') + '</option>';
+  return h + '</select><p><button class="btn" data-do="block">Block these courts</button></p></section>';
+}
+function tierSelect(id, cur){ return '<select id="' + id + '" aria-label="Membership">' + S.settings.tiers.map(function(t){ return '<option value="' + FB.esc(t.key) + '"' + (t.key === cur ? ' selected' : '') + '>' + FB.esc(t.label) + '</option>'; }).join('') + '</select>'; }
+function memberForm(m, word){
+  var id = FB.esc(m.accountId), next = FB.add(S.today, 30);
+  return '<div class="two" style="margin-top:8px"><div>' + tierSelect('t-' + id, m.tier) + '</div><div><input type="date" id="p-' + id + '" aria-label="Paid through" value="' + (m.paidThrough || next) + '"></div></div><div class="acts"><button class="btn sm" data-do="member" data-v="' + id + '">' + word + '</button>' + (word === 'Save' ? '<button class="btn sm alt" data-do="memberend" data-v="' + id + '">' + (st.sure === 'm' + m.accountId ? 'Tap again to end' : 'End membership') + '</button>' : '') + '</div>';
+}
+function drawMembers(){
+  var off = S.members.filter(function(m){ return !m.active && m.atLock; }), need = S.members.filter(function(m){ return m.active && !m.atLock; }), h = '';
+  if(S.asks.length) h += '<section><h2>Waiting for you</h2>' + S.asks.map(function(a){ return '<div class="row"><b>' + FB.esc(a.name) + '</b> says they are a member.' + memberForm(a, 'Confirm') + '</div>'; }).join('') + '</section>';
+  if(off.length) h += '<section><h2>Take off the gate lock</h2>' + off.map(function(m){ return '<div class="row"><b>' + FB.esc(m.name) + '</b><br><span class="due">Not a current member. Their code still opens the gate.</span><div class="acts"><button class="btn sm" data-do="lock" data-on="0" data-v="' + FB.esc(m.accountId) + '">Code removed</button></div></div>'; }).join('') + '</section>';
+  if(need.length) h += '<section><h2>Set up at the gate lock</h2><p class="muted">Give each person their own code in the Codelocks phone app, then tap Code set. CourtSense never sees the code.</p>' + need.map(function(m){ return '<div class="row"><b>' + FB.esc(m.name) + '</b><div class="acts"><button class="btn sm" data-do="lock" data-on="1" data-v="' + FB.esc(m.accountId) + '">Code set</button></div></div>'; }).join('') + '</section>';
+  h += '<section><h2>Members</h2>' + (S.members.length ? S.members.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).map(function(m){ return '<div class="row"><b>' + FB.esc(m.name) + '</b> &middot; ' + (m.active ? '<span class="good">Active</span>' : '<span class="due">' + (m.ended ? 'Ended' : 'Run out') + '</span>') + memberForm(m, 'Save') + '</div>'; }).join('') : '<p class="muted">No members yet. Ask them to open this page, sign in and tap "I\'m an ATL Beach member."</p>') + '</section>';
+  return h;
+}
+function drawSetup(){
+  var s = S.settings, n = function(id, label, v){ return '<div><label class="f" for="' + id + '">' + label + '</label><input type="number" inputmode="decimal" id="' + id + '" value="' + v + '"></div>'; };
+  var h = '<section><h2>Booking rules</h2><div class="two">' + n('s-da', 'Days ahead, no membership', s.daysAhead) + n('s-mh', 'Longest booking, hours', s.maxHours) + n('s-dh', 'Most hours per person a day', s.dayHours) + n('s-lf', 'Evening rate starts (24 hour)', s.lateFrom) + n('s-rd', 'Day rate per hour ($)', s.rateDay) + n('s-rl', 'Evening rate per hour ($)', s.rateLate) + '</div>';
+  h += '<label class="f" for="s-pay">Your payment page</label><input id="s-pay" type="url" placeholder="https://" value="' + FB.esc(s.payUrl) + '"><p class="muted">Players pay you there. CourtSense never handles the money.</p>';
+  h += '<div class="lab">Memberships</div><div class="tier muted"><span>Name</span><span>Days ahead</span><span>% of rate</span></div>';
+  for(var i = 0; i < 6; i++){ var t = s.tiers[i] || { key: '', label: '', daysAhead: '', percent: '' }; h += '<div class="tier" data-key="' + FB.esc(t.key) + '"><input aria-label="Membership name" maxlength="30" value="' + FB.esc(t.label) + '"><input aria-label="Days ahead" type="number" value="' + t.daysAhead + '"><input aria-label="Percent of the rate" type="number" value="' + t.percent + '"></div>'; }
+  h += '<p class="muted">100 pays the full court rate, 0 plays free.</p><button class="btn" data-do="save">Save rules</button></section>';
+  h += '<section><h2>Staff</h2>' + S.staff.map(function(p){ return '<div class="row"><b>' + FB.esc(p.name) + '</b>' + (p.you ? ' (you)' : '') + (S.staff.length > 1 ? '<div class="acts"><button class="btn sm alt" data-do="staffoff" data-v="' + FB.esc(p.accountId) + '">' + (st.sure === 'x' + p.accountId ? 'Tap again to remove' : 'Remove') + '</button></div>' : '') + '</div>'; }).join('');
+  return h + '<label class="f" for="s-em">Add staff by email</label><input type="email" id="s-em" autocapitalize="none"><p><button class="btn alt" data-do="staffadd">Add</button></p></section>';
+}
+
+// ── taps ─────────────────────────────────────────────────────
+function sure(key){ if(st.sure === key){ st.sure = ''; return true; } st.sure = key; draw(); return false; }
+async function run(path, body, okText){
+  if(busy) return null;
+  busy = true; say('');
+  var j = await post(path, body);
+  busy = false;
+  if(!j.ok){ say(j.error || 'Something went wrong. Try again.'); if(j.code === 'taken'){ st.court = null; load(); } if(j.code === 'signed_out') CourtSenseAuth.showLogin('Sign in to continue.'); return null; }
+  if(okText) say(okText, true);
+  await load();
+  return j;
+}
+var staff = function(body, ok){ return run('/facility/staff', body, ok); };
+function reset(){ st.start = null; st.court = null; st.sure = ''; }
+var DO = {
+  reload: load,
+  tab: function(v){ st.tab = v; st.sure = ''; say(''); if(v === 'book') draw(); load(); },
+  date: function(v){ st.date = v; reset(); say(''); load(); },
+  hours: function(v){ st.hours = +v; if(st.start !== null && !FB.starts(V, st.hours, Date.now()).some(function(t){ return t.start === st.start && t.courts.length; })) st.start = null; if(st.start === null || FB.free(V, st.start, st.hours).indexOf(st.court) < 0) st.court = null; draw(); },
+  start: function(v){ st.start = +v; var open = FB.free(V, st.start, st.hours); if(open.indexOf(st.court) < 0) st.court = open[0] || null; draw(); },
+  court: function(v){ st.court = +v; draw(); },
+  book: async function(){
+    if(!V.me){ CourtSenseAuth.showLogin('Sign in or create a free account to book.'); return; }
+    var j = await run('/facility/book', { date: st.date, court: st.court, start: st.start, hours: st.hours });
+    if(j){ reset(); draw(); say(j.price > 0 ? 'Booked. Pay ATL Beach to finish.' : 'Booked. See you on the sand.', true); window.scrollTo(0, 0); }
+  },
+  cancel: function(v, d){ if(sure('c' + v)) run('/facility/cancel', { date: d.d, id: v }, 'Booking canceled.'); },
+  ask: function(){ run('/facility/member-ask', {}, 'Sent to ATL Beach.'); },
+  paid: function(v, d){ staff({ action: 'paid', date: S.date, id: v, paid: d.p === '1' }); },
+  scancel: function(v){ if(sure('s' + v)) staff({ action: 'cancel', date: S.date, id: v }, 'Booking canceled.'); },
+  unblock: function(v){ staff({ action: 'unblock', date: S.date, id: v }, 'Courts open again.'); },
+  unblockrest: function(v){ if(sure('r' + v)) staff({ action: 'unblock', date: S.date, id: v, rest: true }, 'Courts open again.'); },
+  bcourt: function(v, d, el){ el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); },
+  block: async function(){
+    var courts = Array.from(document.querySelectorAll('#bc [aria-pressed=true]')).map(function(e){ return +e.dataset.v; });
+    if(!courts.length){ say('Pick at least one court.'); return; }
+    var j = await staff({ action: 'block', date: S.date, courts: courts, start: +$('bs').value, end: +$('be').value, label: $('bl').value, weeks: +$('bw').value });
+    if(j) say((j.added.length ? 'Blocked on ' + j.added.length + (j.added.length === 1 ? ' day.' : ' days.') : 'Nothing was blocked.') + (j.skipped.length ? ' Skipped, something is already there: ' + j.skipped.map(function(d){ return FB.day(d).md; }).join(', ') + '.' : ''), !j.skipped.length);
+  },
+  member: function(v){ staff({ action: 'member', accountId: v, tier: $('t-' + v).value, paidThrough: $('p-' + v).value }, 'Saved.'); },
+  memberend: function(v){ if(sure('m' + v)) staff({ action: 'member-end', accountId: v }, 'Membership ended.'); },
+  lock: function(v, d){ staff({ action: 'at-lock', accountId: v, on: d.on === '1' }); },
+  save: function(){
+    var val = function(id){ return parseFloat($(id).value); };
+    var tiers = Array.from(document.querySelectorAll('.tier[data-key]')).map(function(r){ var i = r.querySelectorAll('input'); return { key: r.dataset.key || undefined, label: i[0].value, daysAhead: parseFloat(i[1].value), percent: parseFloat(i[2].value) }; }).filter(function(t){ return t.label.trim(); });
+    staff({ action: 'settings', settings: { daysAhead: val('s-da'), maxHours: val('s-mh'), dayHours: val('s-dh'), lateFrom: val('s-lf'), rateDay: val('s-rd'), rateLate: val('s-rl'), payUrl: $('s-pay').value.trim(), tiers: tiers } }, 'Saved.');
+  },
+  staffadd: function(){ staff({ action: 'staff-add', email: $('s-em').value }, 'Added.'); },
+  staffoff: function(v){ if(sure('x' + v)) staff({ action: 'staff-remove', accountId: v }, 'Removed.'); },
+};
+document.addEventListener('click', function(e){ var b = e.target.closest('[data-do]'); if(b && !b.disabled) DO[b.dataset.do](b.dataset.v, b.dataset, b); });
+document.addEventListener('change', function(e){ if(e.target.dataset && e.target.dataset.on === 'date' && e.target.value) DO.date(e.target.value); });
+$('acct').addEventListener('click', function(){ if(V && V.me){ st.tab = 'book'; CourtSenseAuth.logout(); CourtSenseAuth.hideLogin(); } else CourtSenseAuth.showLogin(); });
+(async function(){
+  try {
+    firebase.initializeApp(FB_CONFIG);
+    await CourtSenseAuth.init({ firebaseDb: firebase.database(), rosterPath: 'tally_kotb_pickup/players', autoShowLogin: false, onLogin: function(){ if(V) load(); }, onLogout: function(){ load(); } });
+  } catch(e){ console.warn('sign-in did not start', e); }
+  load();
+})();
+</script>
+</body>
+</html>
