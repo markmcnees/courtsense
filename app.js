@@ -271,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.290';
+const APP_VERSION='1.1.291';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -22021,6 +22021,7 @@ async function tnRateMarkOk(tid,token,upd,sum){
 // Lock, set final, then rate what is left. Safe to run again at any point.
 async function tnRateTournament(tid){
   var sum={rated:0, partial:0, games:0, deferred:0, deferredList:[], skipped:[], errors:[]};
+  await fbPassEnsure(); // rating records take a write only with an exec's pass
   var token=gi('run');
   var claim=await tnRateLock(tid,token,'claim');
   if(!claim.ok){
@@ -27212,6 +27213,7 @@ function ptRateTimes(results){
 }
 // Lock the night, then rate what is left. Safe to run again at any point: see the header above.
 async function ptRateNight(tid){
+  await fbPassEnsure(); // rating records take a write only with an exec's pass
   var token=gi('run'), lost=false;
   var claim=await ptLock(tid,token,'claim');
   if(!claim.ok){

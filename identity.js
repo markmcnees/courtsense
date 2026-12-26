@@ -299,7 +299,8 @@
               alert("We couldn't find your account to save this. Sign in and try again.");
               return;
             }
-            await ref.update(updates);
+            if(window.CSLeaguePass) await window.CSLeaguePass.run('account', () => ref.update(updates));
+            else await ref.update(updates);
           } catch(e){
             console.error(e);
             alert("Couldn't save profile, try again.");

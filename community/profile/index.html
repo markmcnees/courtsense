@@ -24,6 +24,7 @@
 <script src="/ratings.js?v=58a1af90"></script>
 <script src="/auth.js?v=d8c79a9e"></script>
 <script src="/signup-success.js?v=eeddcc76"></script>
+<script src="/league-pass.js?v=83b49e54"></script>
 <script src="/push.js?v=fcbf37e8"></script>
 <!-- Shared site nav: three links only; page keeps its own Log Out (authControl:false). -->
 <script>window.COURTSENSE_NAV = { variant: 'full', authControl: false };</script>
@@ -694,6 +695,9 @@ const FB_CFG = {
 const ROSTER_PATH = 'tally_kotb_pickup/players';
 const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev';
 const SMS_CONSENT_VERSION = 'courtsense-sms-v3';
+// The rules take a change to an account only from that account (league-pass.js).
+if(window.CSLeaguePass) CSLeaguePass.init({ accountToken: function(){ return (window.CourtSenseAuth && CourtSenseAuth.getSessionToken) ? CourtSenseAuth.getSessionToken() : ''; } });
+function mineWrite(fn){ return window.CSLeaguePass ? CSLeaguePass.run('account', fn) : fn(); }
 const RATINGS_PATH = 'tally_kotb_pickup/ratings';
 const INVITES_PATH = 'tally_kotb_pickup/invites';
 const GROUPS_PATH = 'tally_kotb_pickup/groups';
@@ -830,7 +834,7 @@ function doSaveNotifications(){
   // granular choices on read. Turning everything off is still possible by unchecking all
   // six (each saved false), which the worker helper honors per type.
   updates.notificationsEnabled = true;
-  db.ref(ROSTER_PATH + '/' + currentPid).update(updates).then(function(){
+  mineWrite(() => db.ref(ROSTER_PATH + '/' + currentPid).update(updates)).then(function(){
     toast('Notification settings saved');
     const muted = muteUntil && muteUntil > Date.now();
     $('mute-help').textContent = muted
@@ -921,7 +925,7 @@ async function savePhysical(physical, genderPick){
       if(Object.prototype.hasOwnProperty.call(physical, 'gender')){
         genderAtLoad = physical.gender || '';
         // Saved privately: take any copy still on the public profile off it (own record only).
-        db.ref(ROSTER_PATH + '/' + currentPid + '/profile/gender').remove().catch(function(){});
+        mineWrite(() => db.ref(ROSTER_PATH + '/' + currentPid + '/profile/gender').remove()).catch(function(){});
         const cp = CourtSenseAuth.currentPlayer ? CourtSenseAuth.currentPlayer() : null;
         if(cp){ cp.profile = Object.assign({}, cp.profile || {}); if(physical.gender) cp.profile.gender = physical.gender; else delete cp.profile.gender; }
       }
@@ -1091,15 +1095,15 @@ function doSave(e){
   // quietly wiped it would defeat the point. update() leaves unnamed children
   // alone, and a null still removes the one key it names, so clearing a field the
   // form does own keeps working exactly as before.
-  db.ref(ROSTER_PATH+'/'+currentPid+'/profile').update(profile)
+  mineWrite(() => db.ref(ROSTER_PATH+'/'+currentPid+'/profile').update(profile))
     // A quick account is finished once it has a skill level: drop the reminder.
-    .then(() => profile.skillLevel ? db.ref(ROSTER_PATH+'/'+currentPid+'/profileIncomplete').remove().then(() => { $('finish-profile').style.display = 'none'; }) : null)
+    .then(() => profile.skillLevel ? mineWrite(() => db.ref(ROSTER_PATH+'/'+currentPid+'/profileIncomplete').remove()).then(() => { $('finish-profile').style.display = 'none'; }) : null)
     .then(() => {
       // Name last, and only when it actually changed, so a profile save is never
       // held up by it. Both spellings are written: displayName is current, name is
       // the legacy field the login picker still reads.
       if(nameUpdate === null) return null;
-      return db.ref(ROSTER_PATH+'/'+currentPid).update({ displayName: nameUpdate, name: nameUpdate })
+      return mineWrite(() => db.ref(ROSTER_PATH+'/'+currentPid).update({ displayName: nameUpdate, name: nameUpdate }))
         .then(() => { currentDisplayName = nameUpdate; $('who-name').textContent = nameUpdate; });
     })
     .then(() => savePhysical(genderLoaded ? Object.assign({}, physical, { gender: genderPick || null }) : physical, genderPick))
@@ -1224,7 +1228,7 @@ async function submitVolleyballLifeRequest(vb){
       // earlier entries are wiped.
       next.history = prior.slice(0, VB_HISTORY_MAX);
     }
-    await db.ref(base).set(next);
+    await mineWrite(() => db.ref(base).set(next));
     currentExternal = currentExternal || {};
     currentExternal.volleyballLife = next;
     renderVbStatus();

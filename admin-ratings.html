@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 <script src="/ratings.js?v=58a1af90"></script>
+<script src="/league-pass.js?v=83b49e54"></script>
 <style>
 :root{--sand:#f5f0e8;--primary:#1a3a6b;--dark:#0f2347;--accent:#d4a843;--win:#059669;--loss:#dc2626;--gray:#6b7280;--gray-light:#d1d5db;--gray-lighter:#f3f4f6;--white:#ffffff;}
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -172,6 +173,10 @@ async function akVerify(key){
   return (res && res.ok === true) ? 'ok' : 'net';
 }
 function akStored(){ try{ return (localStorage.getItem(AK_STORE) || '').trim(); }catch(e){ return ''; } }
+// Edits here go out with an admin pass, made from the key this page was opened with.
+let _akKey = '';
+CSLeaguePass.init({ adminKey: () => _akKey });
+function adminWrite(fn){ return CSLeaguePass.run('admin', fn); }
 function akForget(){ try{ localStorage.removeItem(AK_STORE); }catch(e){} }
 function akMessage(result){ return result === 'rate' ? AK_MSG_RATE : result === 'net' ? AK_MSG_NET : 'Wrong admin key'; }
 // Typed key: verify, remember, open.
@@ -186,7 +191,7 @@ async function unlockAdmin(){
   if(result === 'ok'){
     try{ localStorage.setItem(AK_STORE, typed); }catch(e){}
     $('pin-input').value = '';
-    akOpen(typed);
+    _akKey = typed; akOpen(typed);
     return;
   }
   if(result === 'bad') akForget();
@@ -199,7 +204,7 @@ async function akAutoUnlock(){
   _akBusy = true;
   const result = await akVerify(stored);
   _akBusy = false;
-  if(result === 'ok'){ akOpen(stored); return; }
+  if(result === 'ok'){ _akKey = stored; akOpen(stored); return; }
   if(result === 'bad'){ akForget(); $('pin-err').textContent = 'The saved admin key was rejected. Enter the current key.'; return; }
   $('pin-err').textContent = akMessage(result);
 }
@@ -327,15 +332,15 @@ async function doEdit(){
   try{
     if(newKey === oldKey){
       // Same key, just update display name
-      await db.ref(ROOT+'/'+oldKey+'/name').set(newName);
+      await adminWrite(() => db.ref(ROOT+'/'+oldKey+'/name').set(newName));
       logLine('  display name updated.');
     } else {
       // Move record: copy under new key, delete old
       const fullSnap = await db.ref(ROOT+'/'+oldKey).once('value');
       const full = fullSnap.val() || {};
       full.name = newName;
-      await db.ref(ROOT+'/'+newKey).set(full);
-      await db.ref(ROOT+'/'+oldKey).remove();
+      await adminWrite(() => db.ref(ROOT+'/'+newKey).set(full));
+      await adminWrite(() => db.ref(ROOT+'/'+oldKey).remove());
       logLine('  record moved to key '+newKey);
     }
     // Rewrite back-references in every record's history
@@ -364,7 +369,7 @@ async function doDelete(){
   const name = rec ? (rec.name||key) : key;
   logLine('Deleting '+name);
   try{
-    await db.ref(ROOT+'/'+key).remove();
+    await adminWrite(() => db.ref(ROOT+'/'+key).remove());
     closeModal('delete-modal');
     logLine('  deleted.');
     toast('Deleted ✓');
@@ -450,7 +455,7 @@ async function doMerge(){
     const updates = {};
     updates[ROOT+'/'+aKey] = mergedRecord;
     updates[ROOT+'/'+bKey] = null;
-    await db.ref().update(updates);
+    await adminWrite(() => db.ref().update(updates));
     logLine('  A updated, B deleted.');
 
     // Rewrite back-references everywhere else (B → A)
@@ -577,7 +582,7 @@ async function rewriteBackReferences(oldName, newName){
       });
     });
   });
-  if(Object.keys(updates).length) await db.ref().update(updates);
+  if(Object.keys(updates).length) await adminWrite(() => db.ref().update(updates));
   return count;
 }
 </script>

@@ -33,8 +33,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 <script src="/ratings.js?v=58a1af90"></script>
-<script src="/identity.js?v=7bd52ae4"></script>
+<script src="/identity.js?v=f99f6fd8"></script>
 <script src="/auth.js?v=d8c79a9e"></script>
+<script src="/league-pass.js?v=83b49e54"></script>
 <script src="/partner-contact.js?v=12"></script>
 <!-- Shared site nav. authControl:false because pickup already provides its own
      Log Out button and Profile control, so the nav adds only the three links. -->
@@ -1960,14 +1961,18 @@ function _fbWriteFailed(verb,p,err){
 // The rejection is reported and swallowed so the existing fire-and-forget call sites do
 // not become unhandled rejections. Callers that need the outcome await and check. No
 // connection means no write, so that resolves false.
+// Every save goes out with the signed-in player's database pass (league-pass.js): the rules
+// take a player's own spot, posts and chat only from that player, and a game only from its host.
+if(window.CSLeaguePass) CSLeaguePass.init({ accountToken: function(){ return (window.CourtSenseAuth && CourtSenseAuth.getSessionToken) ? CourtSenseAuth.getSessionToken() : ''; } });
+function pkWrite(fn){ return window.CSLeaguePass ? CSLeaguePass.run('account', fn) : fn(); }
 function fbSet(p,v){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).set(v).then(function(){ return true; })
+  return pkWrite(function(){ return db.ref(DB_ROOT+'/'+p).set(v); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('save',p,err); return false; });
 }
 function fbDel(p){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).remove().then(function(){ return true; })
+  return pkWrite(function(){ return db.ref(DB_ROOT+'/'+p).remove(); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('delete',p,err); return false; });
 }
 // MERGE, not replace. update() writes only the keys it is handed and leaves
@@ -1978,7 +1983,7 @@ function fbDel(p){
 // keys of goes through here.
 function fbUpdate(p,obj){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).update(obj).then(function(){ return true; })
+  return pkWrite(function(){ return db.ref(DB_ROOT+'/'+p).update(obj); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('save',p,err); return false; });
 }
 
@@ -2472,6 +2477,8 @@ async function generateSetsFromSetup(){
   if(!setupState) return;
   readSetupMeta();
   if(setupState.roster.length<4){ toast('Need at least 4 players'); return; }
+  // A night belongs to the account that starts it: the rules refuse one with no host.
+  if(!currentAccountId()){ toast('Sign in to start a ranked night'); return; }
 
   const id = gi('e');
   const meta = {
@@ -3036,29 +3043,18 @@ function namesForTeam(ids){
   return (ids||[]).map(pid => { const p = gP(pid); return p ? p.name : null; }).filter(Boolean);
 }
 
-function applyRatingsForResult(id, t1, t2, s1, s2){
-  if(!window.Ratings || !db) return;
-  const team1Names = namesForTeam(t1);
-  const team2Names = namesForTeam(t2);
-  if(team1Names.length<1 || team2Names.length<1) return;
-  Ratings.applyGame({
-    db, dbRoot: DB_ROOT,
-    gameId: id,
-    source: 'pickup',
-    ts: Date.now(),
-    team1Names, team2Names,
-    s1, s2
-  }).catch(err => console.warn('rating apply failed', err));
+// A ranked night's ratings move on the worker (POST /pickup/night/rate), from the score as it is
+// saved: no player's browser may write a rating. One game counts once, and undo takes back
+// exactly what that game changed. One at a time, so an edit's undo lands before its apply.
+let _rateChain = Promise.resolve();
+function nightRate(eventId, resultId, action){
+  const go = () => notifyWorker('/pickup/night/rate', withNotifySession({ eventId: eventId, resultId: resultId, action: action }))
+    .then(ok => { if(ok !== true) toast('The score is saved, but ratings did not update.' + (action === 'undo' ? '' : ' Sign in, then edit the score and save it again.')); return ok; });
+  _rateChain = _rateChain.then(go, go);
+  return _rateChain;
 }
-
-function reverseRatingsForResult(id, t1, t2){
-  if(!window.Ratings || !db) return;
-  Ratings.reverseGame({
-    db, dbRoot: DB_ROOT, gameId: id,
-    team1Names: namesForTeam(t1),
-    team2Names: namesForTeam(t2)
-  }).catch(err => console.warn('rating reverse failed', err));
-}
+function applyRatingsForResult(id){ if(db && activeEvent) nightRate(activeEvent, id, 'apply'); }
+function reverseRatingsForResult(id){ if(db && activeEvent) nightRate(activeEvent, id, 'undo'); }
 
 // The typed score lives only in the inputs and in lscore, so zeroing lscore or
 // repainting the court before Firebase acknowledges the write is what destroys a score
@@ -3075,7 +3071,7 @@ async function saveScore(round, court, t1s, t2s, idx){
   const wKey = 'pu:'+activeEvent+':'+round+':'+court;
   if(!beginScoreWrite(wKey)){ toast('Still saving that court. Give it a moment.'); return; }
   const subject = 'Round '+round+', Court '+court+': the '+s1+'-'+s2+' score';
-  const after = function(){ applyRatingsForResult(id, t1, t2, s1, s2); };
+  const after = function(){ applyRatingsForResult(id); };
   const outcome = await settleScoreWrite(
     fbSet('events/'+activeEvent+'/results/'+id, { id, round, court, t1, t2, s1, s2, ts: Date.now() }),
     { key:wKey, subject:subject, onLanded:after,
@@ -3102,7 +3098,7 @@ async function delResult(id){
   const subject = where+'the result';
   // Ratings are only rewound once the delete lands. Reversing first meant a failed
   // delete left the result standing with its ratings removed.
-  const after = function(){ if(r) reverseRatingsForResult(id, r.t1||[], r.t2||[]); };
+  const after = function(){ if(r) reverseRatingsForResult(id); };
   const outcome = await settleScoreWrite(fbDel('events/'+activeEvent+'/results/'+id),
     { key:wKey, subject:subject, onLanded:after,
       failTail:'was NOT cleared. It is still recorded and still counts in the standings. '
@@ -3151,8 +3147,8 @@ async function saveEditResult(){
   // modal is guarded on it still showing this result, so a late close cannot shut a box
   // the director has since reopened on a different game.
   const after = function(){
-    reverseRatingsForResult(id, r.t1||[], r.t2||[]);
-    applyRatingsForResult(id, t1, t2, s1, s2);
+    reverseRatingsForResult(id);
+    applyRatingsForResult(id);
     if(window._editId === id) closeModal('edit-modal');
   };
   const outcome = await settleScoreWrite(
@@ -3588,8 +3584,8 @@ async function doEndEvent(){
     results: e.results||{}
   };
   try{
-    await db.ref(DB_ROOT+'/archive/'+activeEvent).set(snap);
-    await db.ref(DB_ROOT+'/events/'+activeEvent).remove();
+    await pkWrite(()=>db.ref(DB_ROOT+'/archive/'+activeEvent).set(snap));
+    await pkWrite(()=>db.ref(DB_ROOT+'/events/'+activeEvent).remove());
     await Promise.all(participantNames.map(n=>bumpPlayerHistory(n)));
     toast('Event closed');
     activeEvent = null;
@@ -3606,7 +3602,7 @@ async function bumpPlayerHistory(name){
   try{
     const snap = await ref.once('value');
     const cur = snap.val()||{ name, count: 0 };
-    await ref.set({ name: cur.name||name, count: (cur.count||0)+1, lastPlayed: Date.now() });
+    await pkWrite(()=>ref.set({ name: cur.name||name, count: (cur.count||0)+1, lastPlayed: Date.now() }));
   }catch(err){ console.error('history bump failed for '+name, err); }
 }
 
@@ -3913,6 +3909,7 @@ function saveGroup(){
     id,
     name,
     createdBy: existing && existing.createdBy ? existing.createdBy : (identity ? identity.name : 'Anonymous'),
+    createdById: existing && existing.createdById ? existing.createdById : currentAccountId(),
     createdAt: existing && existing.createdAt ? existing.createdAt : Date.now(),
     members: [...groupEditMembers].sort(),
     updatedAt: Date.now()
@@ -5411,7 +5408,7 @@ async function savePartnerPost(){
     createdAt: Date.now(),
     rsvps: {}
   };
-  try { await db.ref(DB_ROOT + '/invites/' + id).set(rec); }
+  try { await pkWrite(()=>db.ref(DB_ROOT + '/invites/' + id).set(rec)); }
   catch(e){ console.error(e); toast('Could not post. Try again.'); return; }
   // Optimistic local so the detail view paints before the listener echoes.
   if(!D.invites) D.invites = {};
@@ -6428,7 +6425,7 @@ async function saveTournamentEdit(){
   // valid, so a failed write should leave it alone rather than show a change that
   // did not land.
   if(!db){ toast('Not connected. Try again.'); return; }
-  try { await db.ref().update(updates); }
+  try { await pkWrite(()=>db.ref().update(updates)); }
   catch(e){ console.error(e); toast('Could not save. Try again.'); return; }
 
   // Local mirror onto the SAME object, field by field and division by division, so
@@ -8559,6 +8556,8 @@ function fillNeed(day, chosenDivId, name, accountId, acceptedKey, fromAsk){
   const merged = Object.assign({}, n, {
     status: 'filled', filledDivId: chosen, partnerName: name, partnerAccountId: accountId || null,
   });
+  // An asked player settles the day themselves: the rules look up the ask they are answering.
+  if(fromAsk && acceptedKey) merged.partnerKey = acceptedKey;
 
   // Who just accepted, so the notice is not sent to them. Both callers pass it:
   // acceptOffer the offerer's key, acceptAsk the viewer's own. The fallback
@@ -8917,7 +8916,7 @@ function unfillNeed(day){
   if(needStatusOf(n) !== 'filled'){ toast('That day is not settled'); return; }
   const what = needFilledLabel(n) || needDivLabel(n) || dayShort(n.day);
   if(!confirm('Reopen ' + what + '? ' + (n.partnerName ? n.partnerName + ' comes off it.' : ''))) return;
-  const merged = Object.assign({}, n, { status: 'open', filledDivId: null, partnerName: null, partnerAccountId: null });
+  const merged = Object.assign({}, n, { status: 'open', filledDivId: null, partnerName: null, partnerAccountId: null, partnerKey: null });
 
   D.invites[activeInvite].needs[dk] = merged;
   pendInviteOverride(activeInvite, inv => { if(!inv.needs) inv.needs = {}; inv.needs[dk] = merged; });
@@ -10446,7 +10445,7 @@ async function saveInvite(){
     writtenIds.push(id);
   }
   try {
-    await db.ref().update(updates);
+    await pkWrite(()=>db.ref().update(updates));
     toast(occurrences>1 ? occurrences+' games posted' : 'Game posted');
     rememberPlace(base.location);
     // Offer Add court on the new game's detail when its place was typed under Other or
@@ -10742,7 +10741,7 @@ async function saveInviteEdit(base, gameArea){
   activeInvite = id;
   if(!paths.length){ toast('No changes'); showView('invite-detail'); return; }
   console.log('[pickup edit] ' + paths.length + ' writes', JSON.parse(JSON.stringify(plan.updates)));
-  try { await db.ref().update(plan.updates); }
+  try { await pkWrite(()=>db.ref().update(plan.updates)); }
   catch(err){ console.error(err); toast("Couldn't save changes"); return; }
   // Promotions are committed. Each emails once; a failure never un-promotes anyone.
   const notes = [];
@@ -11354,12 +11353,18 @@ function postGameChat(){
   const btn = document.getElementById('gc-post');
   if(btn) btn.disabled = true;
   // Write-confirmed: success toast only after the write resolves; error on catch.
-  db.ref('tally_kotb_pickup/game_messages/'+activeInvite).push().set({
+  // accountId is what makes the message this player's own: the rules take a post, and a delete,
+  // only from the account it names (or a delete from the game's host).
+  const acct = currentAccountId();
+  if(!acct){ if(errEl) errEl.textContent = 'Sign in to post.'; if(btn) btn.disabled = false; return; }
+  const chatAt = db.ref('tally_kotb_pickup/game_messages/'+activeInvite);
+  pkWrite(()=>chatAt.push().set({
     authorKey: myKey,
+    accountId: acct,
     authorName: me.name || 'Player',
     text: text,
     createdAt: Date.now()
-  })
+  }))
   .then(() => { ta.value = ''; updateGameChatCount(); toast('Posted'); })
   .catch(e => { console.error('chat post failed', e); if(errEl) errEl.textContent = "Couldn't post. Try again."; })
   .finally(() => { if(btn) btn.disabled = false; });
@@ -11376,7 +11381,8 @@ function delGameChat(msgId){
   const isHost = isLoggedInHost(i);
   if(!(m.authorKey === myKey || isHost)){ toast('You can only delete your own messages.'); return; }
   if(!confirm('Delete this message?')) return;
-  db.ref('tally_kotb_pickup/game_messages/'+activeInvite+'/'+msgId).remove()
+  const msgAt = db.ref('tally_kotb_pickup/game_messages/'+activeInvite+'/'+msgId);
+  pkWrite(()=>msgAt.remove())
     .then(() => toast('Deleted'))
     .catch(e => { console.error('chat delete failed', e); toast("Couldn't delete. Try again."); });
 }
@@ -11457,7 +11463,7 @@ async function rsvpFlow(){
 function emailPromptAdd(){
   const identity = window.Identity ? Identity.getCurrent() : null;
   if(identity && db){
-    fbSet('players/'+identity.key+'/emailPromptDismissed', true);
+    fbSet('players/'+(currentAccountId()||identity.key)+'/emailPromptDismissed', true);
   }
   _showEmailPrompt = false;
   renderInviteDetail();
@@ -11467,7 +11473,7 @@ function emailPromptAdd(){
 function emailPromptSkip(){
   const identity = window.Identity ? Identity.getCurrent() : null;
   if(identity && db){
-    fbSet('players/'+identity.key+'/emailPromptDismissed', true);
+    fbSet('players/'+(currentAccountId()||identity.key)+'/emailPromptDismissed', true);
   }
   _showEmailPrompt = false;
   renderInviteDetail();
@@ -11778,30 +11784,43 @@ function declineRsvp(targetKey){
     updates['tally_kotb_pickup/invites/'+activeInvite+'/rsvps/'+k] = r;
   });
   const _leftId = activeInvite;
-  if(db) db.ref().update(updates).then(()=>{
-    if(promotedName){
-      // Player-facing waitlist email: send the promoted player's account id (preferred)
-      // and gameplay key so the worker can resolve their private email, plus event
-      // display fields so it renders date/time/host. Worker gates on notifyWaitlist.
-      // The promotion is already committed above and stays committed. Only the email
-      // to the promoted player can fail, and it now says so instead of going quiet.
-      warnIfNotEmailed(
-        notifyWorker('/auth/notify', withNotifySession({ type: 'waitlist_promotion', data: {
-          playerId: promotedAccountId || undefined,
-          playerKey: promotedKey || undefined,
-          playerName: promotedName,
-          inviteId: activeInvite,
-          name: i.name, date: i.date, startTime: i.startTime, slots: i.slots,
-          rsvpDeadline: i.rsvpDeadline, hostName: i.hostName, location: i.location
-        } })),
-        promotedName + ' was promoted but not emailed.'
-      );
-    }
+  // A player leaving their own spot moves other people up, which only the host may write, so the
+  // worker does it (POST /pickup/game/leave) and sends the short-handed notices itself.
+  if(!isLoggedInHost(i)){
+    leaveGame(_leftId).then(j => {
+      if(!j || j.ok !== true){ toast("Couldn't save drop-out"); return; }
+      if(j.promoted) tellPromoted(_leftId, i, j.promoted.name, j.promoted.key, j.promoted.accountId);
+    });
+    return;
+  }
+  if(db) pkWrite(()=>db.ref().update(updates)).then(()=>{
+    if(promotedName) tellPromoted(_leftId, i, promotedName, promotedKey, promotedAccountId);
     // A confirmed spot opened: the worker re-reads the game and, when it fell below its
     // minimum, tells the players still in and the host (never who dropped). The player's
     // own session for a Drop Out, the host's for a Remove. Fire and forget.
     if(wasConfirmed) notifyWorker('/pickup/game/left', withNotifySession({ inviteId: _leftId }));
   }).catch(err=>{ console.error(err); toast("Couldn't save drop-out"); });
+}
+
+// Someone moved up from the waitlist: the worker checks the seat and emails them.
+function tellPromoted(inviteId, i, name, key, accountId){
+  warnIfNotEmailed(
+    notifyWorker('/auth/notify', withNotifySession({ type: 'waitlist_promotion', data: {
+      playerId: accountId || undefined,
+      playerKey: key || undefined,
+      playerName: name,
+      inviteId: inviteId,
+      name: i.name, date: i.date, startTime: i.startTime, slots: i.slots,
+      rsvpDeadline: i.rsvpDeadline, hostName: i.hostName, location: i.location
+    } })),
+    name + ' was promoted but not emailed.'
+  );
+}
+async function leaveGame(inviteId){
+  try {
+    const r = await fetch(NOTIFY_WORKER + '/pickup/game/leave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withNotifySession({ inviteId: inviteId })) });
+    return await r.json();
+  } catch(e){ console.error(e); return null; }
 }
 
 function dropOutInvite(){
@@ -11917,7 +11936,7 @@ function approveGuestRequest(reqId){
     const _pid = req.accountId;
     const _inv = activeInvite;
     try {
-      db.ref(DB_ROOT + '/invites/' + _inv + '/rsvps/' + rsvpKey).set(newRsvp).then(function(){
+      pkWrite(()=>db.ref(DB_ROOT + '/invites/' + _inv + '/rsvps/' + rsvpKey).set(newRsvp)).then(function(){
         // The acceptance already stands. Only the email to the accepted player can fail.
         warnIfNotEmailed(
           notifyWorker('/pickup/partner-accept-notify', { inviteId: _inv, playerId: _pid }),
@@ -12005,7 +12024,7 @@ function hostAddToGame(rsvpName, rsvpKey, accountId){
   updates['tally_kotb_pickup/invites/'+activeInvite+'/rsvps/'+rsvpKey] = newRsvp;
   if(isFull) updates['tally_kotb_pickup/invites/'+activeInvite+'/slots'] = newSlots;
   const _addedId = activeInvite;
-  if(db) db.ref().update(updates).then(()=>{
+  if(db) pkWrite(()=>db.ref().update(updates)).then(()=>{
     // A registered player the host seated: the worker records them for this game's notices
     // when the host's session matches the game's stored host, never a known minor, and
     // checks whether the seat brought the game to its minimum. Fire and forget.
@@ -12082,7 +12101,7 @@ function hostAddCourt(){
   // the slot count. Singular court untouched.
   const updates = {};
   updates['tally_kotb_pickup/invites/'+activeInvite+'/courts'] = newCourts;
-  if(db) db.ref().update(updates).catch(err=>{ console.error(err); toast("Couldn't add the court"); });
+  if(db) pkWrite(()=>db.ref().update(updates)).catch(err=>{ console.error(err); toast("Couldn't add the court"); });
 
   toast('Court added, now '+newCourts.length+' court'+(newCourts.length===1?'':'s'));
 }
