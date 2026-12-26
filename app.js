@@ -271,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.289';
+const APP_VERSION='1.1.290';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -4140,7 +4140,7 @@ function _fbPassSource(){
     var t='';
     if(currentRole==='parent') t=(parentState&&parentState.token)||((typeof parentSessionRead==='function'&&parentSessionRead())||{}).token||'';
     else if(currentRole==='player') t=(typeof tnPlayerSessionToken==='function'&&tnPlayerSessionToken())||(typeof pvDeviceToken==='function'&&pvDeviceToken())||'';
-    return (typeof t==='string'&&FB_PASS_TOKEN_RE.test(t))?{kind:'account',token:t}:null;
+    return (typeof t==='string'&&FB_PASS_TOKEN_RE.test(t))?(grassLockOn()?{kind:'account',token:t,dbRoot:DB_ROOT}:{kind:'account',token:t}):null;
   }catch(e){ return null; }
 }
 function _fbPassReport(role,ok){
@@ -4199,7 +4199,7 @@ async function _fbPassRun(force){
 function fbPassEnsure(){
   if(fbPassOff()) return Promise.resolve(false);
   return _fbPassQueue(_fbPassRun).then(function(ok){
-    if(ok){ if(typeof hsListenReattach==='function') hsListenReattach(); }
+    if(ok){ if(typeof hsListenReattach==='function') hsListenReattach(); if(_grass.who&&_grass.who===_grassWho()) grassSync(); }
     else if(typeof hsPassLost==='function') hsPassLost();     // no pass now: open listeners end (L3)
     return ok;
   });
@@ -4235,6 +4235,7 @@ var _hsGateBusy=null;
 // fn performs one write and returns its promise (or nothing). Resolves to fn's result, or false
 // when the write was held because there is no valid pass.
 function hsCoachWrite(fn){
+  if(grassGateOn()) return grassWrite(fn);
   if(!hsCoachGateOn()||_fbPassValidNow()) return fn();
   var p=new Promise(function(resolve){ _hsWait.push({ fn:fn, resolve:resolve }); });
   _hsGateRun();
@@ -5007,9 +5008,127 @@ var _hsPL={ on:false, subs:[], pid:'', sw:null, opp:null, notesRef:null, notesDa
 // fallback. Parents: worker routes only. Every school listener has an error handler: a refused or
 // cancelled read shows "Please sign in again", fetches a fresh pass, and the listeners that were
 // cancelled come back once it lands. The club and the demos never come here.
+// ===== FSU GRASS DATA LOCK =====
+// The club app used to read the whole club node before anyone signed in. Now a signed-out screen
+// reads only the roster and tryout sessions (sign-in needs them); the rest is read after sign-in,
+// once this tab holds a Firebase pass: everything for an exec, and for a member the shared
+// sections plus their own thread, standing, goals, squad request, profile, skills and quiz scores.
+// Every existing listener keeps its handler: grassWatch only decides what each one is given.
+// Reads and writes still go out when no pass could be had, so this works before and after the
+// database rules start asking for one. FSU Grass only; new clubs go through the worker.
+var GRASS_PUBLIC=['players','tryoutSessions'];
+var GRASS_SHARED=['players','tryoutSessions','practiceSchedule','practiceTournaments','pinned','chat','travel','tryoutAttendance'];
+var GRASS_OWN=['threads','standing','goals','tier_requests'];
+var GRASS_PROF_OWN=['players','skills','quizScores'];
+var _grass={ specs:[], who:'', busy:null };
+function grassLockOn(){ return DB_ROOT==='grass_club_matches'&&!SC.demoMode&&!!db; }
+function _grassWho(){ return currentRole==='coach'?'coach':currentRole==='player'&&currentPlayerId?'player:'+currentPlayerId:''; }
+function grassWatch(path,fn,err){
+  var spec={ path:path, fn:fn, err:err||null, subs:[] };
+  _grass.specs.push(spec);
+  _grassAttach(spec);
+  return null;
+}
+// What one listener reads for whoever is signed in: { whole: path } hands the snapshot on as it
+// is; { parts: [[key, path, id]] } builds the same shape from the parts this person may read.
+function _grassPlan(path,who){
+  var prof=SC.dbRoots.profiles, exec=who==='coach', pid=who.indexOf('player:')===0?who.slice(7):'';
+  if(exec) return { whole:path };
+  if(path===DB_ROOT){
+    var parts=(pid?GRASS_SHARED:GRASS_PUBLIC).map(function(k){ return [k,DB_ROOT+'/'+k,'']; });
+    if(pid) GRASS_OWN.forEach(function(k){ parts.push([k,DB_ROOT+'/'+k+'/'+pid,pid]); });
+    return { parts:parts, need:'players' };
+  }
+  if(path===prof) return pid?{ parts:GRASS_PROF_OWN.map(function(k){ return [k,prof+'/'+k+'/'+pid,pid]; }) }:null;
+  if(path===prof+'/quizScores') return pid?{ parts:[[pid,path+'/'+pid,'']] }:null;
+  var key=path.slice(DB_ROOT.length+1);
+  if(GRASS_OWN.indexOf(key)>=0) return pid?{ parts:[[pid,path+'/'+pid,'']] }:null;
+  if((pid?GRASS_SHARED:GRASS_PUBLIC).indexOf(key)>=0) return { whole:path };
+  return null; // nothing at the club lives there
+}
+function _grassAttach(spec){
+  var plan=_grassPlan(spec.path,_grass.who);
+  if(!plan) return;
+  var on=function(p,cb){
+    var ref=db.ref(p), sub={ ref:ref, cb:cb, off:false };
+    sub.bad=function(e){ sub.off=true; console.warn('club read refused',p); if(spec.err&&p===DB_ROOT+'/players') spec.err(e); };
+    spec.subs.push(sub);
+    ref.on('value',cb,sub.bad);
+  };
+  if(plan.whole){ on(plan.whole,function(s){ spec.fn(s); }); return; }
+  var got={}, seen={};
+  plan.parts.forEach(function(x){
+    on(x[1],function(s){
+      var v=s.val(); seen[x[0]]=1;
+      if(v===null) delete got[x[0]];
+      else if(x[2]){ got[x[0]]={}; got[x[0]][x[2]]=v; }
+      else got[x[0]]=v;
+      if(plan.need&&!seen[plan.need]) return;
+      spec.fn({ val:function(){ return Object.keys(got).length?Object.assign({},got):null; } });
+      if(spec.path===DB_ROOT) grassPaintSoon();
+    });
+  });
+}
+// Club Life is drawn at sign-in, before the member's data is here, so it is drawn again as the data
+// arrives. Never under someone who is typing or has an unsent message.
+var _grassPaintT=0;
+function grassPaintSoon(){
+  if(_grassPaintT||currentRole!=='player') return;
+  _grassPaintT=setTimeout(function(){
+    _grassPaintT=0;
+    var el=document.getElementById('pp-panel-clublife');
+    if(currentRole!=='player'||!el||!el.classList.contains('active')) return;
+    var a=document.activeElement;
+    if(a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    if([].some.call(el.querySelectorAll('textarea,input[type=text],input[type=number]'),function(x){ return x.value!==x.defaultValue; })) return;
+    renderClubLife();
+  },60);
+}
+function _grassDetach(spec){
+  spec.subs.forEach(function(x){ try{ x.ref.off('value',x.cb); }catch(e){} });
+  spec.subs=[];
+}
+// After a sign-in, a sign-out or a change of person: every listener again, for whoever it is now.
+// Same person: only the reads the database refused are tried again.
+function grassSync(){
+  if(!grassLockOn()) return 0;
+  var who=_grassWho(), n=0;
+  if(who!==_grass.who){
+    _grass.specs.forEach(_grassDetach);
+    if(_grass.who) grassForget();
+    _grass.who=who;
+    _grass.specs.forEach(_grassAttach);
+    return _grass.specs.length;
+  }
+  _grass.specs.forEach(function(spec){ spec.subs.forEach(function(x){
+    if(!x.off) return;
+    x.off=false; n++;
+    x.ref.on('value',x.cb,x.bad);
+  }); });
+  return n;
+}
+// The last person's private data leaves this tab with them.
+function grassForget(){
+  D.threads={}; D.standing={}; D.goals={}; D.tierRequests={}; D.chat={}; D.travel={}; D.pinned=null; D.quizScores={}; D.tryoutAttendance={}; D.practiceSchedule={};
+  profilesData={};
+}
+// The pass first, then the reads. With no pass the reads are tried anyway.
+function grassSignedIn(){
+  if(!grassLockOn()) return Promise.resolve(false);
+  return new Promise(function(r){ setTimeout(r,0); }).then(function(){ return _grassWho()?fbPassEnsure():false; }).then(function(ok){ grassSync(); return ok; });
+}
+function grassGateOn(){ return grassLockOn()&&(currentRole==='coach'||currentRole==='player')&&!fbPassOff()&&!_fbPassValidNow(); }
+// A write waits for the pass, then goes out either way (the database decides). Writes that wait
+// keep the order they were made in: they share one wait.
+function grassWrite(fn){
+  if(!_grass.busy) _grass.busy=fbPassEnsure().then(function(){ _grass.busy=null; },function(){ _grass.busy=null; });
+  return _grass.busy.then(fn);
+}
+// ===== FSU GRASS DATA LOCK END =====
 var _hsLs=[];                 // { path, group, fn, cb, ref, onErr, cancelled, tries }
 var _hsSeasonFromSchool=false, _hsPlayerRec=null;
 function _hsWatch(path,group,fn,err){
+  if(grassLockOn()) return grassWatch(path,fn,err);
   var ref=db.ref(path);
   if(!HS_ACCOUNT_SIGNIN){ ref.on('value',fn,err); return ref; }
   var spec={ path:path, group:group, fn:fn, ref:ref, cancelled:false, tries:0, who:_hsWho() };
@@ -5751,7 +5870,8 @@ function fanPublicBoot(){
 }
 function listenData(){if(!db||_schoolListening)return;
   _schoolListening=true;
-  db.ref(DB_ROOT+'/config/currentSeasonId').once('value',function(snap){if(snap.val()){_currentSeasonId=snap.val();_hsSeasonFromSchool=true;}csSeasonOwnSet(snap.val());updateSeasonLabel();},function(){});
+  if(grassLockOn()){ csSeasonOwnSet(null); updateSeasonLabel(); }   // the club keeps no season there
+  else db.ref(DB_ROOT+'/config/currentSeasonId').once('value',function(snap){if(snap.val()){_currentSeasonId=snap.val();_hsSeasonFromSchool=true;}csSeasonOwnSet(snap.val());updateSeasonLabel();},function(){});
   _hsWatch(SC.dbRoots.profiles+'/quizScores','school',snap=>{D.quizScores=snap.val()||{};if(currentRole==='player')renderPlayerPortal();});
   _hsWatch(DB_ROOT,'school',snap=>{
     const val=snap.val();
@@ -6071,6 +6191,7 @@ function _fbLabel(path){
 function _fbWriteFailed(verb,path,err){
   console.error('Firebase '+verb+' failed:',DB_ROOT+'/'+path,err);
   const lbl=_fbLabel(path);
+  if(grassGateOn()){ try{ toast('Please sign in again to save.'); }catch(e){} return; }
   try{ toast('Could not '+verb+(lbl?' '+lbl:'')+'. Try again.'); }catch(e){}
 }
 // Both helpers resolve true only on a server-acknowledged write, false on any
@@ -6089,6 +6210,7 @@ function _fbWriteFailed(verb,path,err){
 // inside it still propagates synchronously to the caller exactly as before.
 function fbSet(path,val){
   if(!db){_demoWrite(path,val);return Promise.resolve(true);}
+  if(grassGateOn()){ var gv=csCopy(val); return grassWrite(function(){ return _fbSetNow(path,gv); }); }
   if(hsCoachGateOn()&&!_fbPassValidNow()){ var v=csCopy(val); return hsCoachWrite(function(){ return _fbSetNow(path,v); }); }
   return _fbSetNow(path,val);
 }
@@ -6116,6 +6238,7 @@ function _fbRemoveNow(path){
 // site is already wrapped in if(db)). Resolves true there because nothing failed.
 function fbUpdateAt(path,val){
   if(!db) return Promise.resolve(true);
+  if(grassGateOn()){ var gv=csCopy(val); return grassWrite(function(){ return _fbUpdateAtNow(path,gv); }); }
   if(hsCoachGateOn()&&!_fbPassValidNow()){ var v=csCopy(val); return hsCoachWrite(function(){ return _fbUpdateAtNow(path,v); }); }
   return _fbUpdateAtNow(path,val);
 }
@@ -8195,6 +8318,7 @@ function loginAsCoach(){
   currentRole='coach';currentPlayerId=null;
   if(typeof hsListenRole==='function')hsListenRole(); // listeners from another role end (HS lockdown L3)
   if(typeof fbPassSoon==='function')fbPassSoon(); // quiet Firebase pass for this coach or exec session (HS lockdown P1)
+  if(typeof grassSignedIn==='function')grassSignedIn(); // FSU Grass: the pass, then the club's data
   if(typeof hsHeldOffer==='function')hsHeldOffer(); // changes held when the last sign-in ended (HS lockdown L2)
   if(HS_ACCOUNT_SIGNIN&&typeof hsCoachLoad==='function')hsCoachLoad(); // the pass, then the school listeners (HS lockdown L3 prep)
   // Club tournament card: drafts kept when a save found the exec session ended (no-op otherwise).
@@ -8443,6 +8567,7 @@ function logout(){
   currentRole=null;currentPlayerId=null;pinEntry='';
   if(typeof hsPlansClear==='function')hsPlansClear(); // practice plans hold nothing for the next person
   if(typeof rcClear==='function')rcClear(); // recruiting panels hold nothing for the next person
+  if(typeof grassSync==='function')grassSync(); // FSU Grass: private reads end with the sign-in
   if(typeof fbPassSignOut==='function')fbPassSignOut(); // the Firebase pass ends with the CourtSense sign-in (no-op in a demo)
   if(_wasHsPlayer){ hsClearDeviceSignin(); hsPlayerSigninHide(); }
   // Door mode is a full-screen layer above the app; signing out has to take it down with them.
@@ -10514,6 +10639,7 @@ function renderLatestAlert(){
 // Club Life (the club chats) instead of My Info. Every other shell keeps its default tab.
 function ppAfterLogin(){
   if(typeof fbPassSoon==='function')fbPassSoon(); // quiet Firebase pass for this member's account session (HS lockdown P1)
+  if(typeof grassSignedIn==='function')grassSignedIn(); // FSU Grass: the pass, then this member's data
   if(typeof hsPlayerSplitSoon==='function')hsPlayerSplitSoon(); // a live high school player's own listeners (HS lockdown P2.4)
   // A read the portal render just started for this member is already fresh; do not start another.
   if(_ppRatingLoading!==currentPlayerId){ _ppRating=null; ppRenderRating(); }
@@ -14325,6 +14451,7 @@ function _schoolPrefsClosed(){ return !!db&&!SC.tiersEnabled; }
 function loadEmailPrefs(pid){
   if(!db||!pid)return;
   if(_schoolPrefsClosed())return;
+  if(grassGateOn()){ fbPassEnsure().then(function(ok){ if(ok&&currentPlayerId===pid) loadEmailPrefs(pid); }); return; }
   db.ref(SC.dbRoots.passwords+'/'+pid+'/emailPrefs').once('value',function(snap){
     const prefs=snap.val()||{};
     const el=document.getElementById('pp-email-addr');if(el)el.value=prefs.email||'';
@@ -32147,7 +32274,7 @@ window.addEventListener('message',function(e){
   const score=Number(e.data.score), maxScore=Number(e.data.maxScore), date=String(e.data.date||'');
   if(!Number.isInteger(score)||!Number.isInteger(maxScore)||maxScore<10||maxScore>1000||score<0||score>maxScore||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
   if(hsPlayerWorkerOn()) hsPlayerOwnSave('/hs/player/quiz',{score,maxScore,date}).then(res=>{if(res.ok)setTimeout(()=>renderPPQuizHistory(),600);});
-  else if(db) db.ref(SC.dbRoots.profiles+'/quizScores/'+pid+'/'+date.replace(/-/g,'')+'_'+Date.now()).set({score,maxScore,date});
+  else if(db) hsCoachWrite(()=>db.ref(SC.dbRoots.profiles+'/quizScores/'+pid+'/'+date.replace(/-/g,'')+'_'+Date.now()).set({score,maxScore,date}));
   const wrap=document.getElementById('pp-quiz-frame-wrap');
   const iframe=document.getElementById('pp-quiz-iframe');
   const btn=document.getElementById('pp-start-quiz-btn');
