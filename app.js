@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.285';
+const APP_VERSION='1.1.286';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2605,6 +2605,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   <div id="pp-plans"></div>`}
 
   <!-- Tab bar. Club: My Info | Club Life | Messages | Live Scoring | Pickup. HS: original set. -->
+  <div id="pp-score-today"></div>
   <div class="pp-tab-bar">
     ${SC.tiersEnabled ? `
     <button class="pp-tab-btn active" onclick="switchPPTab('stats',this)">📋 My Info</button>
@@ -2615,7 +2616,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
     ${SC.pickupEnabled?`<button class="pp-tab-btn" onclick="window.open('https://courtsense.app/pickup/','_blank')">🏖️ Pickup</button>`:''}
     ` : `
     <button class="pp-tab-btn active" onclick="switchPPTab('stats',this)">📊 My Stats</button>
-    ${HS_ACCOUNT_SIGNIN?'':`<button class="pp-tab-btn" onclick="switchPPTab('live',this)">🏐 Live Score Entry</button>`}
+    <button class="pp-tab-btn" id="pp-tab-live" onclick="switchPPTab('live',this)">🏐 ${HS_ACCOUNT_SIGNIN?'Score a match':'Live Score Entry'}</button>
     ${!SC.clubPortalLite?`<button class="pp-tab-btn" onclick="switchPPTab('scouts',this)">🕵️ Scouts</button>`:''}
     ${!SC.clubPortalLite?`<button class="pp-tab-btn" onclick="switchPPTab('matches',this)">📋 My Matches</button>`:''}
     ${!SC.clubPortalLite?`<button class="pp-tab-btn" onclick="switchPPTab('learn',this)">🎓 Learn</button>`:''}
@@ -2789,10 +2790,10 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   <div class="pp-panel" id="pp-panel-live">
     ${SC.dbRoots.matches==='grass_club_matches'?'<div id="pp-live-tn"></div>':''}
     <div class="card" style="border:2px solid var(--blue);">
-      <div class="card-title blue"><span class="bar"></span> 🏐 Live Score Entry
+      <div class="card-title blue"><span class="bar"></span> 🏐 ${HS_ACCOUNT_SIGNIN?'Score a match':'Live Score Entry'}
         <span style="font-size:11px;font-weight:400;color:var(--gray);letter-spacing:0;font-family:'Barlow',sans-serif;margin-left:6px;">Today's courts</span>
       </div>
-      <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">Use +/− to keep score live, or type a number to correct. Each court saves independently.</p>
+      <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">${HS_ACCOUNT_SIGNIN?'Anyone on the team can keep score on any court, assigned or not. Your coach sees who scored each set.':'Use +/− to keep score live, or type a number to correct. Each court saves independently.'}</p>
       <div id="pp-live-courts"><div style="text-align:center;color:var(--gray);font-size:13px;padding:20px;">Loading today's assignment...</div></div>
     </div>
   </div>
@@ -4535,34 +4536,143 @@ var HSG_STAT_NAMES=['Kills','Aces','Blocks','Srv Err','Rcv Err','Hit Err','Dig E
 var HSG_POLL_MS=20000;
 // slot key = aid/idx. score: the numbers on this phone. stats: { p1, p2 } per slot. mine: the
 // set this phone saved last { setIndex, stats }. fix: slot being fixed. msg: a line per slot.
-var _hsg={ on:false, ended:false, court:0, pass:'', data:null, timer:0, sentAt:0, score:{}, stats:{}, statsOpen:{}, mine:{}, fix:{}, msg:{}, busy:{}, liveT:{}, liveChain:{}, setsSeen:{} };
+var _hsg={ on:false, player:false, tapped:{}, ended:false, court:0, pass:'', data:null, timer:0, sentAt:0, score:{}, stats:{}, statsOpen:{}, mine:{}, fix:{}, msg:{}, busy:{}, liveT:{}, liveChain:{}, setsSeen:{} };
 function _hsgZeroStats(){ var o={}; HSG_STATS.forEach(function(k){ o[k]=0; }); return o; }
 function _hsgSlot(e){ return e.aid+'/'+e.idx; }
 function _hsgSets(e){ return (e&&e.match&&Array.isArray(e.match.sets))?e.match.sets:[]; }
 function _hsgWins(sets){ var w=0,l=0; sets.forEach(function(s){ if((s.scoreUs||0)>(s.scoreThem||0))w++; else l++; }); return { w:w, l:l }; }
-function hsGuestWanted(){ return !!_hsgLink&&!!HS_ACCOUNT_SIGNIN&&!SC.demoMode&&typeof fetch==='function'; }
-// Called from the signed-out boot (hsSignedOutBoot). Answers true when the guest page opened.
-function hsGuestBoot(){
-  if(!hsGuestWanted()||_hsg.on) return false;
-  _hsg.on=true; _hsg.court=_hsgLink.court; _hsg.pass=_hsgLink.pass;
+// Who is scoring, sent with every call: the guest's pass, or the signed-in player.
+function _hsgAuth(){ return _hsg.player?{ token:hsPlayerToken(), pid:currentPlayerId, court:_hsg.court }:{ guest:_hsg.pass, court:_hsg.court }; }
+function _hsgOverlay(){
   var ol=document.getElementById('hsg-overlay');
   if(!ol){
     ol=document.createElement('div'); ol.id='hsg-overlay';
     ol.style.cssText='position:fixed;inset:0;z-index:10050;background:var(--off-white,#f5f5f5);overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Barlow,sans-serif;color:var(--charcoal,#222);';
     document.body.appendChild(ol);
   }
-  if(!_hsg.court||!_hsg.pass){ _hsg.ended=true; hsGuestRender(); return true; }
-  ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">Loading your court...</div>';
+  return ol;
+}
+var _hsgWatching=false;
+function _hsgStart(){
+  _hsgOverlay().innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">Loading your court...</div>';
   hsGuestLoad();
   _hsg.timer=setInterval(function(){ if(!_hsg.ended&&document.visibilityState!=='hidden') hsGuestLoad(); },HSG_POLL_MS);
+  if(_hsgWatching) return;
+  _hsgWatching=true;
   document.addEventListener('visibilitychange',function(){ if(_hsg.on&&!_hsg.ended&&document.visibilityState==='visible') hsGuestLoad(); });
+}
+function hsGuestWanted(){ return !!_hsgLink&&!!HS_ACCOUNT_SIGNIN&&!SC.demoMode&&typeof fetch==='function'; }
+// Called from the signed-out boot (hsSignedOutBoot). Answers true when the guest page opened.
+function hsGuestBoot(){
+  if(!hsGuestWanted()||_hsg.on) return false;
+  _hsg.on=true; _hsg.court=_hsgLink.court; _hsg.pass=_hsgLink.pass;
+  _hsgOverlay();
+  if(!_hsg.court||!_hsg.pass){ _hsg.ended=true; hsGuestRender(); return true; }
+  _hsgStart();
   return true;
+}
+// ---- A player keeps score (2026-12-26) ----
+// The same one-court screen for a signed-in player at a live high school: any court of today's
+// lineups, assigned or not. The worker files each set under the player's own roster id, so the
+// coach sees who scored it.
+function hsScoreOn(){ return typeof hsPlayerWorkerOn==='function'&&hsPlayerWorkerOn()&&typeof fetch==='function'; }
+function hsScoreOpen(court){
+  if(!hsScoreOn()||!(+court>=1)) return;
+  if(!hsPlayerToken()){ hsPlayerResignin(); return; }
+  hsScoreClose(true);
+  _hsg.on=true; _hsg.player=true; _hsg.court=+court;
+  _hsgStart();
+}
+// Leaving sends a score still waiting to go, then drops everything the screen held.
+function hsScoreClose(quiet){
+  if(!_hsg.player) return;
+  if(_hsg.timer) clearInterval(_hsg.timer);
+  Object.keys(_hsg.liveT).forEach(function(k){ if(_hsg.liveT[k]){ clearTimeout(_hsg.liveT[k]); if(currentRole==='player') hsGuestLive(k); } });
+  _hsg={ on:false, player:false, tapped:{}, ended:false, court:0, pass:'', data:null, timer:0, sentAt:0, score:{}, stats:{}, statsOpen:{}, mine:{}, fix:{}, msg:{}, busy:{}, liveT:{}, liveChain:{}, setsSeen:{} };
+  var ol=document.getElementById('hsg-overlay'); if(ol) ol.remove();
+  if(!quiet&&currentRole==='player'){ hsScoreList(); var tb=document.getElementById('pp-tab-live'); if(tb) tb.click(); }
+}
+function hsScoreBack(){
+  var unsaved=Object.keys(_hsg.busy).some(function(k){ return _hsg.busy[k]; })||Object.keys(_hsg.msg).some(function(k){ var m=_hsg.msg[k]; return m&&m.retry&&!m.live; });
+  if(unsaved&&!confirm('A set on this court is not saved yet. Leave anyway?')) return;
+  hsScoreClose();
+}
+// Until this phone taps, it follows the other scorer's points as they come in, so a player who
+// takes over starts from the right score.
+function hsScoreFollow(){
+  if(!_hsg.player||!_hsg.data) return;
+  var ch=false;
+  (_hsg.data.entries||[]).forEach(function(e){
+    var k=_hsgSlot(e), lv=((D.liveScoring||{})[e.aid]||{})[e.idx];
+    if(!lv||lv.date!==td()||lv.setNum!==_hsgSets(e).length+1||lv.by===currentPlayerId) return;
+    e.now={ by:lv.scoredBy||'', ts:+lv.ts||0 };
+    ch=true;
+    if(!_hsg.tapped[k]&&!_hsg.fix[k]) _hsg.score[k]={ us:+lv.us||0, them:+lv.them||0 };
+  });
+  if(ch) hsGuestRender();
+}
+function _hsScoreSelf(){ var p=gP(currentPlayerId); return p?hsWho(p.id):''; }
+// "Ella B." for a roster id, "Guest" and "Coach" for the marks the saves carry.
+function hsWho(by){
+  if(!by) return '';
+  if(by==='guest') return 'Guest';
+  if(by==='coach') return 'Coach';
+  var p=gP(by); if(!p) return '';
+  return (p.firstName||'')+(p.lastName?' '+String(p.lastName).charAt(0)+'.':'');
+}
+// The list on the player's Score a match tab: every court of today's lineups.
+var HS_SCORE_NOW_MS=5*60000;
+function hsScoreList(){
+  var el=document.getElementById('pp-live-courts'); if(!el||!hsScoreOn()) return;
+  var today=td(), me=currentPlayerId, all=Object.values(D.assignments||{}).filter(function(a){ return a&&a.id&&(a.courts||[]).length&&a.type!=='queens'; });
+  var mine=all.filter(function(a){ return a.date===today; }).sort(function(a,b){ return (a.time||'').localeCompare(b.time||'')||String(a.id).localeCompare(String(b.id)); });
+  var duty=function(a,c){ var s=(a.scorers||{})[c.court]||{}; return s.primary===me?0:s.secondary===me?1:2; };   // your courts first
+  var h='', top='';
+  mine.forEach(function(a){
+    var scrim=a.type==='scrimmage', list=scrim?D.scrimmages:D.gamedays, live=(D.liveScoring||{})[a.id]||{};
+    var closed=!scrim&&(D.duals||[]).some(function(d){ return d&&d.date===a.date&&(d.opponent||'').toLowerCase()===(a.opponent||'opponent').toLowerCase(); });
+    h+='<div style="font-family:\'Bebas Neue\',sans-serif;font-size:20px;letter-spacing:1px;margin:4px 0 8px;">'+(a.opponent?'vs '+csEsc(a.opponent):'Today')+(a.time?' · '+csEsc(a.time):'')+'</div>';
+    if(closed) h+='<p style="font-size:15px;color:#374151;margin-bottom:10px;">Final. Your coach closed this dual, so scoring is over.</p>';
+    (a.courts||[]).map(function(c,i){ return { c:c, i:i }; }).filter(function(x){ return x.c&&+x.c.court>=1; }).sort(function(x,y){ return duty(a,x.c)-duty(a,y.c)||x.c.court-y.c.court; }).forEach(function(x){
+      var c=x.c, n=+c.court, sc=(a.scorers||{})[n]||{}, m=(list||[]).find(function(g){ return resMatchesCourt(g,today,[c.p1,c.p2].filter(Boolean),a.id); });
+      var sets=(m&&m.sets)||[], w=_hsgWins(sets), done=w.w>=2||w.l>=2, lv=live[x.i], now=lv&&lv.date===today&&lv.setNum===sets.length+1&&(lv.us>0||lv.them>0);
+      var job=sc.primary===me?'You are the scorer':sc.secondary===me?'You are the backup scorer':'';
+      var busyBy=now&&lv.by!==me&&Date.now()-(lv.ts||0)<HS_SCORE_NOW_MS?(lv.scoredBy||''):'';
+      if(job&&!done&&!closed) top+='<div style="border:3px solid var(--blue,#1a56db);border-radius:12px;background:#fff;padding:12px;margin:0 0 10px;"><div style="font-size:17px;font-weight:700;">✎ '+(sc.primary===me?'You score Court ':'You are the backup scorer for Court ')+n+' today</div>'
+        +'<div style="font-size:15px;color:#374151;margin-top:2px;">'+(a.opponent?'vs '+csEsc(a.opponent):'')+(a.time?' · '+csEsc(a.time):'')+(sc.primary===me&&sc.secondary?' · Backup: '+csEsc(hsWho(sc.secondary)):sc.primary&&sc.primary!==me?' · Scorer: '+csEsc(hsWho(sc.primary)):'')+'</div>'
+        +'<button type="button" style="width:100%;min-height:52px;margin-top:10px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;border:3px solid var(--blue,#1a56db);background:'+(sc.primary===me?'var(--blue,#1a56db)':'#fff')+';color:'+(sc.primary===me?'#fff':'var(--blue,#1a56db)')+';" onclick="hsScoreOpen('+n+')">Score Court '+n+'</button></div>';
+      h+='<div class="hs-score-row" style="border:'+(job?'3px solid var(--blue,#1a56db)':'1px solid #9ca3af')+';border-radius:12px;background:#fff;padding:12px;margin-bottom:10px;">'
+        +'<div style="display:flex;justify-content:space-between;gap:10px;"><div><div style="font-family:\'Bebas Neue\',sans-serif;font-size:20px;letter-spacing:1px;">Court '+n+'</div>'
+        +'<div style="font-size:16px;font-weight:700;">'+csEsc([c.p1,c.p2].map(hsWho).filter(Boolean).join(' & ')||'To be set')+'</div></div>'
+        +'<div style="text-align:right;font-size:15px;font-weight:700;">'+sets.map(function(s){ return (+s.scoreUs||0)+'-'+(+s.scoreThem||0); }).join('<br>')+(now?(sets.length?'<br>':'')+'<span style="color:var(--blue,#1a56db);">Now '+(+lv.us)+'-'+(+lv.them)+'</span>':'')+'</div></div>'
+        +(job?'<div style="font-size:16px;font-weight:700;color:var(--blue,#1a56db);margin-top:6px;">✎ '+job+'</div>':'')
+        +(sc.primary&&!(sc.primary===me)?'<div style="font-size:15px;color:#374151;margin-top:4px;">Scorer: '+csEsc(hsWho(sc.primary))+(sc.secondary&&sc.secondary!==me?', backup '+csEsc(hsWho(sc.secondary)):'')+'</div>':'')
+        +(job&&sc.primary===me&&sc.secondary?'<div style="font-size:15px;color:#374151;margin-top:4px;">Backup: '+csEsc(hsWho(sc.secondary))+'</div>':'')
+        +(!sc.primary&&!sc.secondary?'<div style="font-size:15px;color:#374151;margin-top:4px;">No scorer assigned</div>':'')
+        +(busyBy?'<div style="font-size:15px;font-weight:700;color:#92400e;margin-top:4px;">'+csEsc(busyBy)+' is keeping score now</div>':'')
+        +(closed?'':done?'<div style="font-size:16px;font-weight:700;margin-top:8px;">Match complete, '+(w.w>w.l?'won ':'lost ')+w.w+'-'+w.l+'</div>'
+          :'<button type="button" style="width:100%;min-height:52px;margin-top:10px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;border:3px solid var(--blue,#1a56db);background:'+(job?'var(--blue,#1a56db)':'#fff')+';color:'+(job?'#fff':'var(--blue,#1a56db)')+';" onclick="hsScoreOpen('+n+')">Score Court '+n+'</button>')
+        +'</div>';
+    });
+  });
+  if(!mine.length) h+='<div style="text-align:center;padding:18px 8px;font-size:16px;color:#374151;">No lineup for today yet. Once your coach saves it, every court shows here.</div>';
+  var next=[];
+  all.filter(function(a){ return a.date>today; }).sort(function(a,b){ return a.date.localeCompare(b.date); }).forEach(function(a){
+    Object.entries(a.scorers||{}).forEach(function(e){ var s=e[1]; if(s&&(s.primary===me||s.secondary===me)) next.push(fD(a.date)+(a.opponent?' vs '+a.opponent:'')+': '+(s.primary===me?'you score':'you are backup scorer for')+' Court '+e[0]); });
+  });
+  if(next.length) h+='<div style="margin-top:12px;font-size:15px;"><b>Coming up</b>'+next.slice(0,5).map(function(t){ return '<div style="margin-top:4px;">✎ '+csEsc(t)+'</div>'; }).join('')+'</div>';
+  if(el._h!==h){ el._h=h; el.innerHTML=h; }
+  // The same assignment at the top of the portal, so nobody has to look for it.
+  var tp=document.getElementById('pp-score-today'); if(tp&&tp._h!==top){ tp._h=top; tp.innerHTML=top; }
 }
 function _hsgEnded(){ _hsg.ended=true; if(_hsg.timer){ clearInterval(_hsg.timer); _hsg.timer=0; } hsGuestRender(); }
 function _hsgIsEnded(res){ return !res.ok&&res.j&&(res.j.code==='guest_ended'); }
 function hsGuestLoad(){
-  return csWorkerPost('/hs/guest/court',{ dbRoot:DB_ROOT, guest:_hsg.pass, court:_hsg.court }).then(function(res){
+  var me=_hsg;
+  return csWorkerPost('/hs/guest/court',Object.assign({ dbRoot:DB_ROOT },_hsgAuth())).then(function(res){
+    if(_hsg!==me) return;   // the screen was closed or changed courts meanwhile
     if(_hsgIsEnded(res)){ _hsgEnded(); return; }
+    _hsg.signin=_hsg.player&&(res.kind==='signin'||res.kind==='expired');
     if(!res.ok){ _hsg.offline=true; hsGuestRender(); return; }
     _hsg.offline=false; _hsg.loadedAt=Date.now();
     _hsgTake(res.j);
@@ -4576,7 +4686,9 @@ function _hsgTake(j){
   (j.entries||[]).forEach(function(e){
     var k=_hsgSlot(e), n=_hsgSets(e).length, lv=e.live;
     var useLive=lv&&lv.setNum===n+1&&lv.us!=null&&lv.them!=null;
-    if(!_hsg.score[k]||(_hsg.setsSeen[k]!=null&&_hsg.setsSeen[k]!==n&&!_hsg.fix[k])){
+    // Until this phone taps a point it follows the score another scorer is keeping.
+    if(!_hsg.score[k]||(_hsg.setsSeen[k]!=null&&_hsg.setsSeen[k]!==n&&!_hsg.fix[k])||(_hsg.player&&!_hsg.tapped[k]&&!_hsg.fix[k])){
+      _hsg.tapped[k]=false;
       _hsg.score[k]=useLive?{ us:lv.us, them:lv.them }:{ us:0, them:0 };
     }
     _hsg.setsSeen[k]=n;
@@ -4593,14 +4705,17 @@ function hsGuestRender(){
       +'<div style="font-size:15px;line-height:1.5;color:#374151;">Guest scoring may have ended, or this code is from another day. Ask the coach for today\'s code.</div></div>';
     return;
   }
-  var j=_hsg.data; if(!j){ if(_hsg.offline) ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">No connection yet. This page tries again on its own.<br><br><button style="'+_hsgBtn('var(--blue,#1a56db)','#fff')+'padding:0 20px;" onclick="hsGuestLoad()">Try now</button></div>'; return; }
+  var j=_hsg.data;
+  if(!j&&_hsg.signin){ ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">Your sign-in ended. Sign in again to keep score.<br><br><button style="'+_hsgBtn('var(--blue,#1a56db)','#fff')+'padding:0 20px;" onclick="hsScoreClose()">Back</button></div>'; return; }
+  if(!j){ if(_hsg.offline) ol.innerHTML='<div style="padding:40px 20px;text-align:center;color:#374151;">No connection yet. This page tries again on its own.<br><br><button style="'+_hsgBtn('var(--blue,#1a56db)','#fff')+'padding:0 20px;" onclick="hsGuestLoad()">Try now</button>'+(_hsg.player?' <button style="'+_hsgBtn('#e5e7eb','#222')+'padding:0 20px;" onclick="hsScoreClose()">Back</button>':'')+'</div>'; return; }
   var h='<div style="max-width:520px;margin:0 auto;padding:16px 14px 90px;">';
   h+='<div style="text-align:center;margin-bottom:12px;">'
+    +(_hsg.player?'<div style="text-align:left;"><button type="button" style="min-height:48px;padding:8px 18px;border:2px solid #1a1a1a;border-radius:10px;background:#fff;color:#1a1a1a;font-size:16px;font-weight:700;cursor:pointer;" onclick="hsScoreBack()">&larr; All courts</button></div>':'')
     +(j.school?'<div style="font-size:15px;color:#374151;font-weight:600;">'+csEsc(j.school)+'</div>':'')
     +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:30px;letter-spacing:1px;line-height:1.1;">Court '+(+j.court)+' scorer</div>'
-    +'<div style="font-size:15px;color:#374151;margin-top:4px;">Keep score for this court only. No sign-in, and nothing asks for your name.</div>'
+    +'<div style="font-size:15px;color:#374151;margin-top:4px;">'+(_hsg.player?'Your name goes with the score: '+csEsc(_hsScoreSelf())+'<br>Your coach sees who scored each set.':'Keep score for this court only. No sign-in, and nothing asks for your name.')+'</div>'
     +'<div style="margin-top:10px;">'+csSunBtn('',"min-height:44px;padding:8px 18px;border:2px solid #1a1a1a;border-radius:10px;background:#fff;color:#1a1a1a;font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:1px;cursor:pointer;")+'</div>'
-    +(_hsg.offline?'<div style="font-size:15px;color:var(--loss-red,#b91c1c);margin-top:6px;font-weight:600;">No connection right now. Scores may not be sending.</div>':'')
+    +(_hsg.offline?'<div style="font-size:15px;color:var(--loss-red,#b91c1c);margin-top:6px;font-weight:600;">'+(_hsg.signin?'Your sign-in ended. Sign in again to save. What you entered is still here.':'No connection right now. Scores may not be sending.')+'</div>':'')
     +'</div>';
   var es=j.entries||[];
   if(!es.length){
@@ -4612,10 +4727,15 @@ function hsGuestRender(){
 }
 function _hsgCard(e,i){
   var k=_hsgSlot(e), sets=_hsgSets(e), wl=_hsgWins(sets), sc=_hsg.score[k]||{ us:0, them:0 }, fixing=!!_hsg.fix[k];
-  var done=(wl.w>=2||wl.l>=2)&&!fixing;
+  var done=(wl.w>=2||wl.l>=2)&&!fixing, over=!!e.closed;
   var h='<div style="background:#fff;border:2px solid #1a1a1a;border-radius:12px;padding:14px;margin-bottom:14px;">';
   h+='<div style="font-size:17px;font-weight:700;">'+csEsc(e.pair||'Our pair')+'</div>'
     +'<div style="font-size:15px;color:#374151;margin-bottom:8px;">vs '+csEsc(e.opponent||'Opponent')+'</div>';
+  if(_hsg.player){
+    var jb=e.role==='scorer'?'You are the scorer':e.role==='backup'?'You are the backup scorer':e.scorer?'Scorer: '+e.scorer+(e.backup?', backup '+e.backup:''):'';
+    if(jb) h+='<div style="font-size:15px;font-weight:600;color:#374151;margin-bottom:8px;">✎ '+csEsc(jb)+'</div>';
+    if(e.now&&e.now.by&&Date.now()-e.now.ts<HS_SCORE_NOW_MS) h+='<div style="font-size:15px;font-weight:700;color:#92400e;background:#fffbeb;border:2px solid #92400e;border-radius:8px;padding:8px 10px;margin-bottom:10px;">'+csEsc(e.now.by)+' is keeping score on this court now. Tap points only if you are taking over.</div>';
+  }
   if(sets.length){
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">';
     sets.forEach(function(s,si){
@@ -4626,6 +4746,7 @@ function _hsgCard(e,i){
     h+='</div>';
   }
   var msg=_hsg.msg[k];
+  if(over) return h+'<div style="font-size:16px;font-weight:700;">Final. Your coach closed this dual, so scoring is over.</div></div>';
   if(done){
     h+='<div style="background:var(--off-white,#f5f5f5);border-radius:8px;padding:12px;text-align:center;">'
       +'<div style="font-family:\'Bebas Neue\',sans-serif;font-size:20px;letter-spacing:1px;color:'+(wl.w>wl.l?'var(--green,#15803d)':'var(--loss-red,#b91c1c)')+';">Match complete</div>'
@@ -4673,17 +4794,21 @@ function hsGuestAdj(i,side,d){
   sc[side]=Math.max(0,Math.min(60,(sc[side]||0)+d));
   var el=document.getElementById('hsg-'+side+'-'+i); if(el) el.textContent=sc[side];
   if(_hsg.fix[k]) return;   // a fix is not a live score
+  _hsg.tapped[k]=true;
+  if(_hsg.player&&d>0&&typeof switchSidesAlert==='function'){ var sn=_hsgSets(e).length+1, every=sn>=3?5:7, tot=sc.us+sc.them; if(tot%every===0) switchSidesAlert(tot,sn,every); }
   if(_hsg.liveT[k]) clearTimeout(_hsg.liveT[k]);
   _hsg.liveT[k]=setTimeout(function(){ _hsg.liveT[k]=0; hsGuestLive(k); },600);
 }
 // Live score: the numbers on this phone when each call goes, one call at a time per slot.
 function hsGuestLive(k){
+  var me=_hsg, auth=_hsgAuth();   // as they are now: the screen may close before the call goes
   var run=function(){
-    var e=((_hsg.data&&_hsg.data.entries)||[]).find(function(x){ return _hsgSlot(x)===k; });
-    if(!e||_hsg.ended||_hsg.fix[k]) return Promise.resolve();
-    var sc=_hsg.score[k]||{ us:0, them:0 }, n=_hsgSets(e).length;
+    var e=((me.data&&me.data.entries)||[]).find(function(x){ return _hsgSlot(x)===k; });
+    if(!e||me.ended||me.fix[k]||e.closed) return Promise.resolve();
+    var sc=me.score[k]||{ us:0, them:0 }, n=_hsgSets(e).length;
     var w=_hsgWins(_hsgSets(e)); if(w.w>=2||w.l>=2) return Promise.resolve();
-    return csWorkerPost('/hs/live-score',{ dbRoot:DB_ROOT, guest:_hsg.pass, court:_hsg.court, assignmentId:e.aid, idx:e.idx, us:sc.us, them:sc.them, setNum:Math.min(5,n+1) }).then(function(res){
+    return csWorkerPost('/hs/live-score',Object.assign({ dbRoot:DB_ROOT, assignmentId:e.aid, idx:e.idx, us:sc.us, them:sc.them, setNum:Math.min(5,n+1) },auth)).then(function(res){
+      if(_hsg!==me) return;
       if(_hsgIsEnded(res)){ _hsgEnded(); return; }
       var had=_hsg.msg[k]&&_hsg.msg[k].live;
       if(res.ok){ if(had){ delete _hsg.msg[k]; hsGuestRender(); } return; }
@@ -4741,11 +4866,16 @@ function hsGuestSave(i){
   var stats=_hsgStatsOut(k);
   var set={ scoreUs:sc.us, scoreThem:sc.them };
   if(stats) set.stats=stats;
-  var body={ dbRoot:DB_ROOT, guest:_hsg.pass, court:_hsg.court, aid:e.aid, idx:e.idx, node:'gamedays', op:f?'edit':'append', set:set, expectCount:sets.length };
+  var me=_hsg, body=Object.assign({ dbRoot:DB_ROOT, aid:e.aid, idx:e.idx, node:'gamedays', op:f?'edit':'append', set:set, expectCount:sets.length },_hsgAuth());
   if(f) body.setIndex=f.setIndex;
   _hsg.busy[k]=true; delete _hsg.msg[k]; hsGuestRender();
-  csWorkerPost('/hs/player/set',body).then(function(res){
-    _hsg.busy[k]=false;
+  // A live score still on its way goes first (up to 3 seconds), so it cannot land after the set
+  // and show the finished set as still in play.
+  if(_hsg.liveT[k]){ clearTimeout(_hsg.liveT[k]); _hsg.liveT[k]=0; }
+  var first=_hsg.liveChain[k]?Promise.race([_hsg.liveChain[k],new Promise(function(ok){ setTimeout(ok,3000); })]):Promise.resolve();
+  first.then(function(){ return csWorkerPost('/hs/player/set',body); }).then(function(res){
+    if(_hsg!==me){ if(!res.ok) toast('Not saved: the last set on Court '+body.court+'. Open the court and check it.'); return; }
+    _hsg.busy[k]=false; _hsg.tapped[k]=!res.ok;
     if(_hsgIsEnded(res)){ _hsgEnded(); return; }
     if(res.ok){
       var got=(res.j&&Array.isArray(res.j.sets))?res.j.sets.map(function(s){ return { scoreUs:s.scoreUs, scoreThem:s.scoreThem }; }):sets.concat([{ scoreUs:sc.us, scoreThem:sc.them }]);
@@ -4766,6 +4896,7 @@ function hsGuestSave(i){
     }
     if(res.j&&res.j.code==='not_your_court'){ _hsg.msg[k]={ bad:true, t:'Not saved: this match is not on your court any more. Ask the coach.' }; hsGuestLoad(); return; }
     var retry=csSaveRetryable(res.kind);
+    if(_hsg.player&&(res.kind==='signin'||res.kind==='expired')){ _hsg.msg[k]={ bad:true, t:'Not saved: your sign-in ended. Sign in again, then enter this set.' }; hsGuestRender(); return; }
     _hsg.msg[k]={ bad:true, t:res.kind==='offline'?'Not saved: no connection. Your score is still here.':retry?'Not saved: the server is busy. Your score is still here.':'Not saved: '+((res.j&&res.j.error)||'something went wrong.'), retry:retry?'hsGuestSave('+i+')':'' };
     hsGuestRender();
   });
@@ -5773,6 +5904,7 @@ function _onLiveScoringSnap(snap){
     D.liveScoring=snap.val()||{};
     var fo=document.getElementById('school-fans-overlay');
     if(fo&&fo.style.display!=='none')renderFans();
+    if(hsScoreOn()){ hsScoreList(); hsScoreFollow(); }
     const today=td();
     Object.entries(lsView()).forEach(([idx,live])=>{
       if(!live||live.date!==today)return;
@@ -5781,6 +5913,8 @@ function _onLiveScoringSnap(snap){
         const usEl=document.getElementById('ls-us-'+idx);
         const themEl=document.getElementById('ls-them-'+idx);
         if(usEl&&themEl){
+          // The coach's own points come back a moment later: never over newer taps.
+          if(Date.now()-((window._lsTapAt||{})[idx]||0)<2500)return;
           if(usEl.tagName==='INPUT'){usEl.value=live.us;}else{usEl.textContent=live.us;}
           if(themEl.tagName==='INPUT'){themEl.value=live.them;}else{themEl.textContent=live.them;}
           const card=document.getElementById('lc-card-'+idx);
@@ -7001,7 +7135,7 @@ function renderExtMatches(type){
             <span class="set-score ${win?'win':'loss'}">${su}-${st}</span>
             ${statsArr.length?'<span class="set-stats-mini">'+statsArr.join(' | ')+'</span>':''}
             <div style="margin-left:auto;display:flex;align-items:center;gap:4px;">
-              ${enterer?`<span style="font-size:9px;color:var(--gray);font-style:italic;">by ${enterer.firstName}</span>`:''}
+              ${s.enteredBy&&hsWho(s.enteredBy)?`<span style="font-size:12px;color:#374151;font-style:italic;">by ${csEsc(hsWho(s.enteredBy))}</span>`:''}
               ${editer?`<span style="font-size:9px;color:var(--gray);font-style:italic;">(edited)</span>`:''}
               <button class="match-action-btn" style="font-size:11px;padding:2px 6px;" onclick="coachToggleEditSet('coach-edit-${m.id}-${i}')" title="Edit set">✎</button>
               <button class="match-action-btn" style="font-size:12px;" onclick="delSet('${m.id}','${fbNode}',${i})" title="Delete set">✕</button>
@@ -8246,6 +8380,7 @@ async function execLoginEmail(){
   loginAsCoach();
 }
 function logout(){
+  if(typeof hsScoreClose==='function') hsScoreClose(true);
   if(typeof hsPlayerSplitStop==='function')hsPlayerSplitStop(); // the player's own listeners end (HS lockdown P2.4)
   if(HS_ACCOUNT_SIGNIN){ if(typeof hsListenDrop==='function')hsListenDrop(); if(typeof hsLoadingHide==='function')hsLoadingHide(); _hsRetry=null; _hsReadBar=false; _hsPlayerRec=null; } // signed out: no school listener (L3 prep)
   const _wasHsPlayer=HS_ACCOUNT_SIGNIN&&currentRole==='player';
@@ -14375,6 +14510,7 @@ function renderPastLineups(filterDate, filterOpp, filterPlayer){
 let ppSelectedDualId=null;
 function ppSelectDual(id){ppSelectedDualId=id;if(currentPlayerId)renderPlayerAssignment(currentPlayerId);}
 function renderPlayerAssignment(pid){
+  if(hsScoreOn()) hsScoreList();
   const container=document.getElementById('pp-assignment');
   if(!container)return;
   const today=td();
@@ -14422,7 +14558,9 @@ function renderPlayerAssignment(pid){
   scoreCourts.forEach(([ct,s])=>{lines.push(`<div style="font-size:14px;font-weight:700;margin-bottom:3px;">✎ You score Court ${ct}${s.secondary?' (backup: '+nm(s.secondary)+')':''}</div>`);});
   backupCourts.forEach(([ct,s])=>{lines.push(`<div style="font-size:14px;font-weight:700;margin-bottom:3px;">✎ You are backup scorer for Court ${ct}${s.primary?' (scorer: '+nm(s.primary)+')':''}</div>`);});
   if(!lines.length)lines.push('<div style="font-size:13px;color:var(--gray);">You are on the roster for this dual.</div>');
-  h+=lines.join('')+'</div>';
+  h+=lines.join('');
+  if(hsScoreOn()&&sel.type!=='queens') scoreCourts.concat(backupCourts).forEach(([ct],n)=>{const first=n<scoreCourts.length;h+=`<button type="button" style="width:100%;min-height:52px;margin-top:8px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;border:3px solid var(--blue);background:${first?'var(--blue)':'#fff'};color:${first?'#fff':'var(--blue)'};" onclick="hsScoreOpen(${+ct})">Score Court ${+ct}</button>`;});
+  h+='</div>';
   // Full team board: every court, pair, scorer, backup. Highlight rows where this player appears.
   h+='<div style="font-family:\'Bebas Neue\';font-size:12px;letter-spacing:1px;color:var(--charcoal);margin-bottom:6px;">TEAM BOARD</div>';
   h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;">'
@@ -14698,7 +14836,20 @@ function _lsMatchFor(a,idx){
 }
 function _lsSetsSig(m){
   const sets=(m&&m.sets)||[];
-  return sets.length?sets.length+'|'+m.id+'|'+sets.map(s=>(s.scoreUs||0)+'-'+(s.scoreThem||0)).join(','):'0';
+  return sets.length?sets.length+'|'+m.id+'|'+sets.map(s=>(s.scoreUs||0)+'-'+(s.scoreThem||0)+(s.enteredBy?'/'+s.enteredBy:'')).join(','):'0';
+}
+// Who the coach put down to score a court, and who did: the names under a court card, and a note
+// when somebody who was not assigned filled in.
+function lsScorers(a,court){ const sc=((a&&a.scorers)||{})[court]||{};return{primary:sc.primary||'',secondary:sc.secondary||''}; }
+function lsFilledIn(a,court,by){
+  const sc=lsScorers(a,court);
+  return !!(by&&by!=='coach'&&(sc.primary||sc.secondary)&&by!==sc.primary&&by!==sc.secondary);
+}
+function lsWhoHtml(a,c,sets){
+  const sc=lsScorers(a,c.court),by=[...new Set((sets||[]).map(s=>s.enteredBy).filter(Boolean))],names=by.map(hsWho).filter(Boolean),off=by.filter(b=>lsFilledIn(a,c.court,b)).map(hsWho).filter(Boolean);
+  const line=(t,x)=>'<div style="font-size:14px;color:#374151;margin:2px 0 6px;'+(x||'')+'">'+t+'</div>';
+  return (sc.primary||sc.secondary?line('✎ Assigned: '+csEsc([hsWho(sc.primary),hsWho(sc.secondary)&&'backup '+hsWho(sc.secondary)].filter(Boolean).join(', '))):'')
+    +(names.length?line('✓ Scored by '+csEsc(names.join(', '))+(off.length?' ('+(off.length===names.length?'':csEsc(off.join(', '))+' ')+'not assigned)':''),'font-weight:700;'+(off.length?'color:#92400e;':'')):'');
 }
 function lsCardsSync(){
   const a=window._loadedAssignment;
@@ -14786,6 +14937,7 @@ function renderLiveScoring(dateOverride,assignOverride){
           <span class="court-badge court-${c.court}" style="font-size:15px;">${courtLabel}</span>
           <div class="live-pair-name" style="margin-top:4px;">${partnerLabel||'TBD'}</div>
           <div class="live-opp-name" id="lc-opp-${idx}">vs ${opp}</div>
+          ${lsWhoHtml(assignment,c,sets)}
         </div>
         <div style="text-align:right;">
           ${sets.length?`<div style="font-family:'Bebas Neue';font-size:18px;color:${sw>sl?'#166534':'var(--loss-red)'};">${sw}-${sl}</div><div style="font-size:15px;color:var(--gray);">Match</div><div style="font-family:'Bebas Neue';font-size:15px;color:${diffColor};margin-top:2px;">${diffStr}</div><div style="font-size:15px;color:var(--gray);">Pts</div>`:'<div style="font-size:15px;color:var(--gray);">No sets yet</div>'}
@@ -14905,7 +15057,7 @@ function lsAdj(id,delta){
   checkSideSwitch(id,partner,pfx+'-setnum-'+idx2);}}
   if(db&&(window._loadedAssignment||currentRole==='player')){
     const m=id.match(/(?:ls-us-|ls-them-|qls-a-|qls-b-|pp-us-|pp-them-)(\d+)/);
-    if(m){const idx=parseInt(m[1]);if(window._lsLiveDebounce[idx])clearTimeout(window._lsLiveDebounce[idx]);window._lsLiveDebounce[idx]=setTimeout(()=>pushLiveScore(idx),600);}
+    if(m){const idx=parseInt(m[1]);(window._lsTapAt=window._lsTapAt||{})[idx]=Date.now();if(window._lsLiveDebounce[idx])clearTimeout(window._lsLiveDebounce[idx]);window._lsLiveDebounce[idx]=setTimeout(()=>pushLiveScore(idx),600);}
   }
 }
 function pushLiveScore(idx){
@@ -14983,7 +15135,7 @@ function saveLiveSet(idx,p1,p2,date,court,subCourt,existingId,opponent,fbNode){
   const stats={};
   pair.forEach(pid=>{stats[pid]=statsOpen&&window._lseStats&&window._lseStats[idx]&&window._lseStats[idx][pid]
     ?{...window._lseStats[idx][pid]}:{k:0,b:0,a:0,se:0,re:0,he:0,de:0};});
-  const newSet={scoreUs:us,scoreThem:them,stats};
+  const newSet={scoreUs:us,scoreThem:them,stats,enteredBy:'coach'};
   const courtLabel=court+(subCourt?subCourt:'');
   const opp=(opponent||'Opponent')+' CT'+courtLabel;
 
@@ -15066,6 +15218,7 @@ function refreshSingleCourtCard(idx, date, fbNode){
       <span class="court-badge court-${c.court}" style="font-size:15px;">${courtLabel}</span>
       <div class="live-pair-name" style="margin-top:4px;">${partnerLabel||'TBD'}</div>
       <div class="live-opp-name" id="lc-opp-${idx}">vs ${opp}</div>
+      ${lsWhoHtml(assignment,c,sets)}
     </div>
     <div style="text-align:right;">
       ${sets.length?`<div style="font-family:'Bebas Neue';font-size:18px;color:${sw>sl?'#166534':'var(--loss-red)'};">${sw}-${sl}</div><div style="font-size:15px;color:var(--gray);">Match</div><div style="font-family:'Bebas Neue';font-size:15px;color:${diffColor};margin-top:2px;">${diffStr}</div><div style="font-size:15px;color:var(--gray);">Pts</div>`:'<div style="font-size:15px;color:var(--gray);">No sets yet</div>'}
@@ -28459,9 +28612,9 @@ function renderDuals(){
         const addSetBtn=mid?'<button onclick="dhAddSet(\''+mid+'\')" style="font-size:16px;padding:6px 12px;border:2px solid #4b5563;border-radius:6px;background:none;color:#1a1a1a;cursor:pointer;margin-top:2px;">+ Add Set</button>':'';
         const setsHtml=sets.map((s,si)=>{
           const win=(s.scoreUs||0)>(s.scoreThem||0);
-          const enteredByName=s.enteredBy?(gP(s.enteredBy)||{}).firstName||null:null;
+          const _ga=D.assignments&&D.assignments[((D.gamedays||[]).find(g=>g.id===mid)||{}).assignmentId];const enteredByName=s.enteredBy?hsWho(s.enteredBy)+(lsFilledIn(_ga,c.court,s.enteredBy)?' (not assigned)':''):null;
           return `<div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
-            <span style="font-family:'Bebas Neue';font-size:19px;letter-spacing:0.5px;color:${win?'#166534':'var(--loss-red)'};">S${si+1}: ${s.scoreUs}-${s.scoreThem}</span>${enteredByName?`<span style="font-size:12px;color:var(--gray);font-style:italic;">✎${enteredByName}</span>`:''}
+            <span style="font-family:'Bebas Neue';font-size:19px;letter-spacing:0.5px;color:${win?'#166534':'var(--loss-red)'};">S${si+1}: ${s.scoreUs}-${s.scoreThem}</span>${enteredByName?`<span style="font-size:13px;color:#374151;font-style:italic;">✎ ${csEsc(enteredByName)}</span>`:''}
             ${mid?`<button onclick="dhEditSet('${mid}',${si})" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;">✎</button>
             <button onclick="dhDeleteSet('${mid}',${si})" style="font-size:17px;padding:6px 10px;min-width:36px;border:2px solid #4b5563;border-radius:6px;background:var(--white);color:var(--gray);cursor:pointer;">✕</button>
             <span id="dh-edit-${mid}-${si}" style="display:none;align-items:center;gap:3px;">
@@ -29091,6 +29244,7 @@ function dhScanOppSave(count,altCount){
 // PLAYER LIVE SCORE ENTRY
 // ============================================================
 function renderPlayerLiveScoring(){
+  if(hsScoreOn()){ hsScoreList(); return; }
   const container=document.getElementById('pp-live-courts');
   if(!container)return;
   const today=td();
