@@ -32,7 +32,7 @@
 # because something went wrong. The single non-zero exit is the deliberate one:
 # stamps were refreshed and committed, so push again to include that commit.
 
-SCRIPTS="auth.js ratings.js identity.js nav.js kotb-app.js cs-config-gen.js"
+SCRIPTS="auth.js ratings.js identity.js nav.js kotb-app.js league-pass.js cs-config-gen.js"
 ZERO="0000000000000000000000000000000000000000"
 
 REPO=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0

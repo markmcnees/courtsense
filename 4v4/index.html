@@ -19,6 +19,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="/auth.js?v=d8c79a9e"></script>
+<script src="/league-pass.js?v=dbfe0f3b"></script>
 <style>
 :root{
   --sand:#f5f0e8;--sand-dark:#ede5d5;--sand-border:#d9ceba;
@@ -951,12 +952,12 @@ function _fbWriteFailed(verb,p,err){
 // not become unhandled rejections. Callers that need the outcome await and check.
 function fbSet(p,v){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).set(v).then(function(){ return true; })
+  return CSLeaguePass.run('league', function(){ return db.ref(DB_ROOT+'/'+p).set(v); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('save',p,err); return false; });
 }
 function fbDel(p){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).remove().then(function(){ return true; })
+  return CSLeaguePass.run('league', function(){ return db.ref(DB_ROOT+'/'+p).remove(); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('delete',p,err); return false; });
 }
 function closeModal(id){$(id).classList.remove('on');}
@@ -3075,6 +3076,7 @@ async function writeSchedule(scheduleObj, opts){
     cycles: opts.cycles,
     scoring: scoring
   };
+  await CSLeaguePass.warm('league');
   await db.ref(DB_ROOT+'/'+DIV+'/config').set(cfg);
   if(opts && opts.hadResults){
     // Caller has already confirmed via confirm() that results may be wiped.
@@ -3577,8 +3579,11 @@ function doCancelNight4v4(weekNum){
     return;
   }
 
-  if(db) db.ref(DB_ROOT + '/' + DIV).update(updates);
-  toast(makeup ? ('Night cancelled. Makeup added as Week ' + makeup.makeupNum) : 'Night cancelled');
+  if(!db) return;
+  const path = DB_ROOT + '/' + DIV;
+  CSLeaguePass.run('league', function(){ return db.ref(path).update(updates); })
+    .then(function(){ toast(makeup ? ('Night cancelled. Makeup added as Week ' + makeup.makeupNum) : 'Night cancelled'); })
+    .catch(function(err){ _fbWriteFailed('save', DIV+'/schedule', err); });
 }
 
 function promptUncancelNight4v4(weekNum){
@@ -4716,6 +4721,13 @@ function laGet(scope){
   laClear(scope);
   return null;
 }
+// The database takes a league change only from this session, and a chat post only from the
+// signed-in player (league-pass.js).
+CSLeaguePass.init({
+  scope: LA_SCOPE,
+  leagueToken: function(){ const s = laGet(LA_SCOPE); return s ? s.token : ''; },
+  accountToken: function(){ return window.CourtSenseAuth ? CourtSenseAuth.getSessionToken() : ''; }
+});
 // Resolves 'ok', 'bad', 'rate' or 'net'. Only 'ok' stores a session.
 async function laVerifyPin(scope, pin){
   let r, res;
@@ -4730,6 +4742,7 @@ async function laVerifyPin(scope, pin){
   try{ res = await r.json(); }catch(e){ return 'net'; }
   if(res && res.ok === true && typeof res.token === 'string' && typeof res.expiresAt === 'number'){
     try{ sessionStorage.setItem(LA_KEY+scope, JSON.stringify({ token: res.token, scope: res.scope || scope, expiresAt: res.expiresAt })); }catch(e){}
+    await CSLeaguePass.warm('league');
     return 'ok';
   }
   return 'bad';
@@ -4747,7 +4760,7 @@ async function laRestore(scope){
     });
     res = await r.json();
   }catch(e){ return false; }
-  if(res && res.ok === true) return true;
+  if(res && res.ok === true){ await CSLeaguePass.warm('league'); return true; }
   laClear(scope);
   return false;
 }
@@ -4925,20 +4938,22 @@ function postBoardMsg(){
   const btn = $('lc-post'); if(btn) btn.disabled = true;
   const div = _lcDiv || DIV;
   // Write-confirmed: clear/toast only after the write resolves; error on catch.
-  db.ref(DB_ROOT+'/'+div+'/messages').push().set({
-    authorKey: _lcPid,
-    authorName: _lcName,
-    text: text,
-    createdAt: Date.now()
+  CSLeaguePass.run('account', function(){
+    return db.ref(DB_ROOT+'/'+div+'/messages').push().set({
+      authorKey: _lcPid,
+      authorName: _lcName,
+      text: text,
+      createdAt: Date.now()
+    });
   })
   .then(()=>{ ta.value=''; lcUpdateCount(); toast('Posted'); })
-  .catch(e=>{ console.error('league chat post failed', e); if(err) err.textContent="Couldn't post. Try again."; })
+  .catch(e=>{ console.error('league chat post failed', e); if(err) err.textContent=(window.CourtSenseAuth && CourtSenseAuth.getSessionToken()) ? "Couldn't post. Try again." : "Couldn't post. Reload the page, or sign out and in again."; })
   .finally(()=>{ if(btn) btn.disabled = false; });
 }
 // Delete: a player's own post deletes without a PIN; anyone else's post requires the
 // existing admin PIN session (requireAdmin pops the PIN modal and returns when the
-// session is expired -> tap Delete again once authed). All deletes are client-side;
-// <div>/messages is open-write per the chosen tier.
+// session is expired -> tap Delete again once authed). The database checks
+// the same two things: the author, or the league admin.
 function delBoardMsg(id){
   const m = (_lcMsgs||{})[id];
   const own = !!m && m.authorKey === _lcPid;
@@ -4948,7 +4963,7 @@ function delBoardMsg(id){
     if(!requireAdmin('boardDelete')) return;
   }
   const div = _lcDiv || DIV;
-  db.ref(DB_ROOT+'/'+div+'/messages/'+id).remove()
+  CSLeaguePass.run(own ? 'account' : 'league', function(){ return db.ref(DB_ROOT+'/'+div+'/messages/'+id).remove(); })
     .then(()=>toast('Deleted'))
     .catch(e=>{ console.error('league chat delete failed', e); toast("Couldn't delete. Try again."); });
 }
