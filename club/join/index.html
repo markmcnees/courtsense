@@ -96,8 +96,8 @@
       <label class="f" for="cell">Cell phone <span class="req">*</span></label>
       <input type="tel" id="cell" autocomplete="tel" inputmode="tel" placeholder="(555) 555-0123">
       <div class="ferr" id="err-cell"></div>
-      <label class="agree"><input type="checkbox" id="adult" onchange="cjSyncSms()"><span>I'm 18 or older.</span></label>
-      <label class="agree hidden" id="sms-wrap"><input type="checkbox" id="sms"><span><strong>Text messages.</strong> Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span></label>
+      <label class="agree"><input type="checkbox" id="adult"><span>I'm 18 or older.</span></label>
+      <label class="agree"><input type="checkbox" id="sms" onchange="cjSyncAdult()"><span><strong>Text messages.</strong> I'm 18 or older. Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span></label>
     </div>
 
     <div class="card">
@@ -172,7 +172,7 @@
 var CJ = {
   WORKER: 'https://courtsense-email-worker.markmcnees-479.workers.dev',
   ROSTER_PATH: 'tally_kotb_pickup/players',
-  SMS_CONSENT_VERSION: 'courtsense-sms-v2',
+  SMS_CONSENT_VERSION: 'courtsense-sms-v3',
   DEFAULT_WAIVER: "I understand volleyball carries a risk of injury. I agree to {Club}'s liability waiver and choose to play at my own risk.",
   SHIRTS: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
   CONTACT_FAILED: "We could not save your phone or emergency contact. Please tell your club's execs.",
@@ -225,10 +225,12 @@ var CJ = {
     var tv = String(f.truvolley == null ? '' : f.truvolley).trim();
     var body = {
       slug: slug, sessionToken: token, waiverAgreed: f.waiver === true, duesAgreed: CJ.duesOn(cfg) ? f.dues === true : false,
-      gender: f.gender, adult: f.adult === true,
+      gender: f.gender,
       profile: { year: String(f.year || '').trim(), major: String(f.major || '').trim(), instagram: String(f.instagram || '').trim(), tiktok: String(f.tiktok || '').trim() },
       emailPrefs: { notifClub: true, notifAssign: true, notifPlan: true, notifCnote: true, notifScore: true },
     };
+    // Only a ticked box is an answer. Left empty it says nothing, never under 18.
+    if(f.adult === true) body.adult = true;
     if(tv !== '') body.truVolley = +tv;
     if(String(f.vl || '').trim()) body.volleyballLife = String(f.vl).trim();
     if(f.shirt && CJ.SHIRTS.indexOf(f.shirt) >= 0) body.shirtSize = f.shirt;
@@ -278,7 +280,8 @@ function val(id){ var e = $(id); return e ? String(e.value || '') : ''; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]; }); }
 function show(id, on){ var e = $(id); if(e) e.classList.toggle('hidden', !on); }
 function say(text){ var e = $('cj-err'); e.textContent = text || ''; e.classList.toggle('on', !!text); }
-function cjSyncSms(){ var on = $('adult').checked; show('sms-wrap', on); if(!on) $('sms').checked = false; }
+// The text box says 18 or older itself, so ticking it answers the age box above it.
+function cjSyncAdult(){ if($('sms').checked) $('adult').checked = true; }
 async function post(path, body){
   try {
     var r = await fetch(CJ.WORKER + path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
@@ -290,7 +293,7 @@ function form(){
   var g = document.querySelector('input[name="gender"]:checked');
   return {
     email: val('email').trim().toLowerCase(), password: val('pw'), first: val('first').trim(), last: val('last').trim(),
-    gender: g ? g.value : '', cell: val('cell'), adult: $('adult').checked, sms: $('sms').checked,
+    gender: g ? g.value : '', cell: val('cell'), adult: $('adult').checked || $('sms').checked, sms: $('sms').checked,
     squad: $('squad-wrap').classList.contains('hidden') ? '' : val('squad'), year: val('year'), shirt: val('shirt'), major: val('major'),
     instagram: val('instagram'), tiktok: val('tiktok'), truvolley: val('truvolley'), vl: val('vl'),
     ecname: val('ecname'), ecphone: val('ecphone'), dues: $('dues').checked, waiver: $('waiver').checked,

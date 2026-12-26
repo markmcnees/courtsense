@@ -393,21 +393,18 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
     <div id="sms-loading" class="help">Checking your text alert settings...</div>
     <div id="sms-signin" class="note" style="display:none;">Sign out and back in to manage text alerts.</div>
     <div id="sms-hs" class="note" style="display:none;">Text alerts are available for adult players. Your coach will keep reaching you by email.</div>
-    <!-- One-time card for a consent from before the 18 or older check existed
-         (needsAdultConfirm). Confirm re-consents under the wording below. -->
+    <!-- Texts are on from an older consent: the first FSU Grass wording covers only that
+         club's texts (smsClubOnly), so this card offers the rest; any other consent without
+         an age answer (needsAdultConfirm) is asked once. One box, the wording below. -->
     <div id="sms-confirm" style="display:none;">
-      <div class="sms-status">You signed up for CourtSense text alerts. Confirm you're 18 or older to start getting them.</div>
+      <div class="sms-status" id="sms-confirm-head"></div>
       <label class="sms-agree">
         <input type="checkbox" id="sms-confirm-consent">
-        <span>Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a class="help-link" href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a class="help-link" href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span>
-      </label>
-      <label class="sms-agree">
-        <input type="checkbox" id="sms-confirm-adult">
-        <span>I am 18 or older.</span>
+        <span>I'm 18 or older. Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a class="help-link" href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a class="help-link" href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span>
       </label>
       <div class="actions" style="margin-top:6px;">
-        <button type="button" class="btn btn-p btn-w" id="sms-confirm-btn" onclick="doSmsConfirm()" disabled>Confirm</button>
-        <button type="button" class="btn btn-g btn-w" id="sms-confirm-off-btn" onclick="doSmsConfirmOff()">Turn off</button>
+        <button type="button" class="btn btn-p btn-w" id="sms-confirm-btn" onclick="doSmsConfirm()" disabled>Turn on all alerts</button>
+        <button type="button" class="btn btn-g btn-w" id="sms-confirm-off-btn" onclick="doSmsConfirmOff()">Turn off texts</button>
       </div>
     </div>
     <div id="sms-on" style="display:none;">
@@ -437,11 +434,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
       </div>
       <label class="sms-agree">
         <input type="checkbox" id="sms-consent">
-        <span>Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a class="help-link" href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a class="help-link" href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span>
-      </label>
-      <label class="sms-agree">
-        <input type="checkbox" id="sms-adult">
-        <span>I am 18 or older.</span>
+        <span>I'm 18 or older. Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a class="help-link" href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a class="help-link" href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span>
       </label>
       <div class="actions" style="margin-top:6px;">
         <button type="button" class="btn btn-p btn-w" id="sms-save-btn" onclick="doSmsSave()" disabled>Turn On Text Alerts</button>
@@ -692,7 +685,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 const FB_CFG = {};
 const ROSTER_PATH = 'tally_kotb_pickup/players';
 const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev';
-const SMS_CONSENT_VERSION = 'courtsense-sms-v2';
+const SMS_CONSENT_VERSION = 'courtsense-sms-v3';
 const RATINGS_PATH = 'tally_kotb_pickup/ratings';
 const INVITES_PATH = 'tally_kotb_pickup/invites';
 const GROUPS_PATH = 'tally_kotb_pickup/groups';
@@ -1732,30 +1725,30 @@ function smsShow(state){
 }
 
 function smsUpdateSaveBtn(){
-  $('sms-save-btn').disabled = !($('sms-consent').checked && $('sms-adult').checked && smsPhoneOk($('sms-cell').value));
+  $('sms-save-btn').disabled = !($('sms-consent').checked && smsPhoneOk($('sms-cell').value));
 }
 
 function showSmsForm(){
   $('sms-off-line').style.display = 'none';
   $('sms-cell').value = '';
   $('sms-consent').checked = false;
-  $('sms-adult').checked = false;
   smsUpdateSaveBtn();
   smsShow('form');
 }
 
 function smsConfirmUpdateBtn(){
-  $('sms-confirm-btn').disabled = !($('sms-confirm-consent').checked && $('sms-confirm-adult').checked);
+  $('sms-confirm-btn').disabled = !$('sms-confirm-consent').checked;
 }
 
 function smsRenderStatus(j){
   $('sms-err').textContent = '';
   if(j.hsBlocked){ smsShow('hs'); return; }
-  // A consent from before the 18 or older check: the one-time confirm card, both boxes
-  // unticked every time it shows.
-  if(j.needsAdultConfirm){
+  // An older consent: what is on now, and one box (unticked every time it shows) for the rest.
+  if(j.needsAdultConfirm || j.smsClubOnly){
+    $('sms-confirm-head').textContent = j.smsClubOnly
+      ? 'FSU Grass Club practice and event texts are on' + (j.last4 ? ' to •••-•••-' + j.last4 : '') + '. Want league, pickup and tournament texts too?'
+      : 'One tap left to start your CourtSense text alerts.';
     $('sms-confirm-consent').checked = false;
-    $('sms-confirm-adult').checked = false;
     smsConfirmUpdateBtn();
     smsShow('confirm');
     return;
@@ -1869,7 +1862,7 @@ async function smsSave(payload, btn){
 
 async function doSmsSave(){
   const cell = $('sms-cell').value.trim();
-  if(!($('sms-consent').checked && $('sms-adult').checked && smsPhoneOk(cell))){ smsUpdateSaveBtn(); return; }
+  if(!($('sms-consent').checked && smsPhoneOk(cell))){ smsUpdateSaveBtn(); return; }
   const ok = await smsSave({
     phone: cell,
     smsConsent: true,
@@ -1893,7 +1886,7 @@ async function smsConfirmPost(action, btn){
   $('sms-err').textContent = '';
   btn.disabled = true;
   try {
-    const res = await smsPost('/auth/sms-confirm', { sessionToken: token, action: action, adultConfirmed: action === 'confirm' });
+    const res = await smsPost('/auth/sms-confirm', { sessionToken: token, action: action, adultConfirmed: action === 'confirm', smsConsentVersion: SMS_CONSENT_VERSION });
     if(res.j.ok === true) return res.j;
     if(res.j.code === 'hs_account'){ smsShow('hs'); return null; }
     if(res.status === 401){ smsShow('signin'); return null; }
@@ -1917,7 +1910,7 @@ async function smsConfirmPost(action, btn){
 }
 
 async function doSmsConfirm(){
-  if(!($('sms-confirm-consent').checked && $('sms-confirm-adult').checked)){ smsConfirmUpdateBtn(); return; }
+  if(!$('sms-confirm-consent').checked){ smsConfirmUpdateBtn(); return; }
   const j = await smsConfirmPost('confirm', $('sms-confirm-btn'));
   if(j){ toast('Text alerts are on.'); loadSmsStatus(); }
 }
@@ -2241,10 +2234,10 @@ document.addEventListener('DOMContentLoaded', () => {
   db = firebase.database();
   const pwCur = document.getElementById('pw-current');
   if(pwCur) pwCur.addEventListener('input', () => { pwCurrentTyped = true; });
-  ['sms-cell','sms-consent','sms-adult'].forEach(function(id){
+  ['sms-cell','sms-consent'].forEach(function(id){
     $(id).addEventListener(id === 'sms-cell' ? 'input' : 'change', smsUpdateSaveBtn);
   });
-  ['sms-confirm-consent','sms-confirm-adult'].forEach(function(id){ $(id).addEventListener('change', smsConfirmUpdateBtn); });
+  $('sms-confirm-consent').addEventListener('change', smsConfirmUpdateBtn);
   $('push-adult').addEventListener('change', function(){ $('push-on-btn').disabled = !$('push-adult').checked; });
   // Opened signed out at #sms-card: the sign-in card instead of the overlay (smsSignInOpen).
   const smsLink = smsLinkOpen();
