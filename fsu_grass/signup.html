@@ -209,7 +209,6 @@
   .agree .atext{font-size:13.5px;color:var(--ink);}
   .agree .atext strong{color:var(--garnet);}
   .agree .atext a{color:var(--garnet);font-weight:600;}
-  .agree.sub-agree{margin:-4px 0 12px 30px;}
 
   .site-foot{text-align:center;font-size:13px;color:var(--slate);padding:8px 16px 32px;}
   .site-foot a{color:inherit;font-weight:600;text-decoration:none;margin:0 6px;}
@@ -412,13 +411,8 @@
           <div class="section-head"><span class="section-num">05</span><span class="section-title">Before you go</span></div>
           <label class="agree">
             <input type="checkbox" id="sms">
-            <span class="atext"><strong>Text messages.</strong> Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span>
+            <span class="atext"><strong>Text messages.</strong> I'm 18 or older. Yes, text me CourtSense Alerts at this number: league weather and schedule alerts, club practice alerts, pickup game updates and reminders, and tournament game-day notices. Message frequency varies. Message and data rates may apply. Reply HELP for help, STOP to cancel. Consent is not required to play. <a href="/sms-terms/" target="_blank" rel="noopener">Text Terms</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy</a>.</span>
           </label>
-          <label class="agree sub-agree">
-            <input type="checkbox" id="adult">
-            <span class="atext">I am 18 or older. Text messages are only for members 18 or older.</span>
-          </label>
-          <span class="fld-err" id="err-adult" style="margin:-6px 0 12px 30px;"></span>
           <label class="agree">
             <input type="checkbox" id="dues">
             <span class="atext"><strong>Dues.</strong> I understand club dues are due at the start of the season, and my spot is confirmed once dues are paid.</span>
@@ -500,8 +494,8 @@ const CLUB_ROOT     = 'grass_club_matches';        // club roster lives here (ap
 const CLUB_PROFILES = 'grass_club_profiles';       // club profile detail node
 const CLUB_PASSWORDS = 'grass_club_passwords';     // emailPrefs live here; the worker reads {id}/emailPrefs.email
 // Stored alongside the consent timestamp. The box shows the same CourtSense Alerts wording
-// as the profile card, so it records the same version (courtsense-sms-v2).
-const SMS_CONSENT_VERSION = 'courtsense-sms-v2';
+// as the profile card, so it records the same version (courtsense-sms-v3).
+const SMS_CONSENT_VERSION = 'courtsense-sms-v3';
 
 const AUTH_WORKER  = 'https://courtsense-email-worker.markmcnees-479.workers.dev';
 const CLUB_APP_URL = '/fsu_grass/';                // where an existing club member logs in
@@ -594,7 +588,7 @@ function showNameTaken(res){
   const first = $('first'); if(first) first.focus();
 }
 function clearErrors(){
-  ['email','pw','first','last','gender','cell','ecphone','adult'].forEach(f => setFieldErr(f, ''));
+  ['email','pw','first','last','gender','cell','ecphone'].forEach(f => setFieldErr(f, ''));
   const fe = $('form-err'); if(fe){ fe.textContent = ''; }
 }
 
@@ -673,17 +667,12 @@ function validateBasics(){
   // Both phone fields are optional, but a filled one has to be storable.
   if(!validatePhoneField('cell','cell phone')) ok = false;
   if(!validatePhoneField('ecphone','emergency contact phone')) ok = false;
-  // Texts are optional, but a box checked for them only counts with the 18+ box.
-  if($('sms').checked && !$('adult').checked){
-    setFieldErr('adult','Check "I am 18 or older" to get text messages, or uncheck Text messages.');
-    ok = false;
-  }
   return ok;
 }
 
-// Text consent only stands when both boxes are checked.
+// The one text box says 18 or older and agrees to the texts. Unticked says nothing about age.
 function smsOptedIn(){
-  return !!($('sms') && $('sms').checked && $('adult') && $('adult').checked);
+  return !!($('sms') && $('sms').checked);
 }
 
 // Seed a Glicko-2 rating from a 0-10 TruVolley decimal, matching app.js
@@ -823,8 +812,8 @@ function showConfirm(){
     // release it now that the check-in has landed; otherwise their next login would re-stamp it.
     try { localStorage.removeItem('csPendingTryout_' + CLUB_ROOT); } catch(e){}
   }
-  // The sign-up success card: the 18 or older box means adult; unchecked is unknown.
-  if(window.csSignupSuccess) csSignupSuccess.render($('cs-ss-fsu-grass'), { page: 'fsu-grass', age: $('adult') && $('adult').checked ? 'adult' : 'unknown' });
+  // The sign-up success card: a ticked text box says 18 or older; unchecked is unknown.
+  if(window.csSignupSuccess) csSignupSuccess.render($('cs-ss-fsu-grass'), { page: 'fsu-grass', age: smsOptedIn() ? 'adult' : 'unknown' });
   $('signup-card').style.display = 'none';
   $('confirm-card').style.display = 'block';
   window.scrollTo({ top:0, behavior:'smooth' });
@@ -1109,7 +1098,7 @@ async function doJoin(){
       const displayName = (first + ' ' + last).trim();
       let res;
       try {
-        res = await CourtSenseAuth.createPlayer({ email: email, password: pw, displayName: displayName, city: 'Not set', skillLevel: 'Recreational', gender: val('gender'), adult: !!($('adult') && $('adult').checked), tenant: { slug: SLUG, name: TENANT_NAME } });
+        res = await CourtSenseAuth.createPlayer({ email: email, password: pw, displayName: displayName, city: 'Not set', skillLevel: 'Recreational', gender: val('gender'), adult: smsOptedIn(), tenant: { slug: SLUG, name: TENANT_NAME } });
       } catch(err){
         console.error('createPlayer threw', err);
         if($('form-err')) $('form-err').textContent = 'Unexpected error creating your account. Try again.';
