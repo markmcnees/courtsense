@@ -191,13 +191,24 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .set-block{display:flex;flex-direction:column;align-items:center;gap:4px;}
 .set-lbl{font-family:'Bebas Neue';font-size:11px;letter-spacing:1.5px;color:var(--gray);}
 .set-row{display:grid;grid-template-columns:1fr 12px 1fr;gap:4px;align-items:center;width:100%;}
-.set-num{width:100%;padding:10px 4px;border:1.5px solid var(--gray-light);border-radius:8px;font-family:'Bebas Neue';font-size:22px;text-align:center;background:var(--white);color:var(--black);min-height:48px;}
+.set-num{width:100%;padding:10px 4px;border:1.5px solid var(--gray-light);border-radius:8px;font-family:'Bebas Neue';font-size:22px;text-align:center;background:var(--white);color:var(--black);min-height:48px;-moz-appearance:textfield;appearance:textfield;}
+.set-num::-webkit-inner-spin-button,.set-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
 .set-num:focus{outline:none;border-color:var(--primary);background:var(--light);}
 .set-dash{text-align:center;color:var(--gray-light);font-family:'Bebas Neue';font-size:16px;}
 .forf-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
 .forf-btn{padding:11px 8px;background:#fffbeb;border:1.5px solid #d97706;color:#92400e;border-radius:10px;font-family:'Bebas Neue';font-size:12px;letter-spacing:1px;cursor:pointer;line-height:1.3;min-height:48px;}
 .forf-btn:active{filter:brightness(.92);}
 .score-form-actions{display:flex;gap:8px;}
+.wp{margin-bottom:12px;padding:10px 12px;background:var(--sand);border-radius:10px;}
+.wp-hd{font-weight:700;font-size:14px;}
+.wp-sub{font-size:12px;color:var(--gray);line-height:1.45;margin:2px 0 8px;}
+.wp-tm{font-size:12px;font-weight:700;color:var(--gray);margin:8px 0 6px;}
+.wp-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.wp-chip{min-height:44px;padding:8px 12px;border-radius:22px;border:1.5px solid var(--gray-light);background:var(--white);color:var(--black);font-family:'Barlow',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+.wp-chip.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+.rate-line{font-size:12px;color:var(--gray);margin-top:6px;line-height:1.45;}
+.rate-line.ok{color:var(--win);font-weight:600;}
+.ro-pl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;}
 
 /* STANDINGS */
 .tbl{width:100%;border-collapse:collapse;}
@@ -236,21 +247,23 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .card-admin-teams { order: 1; }
 .card-admin-roster{ order: 2; }
 .card-admin-links { order: 3; }
-.card-admin-settings{ order: 4; }
-.card-admin-poll  { order: 5; }
-.card-admin-sched { order: 6; }
-.card-admin-score { order: 7; }
-.card-admin-export{ order: 8; }
-.card-admin-archive{ order: 9; }
+.card-admin-players{ order: 4; }
+.card-admin-settings{ order: 5; }
+.card-admin-poll  { order: 6; }
+.card-admin-sched { order: 7; }
+.card-admin-score { order: 8; }
+.card-admin-export{ order: 9; }
+.card-admin-archive{ order: 10; }
 body.sched-locked .card-admin-score  { order: 1; }
 body.sched-locked .card-admin-sched  { order: 2; }
 body.sched-locked .card-admin-teams  { order: 3; }
 body.sched-locked .card-admin-roster { order: 4; }
 body.sched-locked .card-admin-links  { order: 5; }
-body.sched-locked .card-admin-settings{ order: 6; }
-body.sched-locked .card-admin-poll  { order: 7; }
-body.sched-locked .card-admin-export { order: 8; }
-body.sched-locked .card-admin-archive{ order: 9; }
+body.sched-locked .card-admin-players{ order: 6; }
+body.sched-locked .card-admin-settings{ order: 7; }
+body.sched-locked .card-admin-poll  { order: 8; }
+body.sched-locked .card-admin-export { order: 9; }
+body.sched-locked .card-admin-archive{ order: 10; }
 
 /* ADMIN LOCK SCREEN */
 .card-admin-lock{display:none;order:0;}
@@ -258,6 +271,7 @@ body.admin-locked .card-admin-lock{display:block;}
 body.admin-locked .card-admin-teams,
 body.admin-locked .card-admin-roster,
 body.admin-locked .card-admin-links,
+body.admin-locked .card-admin-players,
 body.admin-locked .card-admin-settings,
 body.admin-locked .card-admin-poll,
 body.admin-locked .card-admin-sched,
@@ -340,6 +354,8 @@ body.admin-locked .card-admin-archive{display:none;}
 </div>
 
 <div class="content">
+
+  <div id="team-join"></div>
 
   <div class="pane" id="pane-schedule">
     <div id="pub-sched-host"></div>
@@ -424,6 +440,13 @@ body.admin-locked .card-admin-archive{display:none;}
         <button class="btn btn-g btn-sm" onclick="lnReload()">Refresh</button>
       </div>
       <div id="linklist"><p style="font-size:13px;color:var(--gray);">Loading...</p></div>
+    </div>
+
+    <div class="card card-admin-players">
+      <div class="ctitle"><span class="bar"></span>Team players <span id="ro-cnt" style="font-size:13px;font-weight:400;color:var(--gray);margin-left:6px;"></span></div>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:12px;">Games count toward a player's CourtSense rating once they are on their team here. Send each captain their team link to share with teammates, or add players yourself.</p>
+      <div id="ro-left"></div>
+      <div id="ro-list"><p style="font-size:13px;color:var(--gray);">Loading...</p></div>
     </div>
 
     <div class="card card-admin-settings">
@@ -1067,6 +1090,7 @@ function refreshTab(which){
     // tab is actually open, and only for the active division.
     if(isAdminAuthed()) renderArchiveCard();
     if(isAdminAuthed()) renderLinkAccounts();
+    if(isAdminAuthed()) renderTeamPlayers();
     if(isAdminAuthed()) renderLeagueSettings();
     if(isAdminAuthed()) renderPollAdmin();
   }
@@ -1686,6 +1710,215 @@ function lnMetaHtml(x){
   return '<div style="font-size:11px;font-weight:400;color:var(--gray);margin-top:2px;">' + escapeHtml(parts.join(' · ')) + '</div>';
 }
 
+// TEAM PLAYERS AND RATINGS (admin tab, score entry)
+// Who is on each team, kept by the worker only (league_rosters), and which matches count
+// toward ratings (src/league-ratings.ts there). Saving a score saves the result first, as
+// always; then the players ticked in the form are sent and the worker rates each set. A
+// rating that fails never loses a score: the result card says it is not counted yet.
+let _ro = null;            // { div, sig, teams: {teamId: row}, played: {matchId: row}, leftover, min }
+let _roLoading = false, _roAgain = false, _roFind = null, _roResults = [], _roTimer = null;
+let _wp = {};              // 'div:matchId' -> { a: [accountId], b: [accountId] } ticked in an open form
+function roOn(){ return _ro && _ro.div === DIV ? _ro : null; }
+function renderTeamPlayers(){
+  if(!$('ro-list') || _roLoading || _roFind) return;
+  const R = roOn();
+  if(R && R.sig === lnRosterSig()){ return; }
+  roReload();
+}
+function roReload(){
+  if(!$('ro-list') || !isAdminAuthed()) return;
+  // A change while a load is out needs a second load, or the page keeps the older answer.
+  if(_roLoading){ _roAgain = true; return; }
+  const div = DIV;
+  _roLoading = true;
+  if(!roOn()) $('ro-list').innerHTML = '<p style="font-size:13px;color:var(--gray);">Loading...</p>';
+  lnRun('/league/rosters/list', { sub: div }, function(j){
+    if(div !== DIV){ _roAgain = true; return; }
+    const teams = {};
+    (j.teams || []).forEach(t => { teams[t.teamId] = t; });
+    _ro = { div: div, sig: lnRosterSig(), teams: teams, played: j.played || {}, leftover: j.leftover || 0, min: j.minKnown || 2 };
+    if(!_roFind) roDraw();
+    renderScoreEntry();
+  }).finally(function(){ _roLoading = false; if(_roAgain){ _roAgain = false; roReload(); } });
+}
+function roLink(code){ return 'https://courtsense.app/4v4/?team=' + code + '&src=4v4-team'; }
+function roDraw(){
+  const el = $('ro-list'), R = roOn(); if(!el || !R) return;
+  const rows = Object.values(R.teams).sort((x, y) => x.name.localeCompare(y.name));
+  const ready = rows.filter(t => t.players.length >= 4).length;
+  $('ro-cnt').textContent = rows.length ? (ready + ' of ' + rows.length + ' teams have 4 or more') : '';
+  $('ro-left').innerHTML = R.leftover ? '<div class="warn-banner">' + R.leftover + ' deleted match' + (R.leftover === 1 ? ' still counts' : 'es still count') + ' in ratings.'
+    + '<div style="margin-top:8px;"><button class="btn btn-g btn-sm" onclick="roUndoLeft()">Take ' + (R.leftover === 1 ? 'it' : 'them') + ' out</button></div></div>' : '';
+  if(!rows.length){ el.innerHTML = '<p style="font-size:13px;color:var(--gray);">No teams in this division yet.</p>'; return; }
+  el.innerHTML = rows.map(function(t){
+    const id = escapeHtml(t.teamId);
+    let h = '<div style="padding:12px 0;border-top:1px solid var(--sand-border);">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div class="team-name">' + escapeHtml(t.name) + '</div>'
+      + '<div style="display:flex;gap:6px;"><button class="btn btn-p btn-sm" onclick="roCopy(\'' + id + '\')">Copy team link</button>'
+      + '<button class="btn btn-g btn-sm" onclick="roOpenFind(\'' + id + '\')">Add player</button></div></div>';
+    h += t.players.length ? t.players.map(p => '<div class="ro-pl"><span>' + escapeHtml(p.name) + (p.captain ? ' <span style="color:var(--gray);font-size:12px;">captain</span>' : '') + '</span>'
+      + (p.captain ? '' : '<button class="btn btn-g btn-sm" aria-label="Remove ' + escapeHtml(p.name) + '" onclick="roRemove(\'' + id + '\',\'' + escapeHtml(p.accountId) + '\')">Remove</button>') + '</div>').join('')
+      : '<div style="font-size:13px;color:var(--gray);padding:4px 0;">No players yet.</div>';
+    if(_roFind === t.teamId){
+      h += '<div style="margin-top:8px;padding:10px;border:1.5px solid var(--sand-border);border-radius:10px;">'
+        + '<div style="display:flex;gap:8px;"><input class="inp" id="ro-q" placeholder="Type a name" style="flex:1;" oninput="roSearch(this.value)">'
+        + '<button class="btn btn-g btn-sm" onclick="roCloseFind()">Done</button></div><div id="ro-res" style="margin-top:8px;"></div></div>';
+    }
+    return h + '</div>';
+  }).join('');
+  if(_roFind && $('ro-q')) $('ro-q').focus();
+}
+function roCopy(id){
+  const R = roOn(), t = R && R.teams[id]; if(!t) return;
+  const url = roLink(t.code);
+  const done = () => toast('Link copied. Send it to the captain of ' + t.name + '.');
+  const show = () => { window.prompt('Copy this team link:', url); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, show);
+  else show();
+}
+function roOpenFind(id){ if(!requireAdmin('roFind:' + id)) return; _roFind = id; _roResults = []; roDraw(); }
+function roCloseFind(){ _roFind = null; _roResults = []; roDraw(); }
+function roSearch(v){
+  clearTimeout(_roTimer);
+  const q = String(v || '').trim(), box = $('ro-res');
+  const say = t => { if(box) box.innerHTML = '<div style="font-size:13px;color:var(--gray);">' + escapeHtml(t) + '</div>'; };
+  if(q.length < 2){ _roResults = []; say(q.length ? 'Keep typing...' : ''); return; }
+  _roTimer = setTimeout(function(){
+    lnRun('/league/links/search', { q: q }, function(j){
+      _roResults = Array.isArray(j.results) ? j.results : [];
+      if(!_roResults.length){ say('No accounts match that name. Send the team link so they can make a free account.'); return; }
+      if($('ro-res')) $('ro-res').innerHTML = _roResults.map((x, i) => '<button class="btn btn-g btn-sm" style="margin:0 6px 6px 0;text-align:left;" onclick="roPick(' + i + ')">' + escapeHtml(x.name) + lnMetaHtml(x) + '</button>').join('');
+    });
+  }, 300);
+}
+function roPick(i){
+  const x = _roResults[i], id = _roFind; if(!x || !id) return;
+  if(!requireAdmin('roPick:' + id)) return;
+  lnRun('/league/rosters/add', { sub: DIV, teamId: id, accountId: x.accountId }, function(j){
+    toast(j.already ? x.name + ' is already on the team' : x.name + ' added');
+    _roFind = null; _roResults = [];
+    roReload();
+  });
+}
+function roRemove(id, accountId){
+  const R = roOn(), t = R && R.teams[id], p = t && t.players.filter(x => x.accountId === accountId)[0]; if(!p) return;
+  if(!requireAdmin('roRemove:' + id)) return;
+  if(!confirm('Take ' + p.name + ' off ' + t.name + '? Games already played keep counting.')) return;
+  lnRun('/league/rosters/remove', { sub: DIV, teamId: id, accountId: accountId }, function(){ toast('Removed'); roReload(); });
+}
+function roUndoLeft(){
+  if(!requireAdmin('roUndoLeft')) return;
+  lnRun('/league/match/unrate', { sub: DIV, all: true }, function(j){ toast('Ratings put back for ' + j.undone + ' match' + (j.undone === 1 ? '' : 'es')); roReload(); });
+}
+
+// Who played, inside the score form. Starts from what was saved for this match, else who
+// played this team's latest match, else the whole team when it has four or fewer.
+function wpKey(mid){ return DIV + ':' + mid; }
+function wpStart(teamId, mid){
+  const R = roOn(), t = R && R.teams[teamId]; if(!t) return [];
+  const on = t.players.map(p => p.accountId);
+  const of = m => m.teamAId === teamId ? m.a : m.teamBId === teamId ? m.b : null;
+  const own = R.played[mid] && of(R.played[mid]);
+  if(own) return own.slice();
+  let last = null;
+  Object.values(R.played).forEach(m => { const x = of(m); if(x && x.length && (!last || m.recordedAt > last.at)) last = { at: m.recordedAt, ids: x }; });
+  if(last) return last.ids.filter(id => on.indexOf(id) >= 0);
+  return on.length <= 4 ? on : [];
+}
+function wpPicks(m){
+  const k = wpKey(m.id);
+  if(!_wp[k] && roOn()) _wp[k] = { a: wpStart(m.teamAId, m.id), b: wpStart(m.teamBId, m.id) };
+  return _wp[k] || null;
+}
+function wpHtml(m){
+  const R = roOn(); if(!R) return '';
+  const picks = wpPicks(m);
+  const side = (teamId, s) => {
+    const t = R.teams[teamId], name = escapeHtml(splitNameIcon(teamLabel(teamId)).cleanName);
+    const ps = (t && t.players) || [];
+    return '<div class="wp-tm">' + name + '</div>' + (ps.length
+      ? '<div class="wp-chips">' + ps.map(p => { const on = picks[s].indexOf(p.accountId) >= 0; return '<button type="button" class="wp-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="wpToggle(this,\'' + escapeHtml(m.id) + '\',\'' + s + '\',\'' + escapeHtml(p.accountId) + '\')">' + escapeHtml(p.name) + '</button>'; }).join('') + '</div>'
+      : '<div class="wp-sub">No players on this team yet. Add them under Team players.</div>');
+  };
+  return '<div class="wp"><div class="wp-hd">Who played?</div>'
+    + '<div class="wp-sub">Tap everyone who played, so the match counts toward their ratings. Leave out subs who are not listed. Each team needs at least ' + R.min + '.</div>'
+    + side(m.teamAId, 'a') + side(m.teamBId, 'b') + '</div>';
+}
+function wpToggle(btn, mid, s, id){
+  const p = _wp[wpKey(mid)]; if(!p) return;
+  const i = p[s].indexOf(id);
+  if(i >= 0) p[s].splice(i, 1); else p[s].push(id);
+  btn.classList.toggle('on', i < 0);
+  btn.setAttribute('aria-pressed', String(i < 0));
+}
+// The line under a saved result.
+function ratingLine(m, r){
+  const R = roOn(); if(!R) return '';
+  const p = R.played[m.id], line = (t, ok) => '<div class="rate-line' + (ok ? ' ok' : '') + '">' + escapeHtml(t) + '</div>';
+  if(p && p.recordedAt === r.recordedAt) return p.rated ? line('Counted toward ratings', true) : line('Not counted in ratings. ' + p.note);
+  if(p && p.rated) return line('Ratings still show the earlier version of this result. ' + (r.isForfeit ? 'Record the forfeit again to update them.' : 'Tap Edit and save it again to update them.'));
+  if(r.isForfeit) return line('Forfeits do not count in ratings.');
+  return line('Not counted in ratings yet. Tap Edit, pick who played, and save.');
+}
+// After a result is on file. Nothing to send when neither team has players and the match
+// never counted.
+function rateMatch(div, mid, result, picks){
+  const R = _ro && _ro.div === div ? _ro : null;
+  if(!R){ toast('Score saved. Team players did not load, so ratings have not moved yet.'); return; }
+  const had = R.played[mid], p = picks || { a: [], b: [] };
+  if(!had && !p.a.length && !p.b.length) return;
+  lnRun('/league/match/rate', { sub: div, matchId: mid, recordedAt: result.recordedAt, a: p.a, b: p.b }, function(j){
+    // Only now: if the call fails, Edit still shows who was ticked.
+    delete _wp[div + ':' + mid];
+    if(j.rated) toast('Ratings updated for ' + j.players + ' players' + (j.skipped && j.skipped.length ? '. Not matched to a rating: ' + j.skipped.join(', ') : ''));
+    else if(!result.isForfeit) toast('Score saved. Ratings not changed. ' + j.note);
+  }).finally(roReload);
+}
+
+// JOIN YOUR TEAM (the link a captain shares: /4v4/?team=CODE)
+let _tj = null;            // { code, team, sub, onTeam, error, busy }
+function tjBoot(){
+  const code = new URLSearchParams(location.search).get('team');
+  if(!code) return;
+  _tj = { code: code };
+  tjDraw();
+  Promise.race([_authReady, new Promise(function(r){ setTimeout(r, 6000); })]).then(tjLoad);
+}
+async function tjLoad(){
+  if(!_tj || _tj.joined) return;
+  const body = { code: _tj.code }, tok = pcToken(); if(tok) body.sessionToken = tok;
+  const res = await pcFetch('/league/team/info', body);
+  if(res.j && res.j.ok){ _tj.error = ''; _tj.team = res.j.teamName; _tj.onTeam = res.j.onTeam; if(_tj.sub !== res.j.sub){ _tj.sub = res.j.sub; if(DIV !== _tj.sub) switchDiv(_tj.sub); } }
+  else { _tj.team = ''; _tj.error = (res.j && res.j.error) || LA_MSG_NET; }
+  tjDraw();
+}
+function tjDraw(){
+  const el = $('team-join'); if(!el || !_tj) return;
+  const card = b => { el.innerHTML = '<div class="card" style="border:2px solid var(--accent);">' + b + '</div>'; };
+  const h = t => '<div style="font-weight:700;font-size:18px;margin-bottom:6px;">' + escapeHtml(t) + '</div>';
+  const p = t => '<p style="font-size:14px;line-height:1.5;margin-bottom:12px;">' + escapeHtml(t) + '</p>';
+  if(_tj.error){ card(h('Join your team') + p(_tj.error)); return; }
+  if(!_tj.team){ card(p('Opening your team link...')); return; }
+  const div = _tj.sub === 'comp' ? '4v4 Competitive' : '4v4 Rec';
+  if(_tj.onTeam){ card(h("You're on " + _tj.team) + p('Your ' + div + ' games now count toward your CourtSense rating.') + '<a class="btn btn-g btn-sm" style="text-decoration:none;display:inline-block;" href="/community/profile/">See my profile</a>'); return; }
+  const signedIn = !!pcToken();
+  card(h('Join ' + _tj.team) + p(div + '. Join your team and your league games count toward your one CourtSense rating.')
+    + '<button class="btn btn-a btn-w" id="tj-go" onclick="tjJoin()"' + (_tj.busy ? ' disabled' : '') + '>' + (signedIn ? 'Join as ' + escapeHtml(_lcName || 'me') : 'Sign in or create a free account') + '</button>'
+    + (signedIn ? '<button class="btn btn-g btn-w" style="margin-top:8px;" onclick="tjSwitch()">Not you? Switch account</button>' : ''));
+}
+async function tjJoin(){
+  if(!_tj || _tj.busy) return;
+  const tok = pcToken();
+  if(!tok){ if(window.CourtSenseAuth) CourtSenseAuth.showLogin(); return; }
+  _tj.busy = true; tjDraw();
+  const res = await pcFetch('/league/team/join', { code: _tj.code, sessionToken: tok });
+  _tj.busy = false;
+  if(res.j && res.j.ok){ _tj.onTeam = true; _tj.joined = true; }
+  else toast((res.j && res.j.error) || LA_MSG_NET);
+  tjDraw();
+}
+function tjSwitch(){ if(window.CourtSenseAuth) CourtSenseAuth.logout(); }
+
 // LEAGUE SETTINGS AND SCOREKEEPERS (admin tab)
 // Start time, venue and director email for weather calls, plus who may open a weather
 // poll. Stored in the worker only (league_settings), per division, through the same
@@ -1801,6 +2034,7 @@ function lnSet(id, accountId, via){
     toast(accountId ? 'Linked' : 'Unlinked');
     _lnFind = null; _lnResults = [];
     lnReload();
+    roReload();
   });
 }
 function lnConfirmAll(){
@@ -1811,6 +2045,7 @@ function lnConfirmAll(){
   lnRun('/league/links/confirm-all', { sub: DIV }, function(j){
     toast('Linked ' + (j.linked || 0) + ' captain' + (j.linked === 1 ? '' : 's'));
     lnReload();
+    roReload();
   });
 }
 
@@ -2820,6 +3055,8 @@ async function genSchedule(){
 
   _previewBannerDismissed = false;
   await writeSchedule(scheduleOut, { startDate, weeks, courts: courtPool, slots, park, nightDow, hadResults: rCount > 0, cycles, skippedByes: packed.skippedByes || [] });
+  // The old results are gone, so what they did to ratings goes too.
+  if(rCount > 0) lnRun('/league/match/unrate', { sub: DIV, all: true }, function(j){ if(j.undone) toast('Ratings put back for ' + j.undone + ' deleted match' + (j.undone === 1 ? '' : 'es')); }).finally(roReload);
   toast('Schedule generated (' + cycles + ' cycle' + (cycles===1?'':'s') + ', ' + pairings.length + ' matches).');
 }
 
@@ -4066,7 +4303,8 @@ function renderSeCard(weekNum, m){
       +   '<button class="btn btn-g btn-sm" onclick="editScore(\''+m.id+'\','+weekNum+')">Edit</button>'
       +   '<button class="btn btn-d btn-sm" onclick="deleteResult(\''+m.id+'\')">Delete</button>'
       + '</div>'
-      + '</div>';
+      + '</div>'
+      + ratingLine(m, r);
   }else{
     body = '<div style="margin-top:10px;display:flex;justify-content:flex-end;">'
       + '<button class="btn btn-p btn-sm" onclick="openScoreForm(\''+m.id+'\')">Enter Score</button>'
@@ -4101,6 +4339,7 @@ function renderScoreForm(m, weekNum){
     +   buildSetBlock(2, s2.a, s2.b, sc.set2.cap, m.id)
     +   buildSetBlock(3, s3.a, s3.b, sc.set3.cap, m.id)
     + '</div>'
+    + wpHtml(m)
     + '<div class="forf-row">'
     +   '<button class="forf-btn" onclick="recordForfeit(\''+m.id+'\',\''+m.teamAId+'\','+weekNum+')">Forfeit, '+escapeHtml(splitNameIcon(aName).cleanName)+' wins</button>'
     +   '<button class="forf-btn" onclick="recordForfeit(\''+m.id+'\',\''+m.teamBId+'\','+weekNum+')">Forfeit, '+escapeHtml(splitNameIcon(bName).cleanName)+' wins</button>'
@@ -4145,7 +4384,7 @@ function openScoreForm(mid){
 }
 function closeScoreForm(){
   const wasOpen = _seOpenId;
-  if(wasOpen) clearDraft(wasOpen);
+  if(wasOpen){ clearDraft(wasOpen); delete _wp[wpKey(wasOpen)]; }
   setSeOpenId(null);
   renderScoreEntry();
 }
@@ -4204,6 +4443,8 @@ async function saveScore(mid, weekNum){
   if(!beginScoreWrite(wKey)){ toast('Still saving that match. Give it a moment.'); return; }
   const setsTxt = setsRaw.map(s => s.a+'-'+s.b).join(', ');
   const subject = 'Week '+weekNum+', Round '+m.round+', Court '+m.court+': the score '+setsTxt;
+  // Held here because the form, and the division on screen, can change before a late save lands.
+  const div = DIV, played = wpPicks(m), picks = played ? { a: played.a.slice(), b: played.b.slice() } : null;
   // Optimistic local update + synchronous re-render so the save shows on the FIRST tap,
   // instead of waiting for the async Firebase .on('value') echo (the "save twice" feel).
   // The echo later re-applies the same data idempotently. Gated on the write landing:
@@ -4214,6 +4455,7 @@ async function saveScore(mid, weekNum){
     clearDraft(mid);
     if(_seOpenId === mid) setSeOpenId(null);
     renderScoreEntry();
+    rateMatch(div, mid, result, picks);
   };
   const outcome = await settleScoreWrite(fbSet(DIV+'/results/'+mid, result),
     { key:wKey, subject:subject, onLanded:after,
@@ -4250,10 +4492,14 @@ async function recordForfeit(mid, winnerId, weekNum){
   const wKey = '4v4:'+DIV+':'+mid;
   if(!beginScoreWrite(wKey)){ toast('Still saving that match. Give it a moment.'); return; }
   const subject = 'Week '+weekNum+', Round '+m.round+', Court '+m.court+': the forfeit for '+wName;
+  const div = DIV;
   const after = function(){
     clearDraft(mid);
+    delete _wp[div+':'+mid];
     if(_seOpenId === mid) setSeOpenId(null);
     renderScoreEntry();
+    // A score that counted and is now a forfeit comes out of the ratings.
+    if(_ro && _ro.div === div && _ro.played[mid]) rateMatch(div, mid, result, null);
   };
   const outcome = await settleScoreWrite(fbSet(DIV+'/results/'+mid, result),
     { key:wKey, subject:subject, onLanded:after,
@@ -4274,10 +4520,13 @@ async function deleteResult(mid){
   if(!beginScoreWrite(wKey)){ toast('Still working on that match. Give it a moment.'); return; }
   const wk = (r.weekNumber != null) ? ('Week '+r.weekNumber+': ') : '';
   const subject = wk+'the result for '+teamLabel(r.teamAId)+' against '+teamLabel(r.teamBId);
+  const div = DIV;
   const after = function(){
     clearDraft(mid);
+    delete _wp[div+':'+mid];
     if(_seOpenId === mid) setSeOpenId(null);
     renderScoreEntry();
+    lnRun('/league/match/unrate', { sub: div, matchId: mid }, function(j){ if(j.undone) toast('Result deleted. Ratings put back.'); }).finally(roReload);
   };
   const outcome = await settleScoreWrite(fbDel(DIV+'/results/'+mid),
     { key:wKey, subject:subject, onLanded:after,
@@ -4600,11 +4849,13 @@ function lcOnLogin(player){
   if(_lcPendingOpen){ _lcPendingOpen = false; openLeagueChat(); }
   else if(_lcOpen){ $('lc-as').textContent = _lcName ? ('Posting as ' + _lcName) : ''; }
   pcLoad(); // the weather poll card shows the signed-in player's vote
+  if(_tj) tjLoad();
 }
 function lcOnLogout(){
   _lcPid = null; _lcName = '';
   if(_lcOpen) closeLeagueChat();
   pcLoad();
+  if(_tj){ _tj.onTeam = false; _tj.joined = false; tjLoad(); }
 }
 
 function openLeagueChat(){
@@ -4712,6 +4963,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   renderSwatches();
   renderIcons();
   initFB();
+  tjBoot();
   // A session the worker still honors reopens the admin window silently.
   laRestore(LA_SCOPE).then(function(ok){ if(ok) _adminWindowFromSession(); });
   // Flush the open score form to its localStorage draft the moment the tab is hidden,
