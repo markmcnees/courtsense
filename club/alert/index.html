@@ -73,6 +73,7 @@ var CP = {
   },
   // A city or parks department (config.club.org 'city'): tournaments only, run by staff.
   isCity: function(cfg){ return CP.isNewClub(cfg) && cfg.club.org === 'city'; },
+  isIndoor: function(cfg){ return CP.isNewClub(cfg) && (cfg.club.sport || cfg.sport) === 'indoor'; },
   // The same words as the app's cityWords (a check keeps them equal).
   cityWords: function(s){
     return String(s==null?'':s)
@@ -172,10 +173,13 @@ function cpPaint(){
 function cpFail(){
   document.body.innerHTML = '<p style="padding:32px 16px;font-family:Barlow,system-ui,sans-serif;font-size:17px;text-align:center;">We could not load this page. Check your connection and refresh.</p>';
 }
-// A city's page: no partner board, and every line reads as a city's before it is painted.
+// The partner board is for beach and grass clubs: a city or an indoor club never shows it.
+function cpNoPartners(){
+  var st = document.createElement('style'); st.textContent = '.partner{display:none !important;}'; document.head.appendChild(st);
+}
+// A city's page: every line reads as a city's before it is painted.
 function cpCity(){
   document.documentElement.classList.add('city');
-  var st = document.createElement('style'); st.textContent = '.city .partner{display:none !important;}'; document.head.appendChild(st);
   var fix = function(n){
     if(n.nodeType === 3){ var w = CP.cityWords(n.nodeValue); if(w !== n.nodeValue) n.nodeValue = w; return; }
     if(n.nodeType === 1 && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) for(var c = n.firstChild; c; c = c.nextSibling) fix(c);
@@ -198,6 +202,7 @@ function cpStart(page, run){
     CLUB = { slug: slug, cfg: cfg, base: String(cfg.dbRoots.matches), name: CP.name(cfg), short: CP.short(cfg) };
     if(typeof SLUG !== 'undefined') SLUG = slug;
     cpPaint();
+    if(CP.isCity(cfg) || CP.isIndoor(cfg)) cpNoPartners();
     if(CP.isCity(cfg)) cpCity();
     run();
   }).catch(cpFail);
