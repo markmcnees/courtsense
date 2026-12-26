@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.284';
+const APP_VERSION='1.1.285';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -3021,7 +3021,7 @@ ${(HS_ACCOUNT_SIGNIN||_hsDemoOn())?'<div class="pv" id="parent-view" style="disp
     </div>
     <div id="lf-banner" style="border-radius:12px;padding:14px;margin-bottom:14px;"></div>
     <div id="lf-today" style="display:none;background:#ffffff;border:2px solid ${fanMainColor()};border-radius:14px;padding:14px;margin-bottom:14px;">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:${fanMainColor()};margin-bottom:10px;">&#x26A1; IN PROGRESS</div>
+      <div id="lf-today-label" style="font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:${fanMainColor()};margin-bottom:10px;">&#x26A1; IN PROGRESS</div>
       <div id="lf-today-courts"></div>
     </div>
     <div id="lf-upcoming-section" style="display:none;background:#ffffff;border:1px solid rgba(0,0,0,0.08);border-radius:14px;margin-bottom:14px;overflow:hidden;">
@@ -4687,6 +4687,7 @@ function hsGuestLive(k){
       if(_hsgIsEnded(res)){ _hsgEnded(); return; }
       var had=_hsg.msg[k]&&_hsg.msg[k].live;
       if(res.ok){ if(had){ delete _hsg.msg[k]; hsGuestRender(); } return; }
+      if(_hsg.msg[k]&&_hsg.msg[k].retry&&!_hsg.msg[k].live) return;   // a set that did not save matters more
       _hsg.msg[k]={ bad:true, live:true, t:res.kind==='offline'?'Live score not sent: no connection.':'Live score not sent.', retry:'hsGuestLive(\''+k.replace(/'/g,'')+'\')' };
       hsGuestRender();
     });
@@ -7462,7 +7463,7 @@ function refreshTab(id){
     case'players':renderPlayers();break;
     case'queens':renderQueens();break; // type value queens displays as Practice match
     case'gameday':buildAssignSlots();renderAssignments();break;
-    case'duals':if(typeof renderLiveAssignmentList==='function')renderLiveAssignmentList();break;
+    case'duals':if(typeof renderLiveAssignmentList==='function')renderLiveAssignmentList();if(typeof lsCardsSync==='function')lsCardsSync();break;
     case'dualhistory':renderDuals();renderPastLineups();break;
     case'scrimmage':renderExtMatches('scrimmage');break;
     case'goals':renderCoachGoals();break;
@@ -14687,6 +14688,44 @@ function applyLiveScoringToCounters(){
     }
   });
 }
+// Several phones can save sets on one court (a guest scorer, another coach), so an open court card
+// remembers which saved sets it was drawn from. lsCardsSync redraws a card once those change, and
+// saveLiveSet refuses to save from a card that is behind.
+function _lsMatchFor(a,idx){
+  const c=((a&&a.courts)||[])[idx];if(!c)return null;
+  const list=a.type==='scrimmage'?D.scrimmages:D.gamedays;
+  return list.find(m=>resMatchesCourt(m,a.date||td(),[c.p1,c.p2].filter(Boolean),a.id))||null;
+}
+function _lsSetsSig(m){
+  const sets=(m&&m.sets)||[];
+  return sets.length?sets.length+'|'+m.id+'|'+sets.map(s=>(s.scoreUs||0)+'-'+(s.scoreThem||0)).join(','):'0';
+}
+function lsCardsSync(){
+  const a=window._loadedAssignment;
+  if(!a||_dualCloseInProgress||a.type==='queens')return;
+  (a.courts||[]).forEach((c,idx)=>{
+    const card=document.getElementById('lc-card-'+idx);
+    if(!card||!card.dataset.sets)return;
+    const sig=_lsSetsSig(_lsMatchFor(a,idx));
+    if(card.dataset.sets===sig)return;
+    const added=parseInt(sig)>parseInt(card.dataset.sets);
+    const val=id=>{const el=document.getElementById(id);return el?el.value:null;};
+    let us=val('ls-us-'+idx),them=val('ls-them-'+idx);
+    const st=document.getElementById('lse-stats-'+idx),open=!!st&&st.style.display!=='none';
+    if(added){
+      // The set on the card was just saved: the next one starts clean, or from its own live score.
+      const live=lsView()[idx],mine=live&&live.date===td()&&live.setNum===parseInt(sig)+1;
+      us=mine?live.us:0;them=mine?live.them:0;
+      if(window._lseStats)delete window._lseStats[idx];
+    }
+    refreshSingleCourtCard(idx,a.date||td(),a.type==='scrimmage'?'scrimmages':'gamedays');
+    const u2=document.getElementById('ls-us-'+idx),t2=document.getElementById('ls-them-'+idx);
+    if(u2&&us!=null)u2.value=us;
+    if(t2&&them!=null)t2.value=them;
+    if(!added&&open)lseToggleStats(idx);
+  });
+}
+
 function renderLiveScoring(dateOverride,assignOverride){
   if(_dualCloseInProgress)return;
   const date=dateOverride||td();
@@ -14741,7 +14780,7 @@ function renderLiveScoring(dateOverride,assignOverride){
     const diffStr=ptDiff>0?'+'+ptDiff:String(ptDiff);
     const diffColor=ptDiff>0?'var(--green)':ptDiff<0?'var(--loss-red)':'var(--gray)';
 
-    h+=`<div class="live-court-card" id="lc-card-${idx}">
+    h+=`<div class="live-court-card" id="lc-card-${idx}" data-sets="${csEsc(_lsSetsSig(existingMatch))}">
       <div class="live-court-header">
         <div>
           <span class="court-badge court-${c.court}" style="font-size:15px;">${courtLabel}</span>
@@ -14922,6 +14961,13 @@ function lsInpChange(id){
 }
 
 function saveLiveSet(idx,p1,p2,date,court,subCourt,existingId,opponent,fbNode){
+  // A set saved on another phone since this card was drawn: show it, do not save over or beside it.
+  const _card=document.getElementById('lc-card-'+idx);
+  if(_card&&_card.dataset.sets&&_card.dataset.sets!==_lsSetsSig(_lsMatchFor(window._loadedAssignment,idx))){
+    lsCardsSync();
+    toast('This court just changed on another phone. Check the sets, then save again.');
+    return;
+  }
   const usEl=document.getElementById('ls-us-'+idx);
   const themEl=document.getElementById('ls-them-'+idx);
   const us=parseInt(usEl?.tagName==='INPUT'?usEl.value:usEl?.textContent);
@@ -14952,6 +14998,7 @@ function saveLiveSet(idx,p1,p2,date,court,subCourt,existingId,opponent,fbNode){
     fbSetResult(node,id,{id,date,court:parseInt(court),pair,opponent:opp,sets:[newSet],...(_aid?{assignmentId:_aid}:{})});
   }
   toast((us>them?'\u2713 Win':'\u2717 Loss')+', '+us+'-'+them+' saved');
+  if(window._lseStats)delete window._lseStats[idx]; // the next set counts its own stats
   // Immediately zero scores so user sees 0-0 right away (no need to hit minus)
   {const usR=document.getElementById('ls-us-'+idx);const themR=document.getElementById('ls-them-'+idx);
   if(usR)usR.value='0';if(themR)themR.value='0';}
@@ -15072,6 +15119,7 @@ function refreshSingleCourtCard(idx, date, fbNode){
   </div>`;
   }
   cardEl.innerHTML=inner;
+  cardEl.dataset.sets=_lsSetsSig(existingMatch);
 }
 
 function renderLiveScoringQueens(assignment, date, container){
@@ -30396,6 +30444,8 @@ function renderFans(){
   var tc=document.getElementById('lf-today'), tcc=document.getElementById('lf-today-courts');
   if(m.today&&!loading){
     if(tc) tc.style.display='block';
+    var tl=document.getElementById('lf-today-label');
+    if(tl) tl.textContent=(schedToday&&schedToday.us!=null&&schedToday.them!=null)?'COURT BY COURT':'\u26A1 IN PROGRESS';
     if(tcc){
       var rowsToday=(m.results||{})[today]||[];
       var liveByCt={};
