@@ -146,7 +146,11 @@ function cityWords(s){
     .replace(/\b(set by|own|your|Your|or) exec\b/g,'$1 staff').replace(/\bfor execs\b/g,'for staff').replace(/\bExec only\b/g,'Staff only')
     .replace(/\ba club (member|tournament)\b/g,'a $1').replace(/\bthe club app\b/g,'your app').replace(/\bfor this club\b/g,'here').replace(/\bthe club owner\b/g,'the owner').replace(/\bClub tournament\b/g,'Tournament').replace(/\bClub (Live|Court Scoring|Tournament)\b/g,'$1');
 }
-function newClubFeat(k){ return isNewClub()&&!!(SC.club.features&&SC.club.features[k]===true); }
+// An indoor club: teams of six by position, best of 3 or 5, and no player ratings. The beach and
+// grass tools (Kings Night, partners, pickup) are never on for it, whatever its config says.
+function ncIndoor(){ return isNewClub()&&(SC.club.sport||SC.sport)==='indoor'; }
+var NC_BEACH_FEATS={kingsNight:1,partners:1,pickup:1};
+function newClubFeat(k){ return isNewClub()&&!(ncIndoor()&&NC_BEACH_FEATS[k])&&!!(SC.club.features&&SC.club.features[k]===true); }
 // A new club's season line sport word (csClubSeasonLabel). Up here because the sign-in box is
 // built at load. coach-admin's csPreviewKit.SPORT_WORDS holds the same words (a check keeps them equal).
 const CLUB_SPORT_WORDS={beach:'Beach Volleyball', grass:'Grass Volleyball', indoor:'Volleyball'};
@@ -267,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.287';
+const APP_VERSION='1.1.288';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2410,7 +2414,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   <!-- ====== ROSTER ====== -->
     <div class="tab-content" id="tab-settings">
 <div class="card"><div class="card-title"><span class="bar"></span> Player Roster</div>
-      <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">Assign pair levels. Changes sync in real time.</p>${SC.tiersEnabled?'':'<a href="javascript:void(0)" onclick="_goHsImportTab()" style="display:inline-block;padding:10px 0;margin:-10px 0 4px;font-size:13px;font-weight:600;color:var(--blue);">+ Add Player</a>'}<div id="roster-list"></div></div>
+      <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">${ncIndoor()?'Tap a name to set a squad and positions.':'Assign pair levels.'} Changes sync in real time.</p>${SC.tiersEnabled?'':'<a href="javascript:void(0)" onclick="_goHsImportTab()" style="display:inline-block;padding:10px 0;margin:-10px 0 4px;font-size:13px;font-weight:600;color:var(--blue);">+ Add Player</a>'}<div id="roster-list"></div></div>
   <!-- Exec Access (per-exec logins): rendered by renderExecManagement, which
        no-ops for schools without account logins (SC.emailLogin false). -->
   <div id="exec-mgmt-card"></div>${isNewClub()?'<div id="club-settings-card"></div>':''}
@@ -2609,7 +2613,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
   <div class="pp-tab-bar">
     ${SC.tiersEnabled ? `
     <button class="pp-tab-btn active" onclick="switchPPTab('stats',this)">📋 My Info</button>
-    <button class="pp-tab-btn" onclick="switchPPTab('clublife',this)">🏖️ Club Life</button>
+    <button class="pp-tab-btn" onclick="switchPPTab('clublife',this)">${ncIndoor()?'🏐':'🏖️'} Club Life</button>
     ${ncShowTab('kings')?`<button class="pp-tab-btn" onclick="switchPPTab('kings',this)">👑 Kings Night</button>`:''}
     ${ncShowTab('messages')?`<button class="pp-tab-btn" onclick="switchPPTab('messages',this)">✉️ Messages <span id="pp-msg-unread" style="color:var(--red);font-weight:700;"></span></button>`:''}
     ${ncShowTab('live')?`<button class="pp-tab-btn" onclick="switchPPTab('live',this)">🏐 Live Scoring</button>`:''}
@@ -20000,7 +20004,7 @@ function tnDelHtml(t,esc){
     ?tnDelPlural(teams,'team','teams')+' ('+tnDelPlural(players,'player','players')+') '+(teams===1?'is':'are')+' registered. Their links stop working, and they are not told. Let your teams know if the tournament is really canceled.'
     :'No teams are registered.';
   var ok=tnDelNameOk(d.typed,p.name)&&!d.busy;
-  return wrap+box+'<div style="font-size:14px;line-height:1.6;">Delete <strong>'+esc(nm)+'</strong>? It disappears from '+(isCity()?'your app and the live page':'the club app, the live page, and the partner page')+'. '
+  return wrap+box+'<div style="font-size:14px;line-height:1.6;">Delete <strong>'+esc(nm)+'</strong>? It disappears from '+(isCity()?'your app and the live page':ncIndoor()?'the club app and the live page':'the club app, the live page, and the partner page')+'. '
     +esc(who)+' You can restore it from Recently deleted for 30 days. Type the tournament name to confirm.</div>'
     +'<label for="tn-del-name" style="display:block;font-size:12px;font-weight:700;color:var(--charcoal);margin:10px 0 4px;">Tournament name</label>'
     +'<input class="form-input" id="tn-del-name" value="'+esc(d.typed)+'" oninput="tnDelType(this.value)" autocomplete="off" autocapitalize="off" spellcheck="false"'+(d.busy?' disabled':'')
@@ -20118,7 +20122,8 @@ function tnTeamRows(t){
   return Object.keys(T).filter(function(k){ return !!T[k]; }).map(function(k){
     var x=T[k], players=tnArr(x.players).filter(function(p){ return p&&p.accountId; });
     var status=(x.status==='registered'||x.status==='incomplete'||x.status==='dropped')?x.status:'incomplete';
-    var ratings=players.map(function(p){ return tnPlayerRating(p.accountId); });
+    // Indoor games are not rated, so a beach rating a player brings never orders an indoor team.
+    var ratings=players.map(function(p){ return ncIndoor()?{value:null, label:''}:tnPlayerRating(p.accountId); });
     var tr=tnTeamRating(ratings.map(function(r){ return r.value; }));
     return {id:k, name:String(x.name||'Team'), divId:String(x.divId||''),
       division:(divs[x.divId]&&divs[x.divId].name)||'(removed division)', status:status,
@@ -20146,8 +20151,9 @@ function tnSeededRows(t){
 
 // ---- UI state -------------------------------------------------------------
 function tnSet(key,val){ _tnUi[key]=val; }
-function tnDivSet(key,val){ if(_tnUi.div) _tnUi.div[key]=val; }
+function tnDivSet(key,val){ var d=_tnUi.div; if(d){ var was=d[key]; d[key]=val; tnIndoorMpm(d,key,was); } }
 function tnPick(tid){ if(_tnDel.busy) return; _tnDel=tnDelDefaults(); _tnDelNote=''; _tnUi.tid=tid; _tnUi.div=null; _tnUi.move=null; _tnUi.swap=null; _tnUi.newOpen=false; _tnGd=tnGdDefaults(); tnCardRender(); }
+function tnSwapList(id){ _tnUi.swapList=id; tnCardRender(); }
 function tnToggleNew(open){ _tnUi.newOpen=!!open; tnCardRender(); }
 // Checks a schedule (meta-shaped). forOpen adds what opening registration needs: a deadline
 // in the future plus check-in and play start times. Returns a message, or '' when fine.
@@ -20287,10 +20293,25 @@ function tnCoedText(g,f){ g=+g||0; f=+f||0; return 'at least '+g+' guy'+(g===1?'
 function tnMerge(a,b){ Object.keys(b||{}).forEach(function(k){ a[k]=b[k]; }); return a; }
 
 // What a 6v6 division does not do yet, said wherever the exec picks the size.
-var TN_SIX_NOTE=isCity()?'6v6 games do not count toward player ratings.':'6v6 games do not count toward player ratings, and the division is not shown on the pickup partner page. Share the sign-up link instead.';
+var TN_SIX_NOTE=ncIndoor()?'Indoor games do not count toward player ratings.':isCity()?'6v6 games do not count toward player ratings.':'6v6 games do not count toward player ratings, and the division is not shown on the pickup partner page. Share the sign-up link instead.';
 // Default coed minimums by team size: 2s and 3s need one of each, 4s two of each, 6s three of each.
 function tnCoedDefault(size){ return +size===6?{minGuys:3, minGirls:3}:+size===4?{minGuys:2, minGirls:2}:{minGuys:1, minGirls:1}; }
+// Indoor: teams of six on a roster of up to 15, best of 3 to 25 with a deciding set to 15, no cap,
+// no technical timeout, and sides change between sets (and once, at 8, in the deciding set).
+var TN_ROSTER_CAP=ncIndoor()?15:12;
+var TN_INDOOR_DRAFT={teamSize:'6', rosterMax:'15', pBestOf:'3', pScoreTo:'25', pCap:'0', oBestOf:'3', oScoreTo:'25', oCap:'0',
+  pTto:'0', oTto:'0', pMpm:'60', oMpm:'60'};
+var TN_INDOOR_MPM={'1':'25','3':'60','5':'100'};
+// Changing an indoor format moves the minutes per match with it, unless the exec typed their own.
+function tnIndoorMpm(d,key,was){
+  var m=/^([po])BestOf$/.exec(key);
+  if(m&&ncIndoor()&&String(d[m[1]+'Mpm'])===TN_INDOOR_MPM[was]) d[m[1]+'Mpm']=TN_INDOOR_MPM[d[key]]||d[m[1]+'Mpm'];
+}
+var TN_BEST_OF=[['1','1 game'],['3','Best of 3']].concat(ncIndoor()?[['5','Best of 5']]:[]);
 function tnNewDivDraft(){
+  return Object.assign(tnBaseDivDraft(),ncIndoor()?TN_INDOOR_DRAFT:{},ncIndoor()?{minGuys:'3', minGirls:'3'}:{});
+}
+function tnBaseDivDraft(){
   return {divId:'', name:'', category:'coed', teamSize:'4', rosterMax:'4', minGuys:'2', minGirls:'2',
     courts:'1, 2', poolCount:'2', advancePerPool:'2',
     pBestOf:'1', pScoreTo:'21', pCap:'0', pThird:'15', oBestOf:'1', oScoreTo:'21', oCap:'0', oThird:'15',
@@ -20320,7 +20341,7 @@ function tnCancelDiv(){ _tnUi.div=null; tnCardRender(); }
 // resets those two to match. Each stays editable afterwards.
 function tnDivSize(v){
   if(!_tnUi.div) return;
-  _tnUi.div.teamSize=v; _tnUi.div.rosterMax=v;
+  _tnUi.div.teamSize=v; _tnUi.div.rosterMax=(ncIndoor()&&+v===6)?String(TN_ROSTER_CAP):v;
   var c=tnCoedDefault(v); _tnUi.div.minGuys=String(c.minGuys); _tnUi.div.minGirls=String(c.minGirls);
   tnCardRender();
 }
@@ -20529,8 +20550,8 @@ function tnDivFromDraft(d){
   if(name.length>40){ return {error:'Keep the division name to 40 characters or fewer'}; }
   var size=tnIntIn(d.teamSize,2,6);
   if(!size||size===5){ return {error:'Team size must be 2, 3, 4, or 6'}; }
-  var rmax=tnIntIn(d.rosterMax,size,12);
-  if(rmax==null){ return {error:'Roster max must be at least the team size ('+size+') and at most 12'}; }
+  var rmax=tnIntIn(d.rosterMax,size,TN_ROSTER_CAP);
+  if(rmax==null){ return {error:'Roster max must be at least the team size ('+size+') and at most '+TN_ROSTER_CAP}; }
   var courts=String(d.courts||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
   var courtNums=courts.map(function(s){ return tnIntIn(s,1,99); });
   if(!courtNums.length||courtNums.some(function(n){ return n==null; })){ return {error:'Courts must be numbers, separated by commas'}; }
@@ -20538,14 +20559,15 @@ function tnDivFromDraft(d){
   var poolCount=tnIntIn(d.poolCount,1,16), adv=tnIntIn(d.advancePerPool,1,16);
   if(!poolCount||!adv){ return {error:'Pools and teams advancing must be whole numbers, 1 or more'}; }
   var fmt=function(pre,label){
-    var bo=d[pre+'BestOf']==='3'?3:1, to=tnIntIn(d[pre+'ScoreTo'],1,50), cap=tnIntIn(d[pre+'Cap'],0,99), third=tnIntIn(d[pre+'Third'],1,50);
+    var bo=tnBestOf({bestOf:d[pre+'BestOf']}), to=tnIntIn(d[pre+'ScoreTo'],1,50), cap=tnIntIn(d[pre+'Cap'],0,99), third=tnIntIn(d[pre+'Third'],1,50);
     if(!to||cap==null||!third){ return {error:label+' scoring needs whole numbers'}; }
     if(cap&&cap<to){ return {error:label+' cap must be 0 (no cap) or at least the score to '+to}; }
+    var mpm=d[pre+'Mpm']==null||d[pre+'Mpm']===''?tnMinutesPerMatch({bestOf:bo}):tnIntIn(d[pre+'Mpm'],5,180);
+    if(!mpm){ return {error:label+' minutes per match should be 5 to 180'}; }
+    if(ncIndoor()) return {bestOf:bo, scoreTo:to, cap:cap, thirdSetTo:third, switchEvery:0, thirdSetSwitchEvery:0, deciderSwitchAt:Math.ceil(third/2), tto:false, minutesPerMatch:mpm};
     var sw=tnIntIn(d[pre+'Switch'],1,50), sw3=tnIntIn(d[pre+'Switch3'],1,50), ttoAt=tnIntIn(d[pre+'TtoAt'],1,99);
     if(!sw||!sw3){ return {error:label+' side switches need a whole number of points, 1 or more'}; }
     if(!ttoAt){ return {error:label+' technical timeout needs a whole number of combined points'}; }
-    var mpm=d[pre+'Mpm']==null||d[pre+'Mpm']===''?(bo===3?45:20):tnIntIn(d[pre+'Mpm'],5,180);
-    if(!mpm){ return {error:label+' minutes per match should be 5 to 180'}; }
     return {bestOf:bo, scoreTo:to, cap:cap, thirdSetTo:third, switchEvery:sw, thirdSetSwitchEvery:sw3, tto:d[pre+'Tto']!=='0', ttoAt:ttoAt, minutesPerMatch:mpm};
   };
   var pool=fmt('p','Pool'); if(pool.error) return pool;
@@ -20756,16 +20778,17 @@ async function tnExport(){
   // no email or phone to begin with.
   var most=rows.reduce(function(n,r){ return Math.max(n,r.players.length); },4);
   var pcols=[], rcols=[]; for(var i=1;i<=most;i++){ var c=i<=4?'Player '+i:'Sub '+(i-4); pcols.push(c); rcols.push(c+' rating'); }
-  var mixed=[]; pcols.forEach(function(c,i){ mixed.push(c, rcols[i]); });
+  var noRate=ncIndoor(), mixed=[]; pcols.forEach(function(c,i){ mixed.push(c); if(!noRate) mixed.push(rcols[i]); });
   // Entry fee paid, for a tournament with a fee, read fresh. Left out if it cannot be read.
   var paid=tnHasPay(t.meta)?await csWorkerPost('/club/tournament-paid',{slug:TN_SLUG, exec:tnScToken(), tid:_tnUi.tid}):null;
   if(paid&&!paid.ok){ paid=null; toast('Who has paid did not load, so that column is left out'); }
-  var header=['Seed','Team','Division','Status'].concat(paid?['Paid']:[]).concat(['Team rating','Rated']).concat(mixed).concat(['Guys','Girls']);
+  var header=['Seed','Team','Division','Status'].concat(paid?['Paid']:[]).concat(noRate?[]:['Team rating','Rated']).concat(mixed).concat(['Guys','Girls']);
   var out=rows.map(function(r){
     var o={'Seed':r.seed||'', 'Team':r.name, 'Division':r.division, 'Status':r.status,
       'Team rating':r.teamRating!=null?r.teamRating:'Unrated', 'Rated':r.rated+' of '+r.total};
     pcols.forEach(function(c,i){ o[c]=r.players[i]||''; o[rcols[i]]=r.players[i]?(r.ratingLabels[i]||'Unrated'):''; });
     o['Guys']=r.guys; o['Girls']=r.girls;
+    if(noRate) ['Team rating','Rated'].concat(rcols).forEach(function(c){ delete o[c]; });
     if(paid) o['Paid']=paid.j.paid.indexOf(r.id)>=0?'Yes':'No';
     return o;
   });
@@ -21078,7 +21101,7 @@ function tnGdReset(seedsToo){
   if(!Object.keys(rel).length){ toast(seedsToo?'No seeds or pools to reset':'No pools to reset'); return; }
   var name=(tnDivs(t)[divId]||{}).name||'this division';
   var msg=seedsToo
-    ?'Reset seeds for '+name+'? This clears its seeds and its pools, schedule and any saved playoffs. Teams go back to rating order. You can undo this once.'
+    ?'Reset seeds for '+name+'? This clears its seeds and its pools, schedule and any saved playoffs. Teams go back to '+(ncIndoor()?'name':'rating')+' order. You can undo this once.'
     :'Reset pools for '+name+'? This clears its pools, schedule and any saved playoffs. Seeds and pool settings stay. You can undo this once.';
   if(!window.confirm(msg)) return;
   var tid=_tnUi.tid, u=tnGdWithPrev(t,tid,divId,rel);
@@ -21153,7 +21176,7 @@ function tnGdMatch(t,mid){
 function tnGdEdit(mid){
   var t=tnCur(); if(!t) return;
   var hit=tnGdMatch(t,mid); if(!hit||!hit.m.t1||!hit.m.t2) return;
-  var fmt=tnGdFmt(t,hit.divId,hit.phase), n=(+fmt.bestOf===3)?3:1, r=tnGdResults(t)[mid], sets=[];
+  var fmt=tnGdFmt(t,hit.divId,hit.phase), n=tnBestOf(fmt), r=tnGdResults(t)[mid], sets=[];
   for(var i=0;i<n;i++){ var s=r&&tnArr(r.sets)[i]; sets.push({a:s?String(s.a):'', b:s?String(s.b):''}); }
   // base: the score this edit started from, so a save never replaces one saved meanwhile.
   _tnGd.edit={mid:mid, sets:sets, base:tnScoreKey(r)};
@@ -21286,7 +21309,7 @@ function tnGdHtml(t,h){
     var r=rowsById[id]||{};
     return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border,#f0f0f0);">'
       +'<span style="font-weight:700;color:var(--red);min-width:28px;">#'+(i+1)+'</span>'
-      +'<span style="flex:1;font-size:14px;">'+nm(id)+' <span style="color:var(--gray);font-size:12px;">'+(r.teamRating!=null?r.teamRating:'Unrated')+'</span></span>'
+      +'<span style="flex:1;font-size:14px;">'+nm(id)+(ncIndoor()?'':' <span style="color:var(--gray);font-size:12px;">'+(r.teamRating!=null?r.teamRating:'Unrated')+'</span>')+'</span>'
       +(hasPools?'':btn('↑','tnGdMove('+i+',-1)',false,i===0?'opacity:.4;':'')+btn('↓','tnGdMove('+i+',1)',false,i===order.length-1?'opacity:.4;':''))
       +'</div>';
   }).join('');
@@ -21360,7 +21383,7 @@ function tnGdPoolsHtml(t,pools,R,esc,rowsById,scoring,btn,div,seedOf){
     if(!btn){
       h+='<div style="font-size:13px;margin:4px 0 6px;">'+teamIds.map(function(id){
         var r=rowsById[id]||{}, seed=seedOf?seedOf[id]:(T[id]&&T[id].seed);
-        return (seed?'<strong style="color:var(--red);">#'+seed+'</strong> ':'')+nm(id)+' <span style="color:var(--gray);font-size:12px;">('+(r.teamRating!=null?r.teamRating:'Unrated')+')</span>';
+        return (seed?'<strong style="color:var(--red);">#'+seed+'</strong> ':'')+nm(id)+(ncIndoor()?'':' <span style="color:var(--gray);font-size:12px;">('+(r.teamRating!=null?r.teamRating:'Unrated')+')</span>');
       }).join(', ')+'</div>';
     }
     if(btn&&div){
@@ -21713,6 +21736,7 @@ function tnRateTimes(t){
 function tnRateCheck(t,mid){
   var r=tnGdResults(t)[mid], T=tnTeams(t), divId=tnDivOfMid(t,mid), skip=function(n){ return {kind:'skip', note:n}; };
   if(!r) return skip('No score');
+  if(ncIndoor()) return skip('Indoor games are not rated');
   if(!divId) return skip('Not in a division');
   var div=tnDivs(t)[divId]||{}, size=+div.teamSize||2, rest=mid.slice(divId.length+1);
   var fmt=tnGdFmt(t,divId,/^(po|de|si)-/.test(rest)?'playoff':'pool');
@@ -21892,6 +21916,7 @@ async function tnRateTournament(tid){
       }
       t.meta.status='final';
     }
+    if(ncIndoor()) return sum; // indoor games never touch ratings, so ending is all there is
     if(!db||!window.Ratings||typeof Ratings.applyGame!=='function'){ sum.errors.push('Tournament ended. Ratings are unavailable right now, so use Retry ratings later.'); return sum; }
     var fresh=await pcLoadRatings(); if(!fresh) fresh=await pcLoadRatings();
     if(!fresh){ sum.errors.push('Tournament ended. Ratings could not be read, so use Retry ratings later.'); return sum; }
@@ -21958,12 +21983,12 @@ function tnEndCancel(){ _tnEnd.preview=null; tnCardRender(); }
 function tnEndConfirm(){
   var t=tnCur(), pv=_tnEnd.preview; if(!t||!pv||pv.loading||_tnEnd.running) return;
   if(pv.open.length&&!window.confirm('Not every bracket is finished:\n'+pv.open.join('\n')+'\n\nEnd the tournament anyway? Scoring closes for everyone and this cannot be undone.')) return;
-  if(!pv.open.length&&!window.confirm('End the tournament and rate '+pv.games+' game'+(pv.games===1?'':'s')+'? Scoring closes for everyone.')) return;
+  if(!pv.open.length&&!window.confirm(ncIndoor()?'End the tournament? Scoring closes for everyone.':'End the tournament and rate '+pv.games+' game'+(pv.games===1?'':'s')+'? Scoring closes for everyone.')) return;
   var tid=_tnUi.tid;
   _tnEnd.preview=null; _tnEnd.running=true; tnCardRender();
   tnRateTournament(tid).then(function(sum){
     _tnEnd.running=false; _tnEnd.summary=sum;
-    if(!sum.errors.length) toast('Tournament ended and ratings updated');
+    if(!sum.errors.length) toast(ncIndoor()?'Tournament ended':'Tournament ended and ratings updated');
     tnCardRender();
   });
 }
@@ -21978,9 +22003,9 @@ function tnRateCounts(t){
 }
 function tnEndHtml(t,h){
   var esc=h.esc, btn=h.btn, st=t.meta.status, html='<div style="border-top:1px solid var(--border,#eee);margin-top:16px;padding-top:12px;"><div style="font-weight:700;font-size:15px;">End tournament</div>';
-  if(_tnEnd.running) return html+'<div style="font-size:13px;margin-top:6px;">Rating games now. Keep this page open until it finishes.</div></div>';
+  if(_tnEnd.running) return html+'<div style="font-size:13px;margin-top:6px;">'+(ncIndoor()?'Ending the tournament.':'Rating games now.')+' Keep this page open until it finishes.</div></div>';
   if(st!=='final'){
-    html+='<div style="font-size:12px;color:var(--gray);line-height:1.5;margin:4px 0 8px;">Closes scoring for everyone, shows final results on the live page, and rates every finished set. 3s count as half a game and 4s as a quarter. Exec only.</div>';
+    html+='<div style="font-size:12px;color:var(--gray);line-height:1.5;margin:4px 0 8px;">Closes scoring for everyone, shows final results on the live page'+(ncIndoor()?'. Indoor games do not count toward player ratings.':', and rates every finished set. 3s count as half a game and 4s as a quarter.')+' Exec only.</div>';
     var pv=_tnEnd.preview;
     // Primary once every bracket has a champion; before that it still works, with the strong confirm.
     if(!pv) return html+btn('End tournament','tnEndStart()',true,tnEndOpenBrackets(t).length?'':'background:var(--red);color:var(--on-red);')+'</div>';
@@ -21988,6 +22013,7 @@ function tnEndHtml(t,h){
     html+='<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;">';
     if(pv.open.length) html+='<div style="color:#8a4b08;font-weight:700;">Not finished: '+pv.open.map(esc).join('; ')+'</div>';
     if(pv.unscored) html+='<div style="color:#8a4b08;">'+pv.unscored+' pool match'+(pv.unscored===1?' has':'es have')+' no score.</div>';
+    if(ncIndoor()) return html+(pv.open.length||pv.unscored?'':'Every match is finished.')+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">'+btn('Confirm: end tournament','tnEndConfirm()',true)+btn('Cancel','tnEndCancel()',false)+'</div></div>';
     if(!pv.ratingsOk) html+='<div style="color:var(--red);">Ratings could not be read right now. Ending still works; use Retry ratings later.</div>';
     html+='<div><strong>'+pv.games+'</strong> game'+(pv.games===1?'':'s')+' to rate from '+pv.results+' match'+(pv.results===1?'':'es')+(pv.fresh?', '+pv.fresh+' new rating record'+(pv.fresh===1?'':'s'):'')+'.</div>'
       +tnGroupedHtml(pv.deferredList,'deferred',esc)+(pv.deferred?'<div style="color:#555;">Deferred results are kept and rate later.</div>':'')
@@ -21996,8 +22022,9 @@ function tnEndHtml(t,h){
     return html+'</div>';
   }
   var c=tnRateCounts(t), s=_tnEnd.summary;
-  html+='<div style="font-size:15px;font-weight:800;margin:6px 0 2px;color:#1e7e34;">Tournament ended</div>'
-    +'<div style="font-size:13px;margin:2px 0 6px;line-height:1.6;">Results: '+c.rated+' rated'+(c.partial?', '+c.partial+' partly rated':'')+(c.deferred?', '+c.deferred+' deferred':'')+(c.skipped?', '+c.skipped+' skipped':'')+(c.left?', <strong>'+c.left+' not rated yet</strong>':'')+'.</div>';
+  html+='<div style="font-size:15px;font-weight:800;margin:6px 0 2px;color:#1e7e34;">Tournament ended</div>';
+  if(ncIndoor()) return html+(s&&s.errors.length?'<div style="color:var(--red);font-weight:700;font-size:13px;">'+s.errors.map(esc).join('<br>')+'</div>':'')+'</div>';
+  html+='<div style="font-size:13px;margin:2px 0 6px;line-height:1.6;">Results: '+c.rated+' rated'+(c.partial?', '+c.partial+' partly rated':'')+(c.deferred?', '+c.deferred+' deferred':'')+(c.skipped?', '+c.skipped+' skipped':'')+(c.left?', <strong>'+c.left+' not rated yet</strong>':'')+'.</div>';
   if(s){
     html+='<div style="background:#f6f6f6;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;">'
       +'<div><strong>This run:</strong> '+s.rated+' match'+(s.rated===1?'':'es')+' rated ('+s.games+' new game'+(s.games===1?'':'s')+')'+(s.partial?', '+s.partial+' partly':'')+'.</div>'
@@ -22039,20 +22066,27 @@ var TN_PRESETS=[
   {key:'womens6', label:"Women's 6s", name:"Women's 6s", d:{category:'womens', teamSize:'6', rosterMax:'10'}},
   {key:'coed6', label:'Coed 6s', name:'Coed 6s', d:{category:'coed', teamSize:'6', rosterMax:'10', minGuys:'3', minGirls:'3'}}
 ];
+// An indoor club starts from its own three; the beach and grass sizes are not offered.
+var TN_INDOOR_PRESETS=[
+  {key:'mens6', label:"Men's", name:"Men's", d:{category:'mens'}},
+  {key:'womens6', label:"Women's", name:"Women's", d:{category:'womens'}},
+  {key:'coed6', label:'Coed', name:'Coed', d:{category:'coed', minGuys:'3', minGirls:'3'}}
+];
+function tnPresets(){ return ncIndoor()?TN_INDOOR_PRESETS:TN_PRESETS; }
 var TN_HELP={
   expected:'Your best guess. It is only used for the day at a glance.',
-  teamSize:'Players on the sand for each team.',
+  teamSize:'Players on the '+(ncIndoor()?'court':'sand')+' for each team.',
   rosterMax:'Players a team can list, subs included.',
   coed:'The fewest guys and girls each team must have on its roster.',
   courts:'Court numbers this division can use, separated by commas.',
   pools:'Teams are split into pools of about this size and play everyone in their pool once.',
-  seeding:'Seeds decide pools and the bracket. Teams start in rating order and you can adjust them before pools are saved.',
+  seeding:'Seeds decide pools and the bracket. Teams start in '+(ncIndoor()?'name':'rating')+' order and you can adjust them before pools are saved.',
   refs:'Work refs: in pool play a team sitting out that wave refs. In playoffs the loser of the last match on a court refs the next one there.',
   advance:'How many teams from each pool move on to the playoffs.',
-  bestOf:'One game, or best of 3 sets.',
+  bestOf:ncIndoor()?'One game, best of 3 sets, or best of 5.':'One game, or best of 3 sets.',
   scoreTo:'Points needed to win a set.',
   cap:'A cap ends a set at that score even without a 2 point lead. 0 means no cap.',
-  third:'In a best of 3 match the third set is shorter. This is what it plays to.',
+  third:ncIndoor()?'The last set of a best of 3 or best of 5 is shorter. This is what it plays to.':'In a best of 3 match the third set is shorter. This is what it plays to.',
   format:'Single elimination: one loss and you are out. Double elimination: out after a second loss, and a longer day.',
   thirdPlace:'The two semifinal losers play one more match for third.',
   finalReset:'In double elimination, if the losers bracket team wins the final, one more match decides it.',
@@ -22061,10 +22095,10 @@ var TN_HELP={
   tto:'A short break once in sets 1 and 2 at this combined score.',
   mpm:'Only used to estimate times. Count warm up and changeover.'
 };
-var _tnWiz=null;
+var _tnWiz=null, TN_NAME_EG=ncIndoor()?'Spring Classic':'Fall Grass Classic';
 function tnWizNewDiv(preset){
-  var p=TN_PRESETS.filter(function(x){ return x.key===preset; })[0];
-  var d=Object.assign(tnNewDivDraft(), {expected:'8', preset:p?p.key:'custom'}, TN_PRESET_BASE, p?p.d:{});
+  var p=tnPresets().filter(function(x){ return x.key===preset; })[0];
+  var d=Object.assign(tnNewDivDraft(), {expected:'8', preset:p?p.key:'custom'}, TN_PRESET_BASE, ncIndoor()?TN_INDOOR_DRAFT:{}, p?p.d:{});
   d.name=p?p.name:'';
   return d;
 }
@@ -22083,7 +22117,7 @@ function tnWizClose(){ if(_tnWiz&&(_tnWiz.b.name||_tnWiz.divs.length)&&!window.c
 function tnWizSet(path,v,redraw){
   var w=_tnWiz; if(!w) return;
   var p=path.split('.');
-  if(p[0]==='d'){ var d=w.divs[w.idx]; if(d) d[p[1]]=v; }
+  if(p[0]==='d'){ var d=w.divs[w.idx]; if(d){ var was=d[p[1]]; d[p[1]]=v; tnIndoorMpm(d,p[1],was); } }
   else if(p.length===2) w[p[0]][p[1]]=v;
   else w[p[0]]=v;
   // Only step 4 shows anything worked out from its fields. On the other steps a redraw would
@@ -22199,7 +22233,7 @@ function tnDayGlanceHtml(divDrafts,sched,esc,meta){
   if(!sched.start) return '<div style="font-size:13px;color:var(--gray);">Add a play start time to see the day at a glance.</div>';
   var latest=null, lines=divDrafts.map(function(d){
     var courts=String(d.courts||'').split(',').map(function(x){ return tnIntIn(x.trim(),1,99); }).filter(function(x){ return x!=null; });
-    var fmtOf=function(pre){ return {bestOf:d[pre+'BestOf']==='3'?3:1, minutesPerMatch:tnIntIn(d[pre+'Mpm'],5,180)||undefined}; };
+    var fmtOf=function(pre){ return {bestOf:tnBestOf({bestOf:d[pre+'BestOf']}), minutesPerMatch:tnIntIn(d[pre+'Mpm'],5,180)||undefined}; };
     var po=Object.assign(fmtOf('o'),{format:d.oFormat, thirdPlace:d.oThirdPlace==='1', finalReset:d.oReset==='1', silver:d.oSilver==='1', silverThirdPlace:d.oSilverThird==='1'});
     var ck=tnDivClock(meta,{day:d.day, playoffDay:d.playoffDay||null});
     var e=tnEstimateDay({teams:tnIntIn(d.expected,2,64)||8, poolSize:tnIntIn(d.poolSize,2,12)||4, adv:tnIntIn(d.advancePerPool,1,16)||2, courts:courts, startTime:ck.startTime||sched.start, dayOffset:ck.dayOffset, playoffAt:ck.playoffAt, pool:fmtOf('p'), playoff:po});
@@ -22235,9 +22269,9 @@ function tnWizHtml(h){
       return '<span title="'+esc(x)+'" style="width:12px;height:12px;border-radius:50%;background:'+(i+1<=s?'var(--red)':'#d9c7cb')+';display:inline-block;"></span>';
     }).join('')+'</div>';
   if(s===1){
-    html+=field('tn-w-name','Tournament name',w.b.name,'b.name',' maxlength="80" placeholder="Fall Grass Classic"')
+    html+=field('tn-w-name','Tournament name',w.b.name,'b.name',' maxlength="80" placeholder="'+TN_NAME_EG+'"')
       +typed('date','tn-w-date','Date',w.b.date,'b.date')
-      +field('tn-w-loc','Location',w.b.loc,'b.loc',isCity()?' maxlength="80"':' maxlength="80" placeholder="Langford Green"')
+      +field('tn-w-loc','Location',w.b.loc,'b.loc',isCity()||ncIndoor()?' maxlength="80"':' maxlength="80" placeholder="Langford Green"')
       +field('tn-w-addr','Address <span style="font-weight:400;color:var(--gray);">(optional)</span>',w.b.addr,'b.addr',' maxlength="200"')
       +(isNewClub()?tnPayFields(w.b,'tn-w-',function(k){ return "tnWizSet('b."+k+"',this.value)"; },'if(_tnWiz)_tnWiz.payOpen=this.open',w.payOpen,{esc:esc, inp:inp, lbl:lbl}):'');
   } else if(s===2){
@@ -22248,7 +22282,7 @@ function tnWizHtml(h){
         +btn('Remove','tnWizRemoveDiv('+i+')',false)+'</div>';
     }).join('');
     html+='<div style="font-weight:700;font-size:13px;margin-top:8px;">Add a division</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">'
-      +TN_PRESETS.map(function(p){ return btn(esc(p.label),"tnWizAddDiv('"+p.key+"')",false); }).join('')+btn('Custom',"tnWizAddDiv('')",false)+'</div>';
+      +tnPresets().map(function(p){ return btn(esc(p.label),"tnWizAddDiv('"+p.key+"')",false); }).join('')+btn('Custom',"tnWizAddDiv('')",false)+'</div>';
   } else if(s===3){
     if(w.sched.more.length) html+='<div style="font-size:13px;color:var(--gray);">One sign-up deadline covers every day.</div>';
     html+=typed('date','tn-w-regdate','Registration closes',w.sched.regDate||tnDayBefore(w.b.date),'sched.regDate')
@@ -22277,12 +22311,12 @@ function tnWizHtml(h){
       +'<div style="font-weight:700;font-size:13px;margin-top:12px;">Pool play</div><div style="font-size:12px;color:var(--gray);">Seeding and work refs are automatic.</div>'+help('seeding')+help('refs')
       +field('tn-w-psize','Teams per pool',d.poolSize,'d.poolSize',' inputmode="numeric"','pools')
       +field('tn-w-adv','Teams advancing from each pool',d.advancePerPool,'d.advancePerPool',' inputmode="numeric"','advance')
-      +pick('tn-w-pbo','Format',d.pBestOf,'d.pBestOf',[['1','1 game'],['3','Best of 3']],'bestOf')
+      +pick('tn-w-pbo','Format',d.pBestOf,'d.pBestOf',TN_BEST_OF,'bestOf')
       +field('tn-w-pto','Score to',d.pScoreTo,'d.pScoreTo',' inputmode="numeric"','scoreTo')
       +field('tn-w-pcap','Cap (0 is none)',d.pCap,'d.pCap',' inputmode="numeric"','cap')
-      +(d.pBestOf==='3'?field('tn-w-p3','Third set to',d.pThird,'d.pThird',' inputmode="numeric"','third'):'')
-      +field('tn-w-psw','Switch sides every __ points',d.pSwitch,'d.pSwitch',' inputmode="numeric"','switchSides')
-      +pick('tn-w-ptto','Technical timeout',d.pTto,'d.pTto',yn,'tto')
+      +(d.pBestOf!=='1'?field('tn-w-p3',ncIndoor()?'Deciding set to':'Third set to',d.pThird,'d.pThird',' inputmode="numeric"','third'):'')
+      +(ncIndoor()?'':field('tn-w-psw','Switch sides every __ points',d.pSwitch,'d.pSwitch',' inputmode="numeric"','switchSides')
+        +pick('tn-w-ptto','Technical timeout',d.pTto,'d.pTto',yn,'tto'))
       +field('tn-w-pmpm','Minutes per match',d.pMpm,'d.pMpm',' inputmode="numeric"','mpm')
       +'<div style="font-weight:700;font-size:13px;margin-top:12px;">Playoffs</div>'
       +pick('tn-w-ofmt','Bracket',d.oFormat,'d.oFormat',[['single','Single elimination'],['double','Double elimination']],'format')
@@ -22290,10 +22324,10 @@ function tnWizHtml(h){
         :pick('tn-w-o3rd','Third place match',d.oThirdPlace,'d.oThirdPlace',yn,'thirdPlace'))
       +pick('tn-w-osil','Silver bracket',d.oSilver,'d.oSilver',yn,'silver')
       +(d.oSilver==='1'?pick('tn-w-osil3','Silver third place match',d.oSilverThird,'d.oSilverThird',yn,'thirdPlace'):'')
-      +pick('tn-w-obo','Playoff format',d.oBestOf,'d.oBestOf',[['1','1 game'],['3','Best of 3']],'bestOf')
+      +pick('tn-w-obo','Playoff format',d.oBestOf,'d.oBestOf',TN_BEST_OF,'bestOf')
       +field('tn-w-oto','Score to',d.oScoreTo,'d.oScoreTo',' inputmode="numeric"','scoreTo')
       +field('tn-w-ocap','Cap (0 is none)',d.oCap,'d.oCap',' inputmode="numeric"','cap')
-      +(d.oBestOf==='3'?field('tn-w-o3','Third set to',d.oThird,'d.oThird',' inputmode="numeric"','third'):'')
+      +(d.oBestOf!=='1'?field('tn-w-o3',ncIndoor()?'Deciding set to':'Third set to',d.oThird,'d.oThird',' inputmode="numeric"','third'):'')
       +field('tn-w-ompm','Minutes per match',d.oMpm,'d.oMpm',' inputmode="numeric"','mpm')
       +'<div style="font-weight:700;font-size:13px;margin-top:14px;">Day at a glance</div>'+tnDayGlanceHtml(w.divs,w.sched,esc,tnWizMeta());
   } else {
@@ -22621,7 +22655,7 @@ function tnScMinus(pos){
 }
 function tnScFinalOpen(err){
   var x=_tnSc.x; if(!x) return;
-  var f=tnScFmt(), n=(f&&+f.bestOf===3)?3:1, sets=(_tnSc.live&&_tnSc.live.sets)||[], rows='';
+  var f=tnScFmt(), n=tnBestOf(f), sets=(_tnSc.live&&_tnSc.live.sets)||[], rows='';
   for(var i=0;i<n;i++){
     var s=sets[i];
     rows+='<div class="fin-row"><span>Set '+(i+1)+'</span><input type="number" inputmode="numeric" id="tnsc-f'+i+'a" value="'+(s?s.a:'')+'" oninput="tnScFinalCheck()">'
@@ -22634,7 +22668,7 @@ function tnScFinalOpen(err){
   if(err) tnScEl('tnsc-fmsg').textContent=err;
 }
 function tnScFinalRead(){
-  var x=_tnSc.x, f=tnScFmt(), n=(f&&+f.bestOf===3)?3:1, sets=[];
+  var x=_tnSc.x, f=tnScFmt(), n=tnBestOf(f), sets=[];
   for(var i=0;i<n;i++){
     var a=String(tnScEl('tnsc-f'+i+'a').value||'').trim(), b=String(tnScEl('tnsc-f'+i+'b').value||'').trim();
     if(!a&&!b) continue;
@@ -22816,6 +22850,7 @@ var TN_MC_CSS='.tn-mc{background:#fff;border:1px solid #cfcfcf;border-radius:12p
   +'.tn-mc-n{flex:1 1 auto;min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none;}'
   +'.tn-mc-t.win .tn-mc-n{font-weight:800;}'
   +'.tn-mc-s{flex:0 0 auto;min-width:64px;text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;color:#145a24;}'
+  +'.tn-mc-t.long{flex-wrap:wrap;} .tn-mc-t.long .tn-mc-s{flex:1 0 100%;text-align:left;white-space:normal;}'
   +'.tn-mc-tbd{color:#555;font-style:italic;}'
   +'.tn-mc-live{margin-top:6px;font-size:14px;font-weight:700;}'
   +'.tn-mc-np{margin-top:4px;font-size:13px;color:#555;}'
@@ -22868,8 +22903,8 @@ function tnMatchCard(t,m,o){
   var lv=(!r&&t&&t.live&&t.live[m.mid])||null;
   var winKey=r?(r.winner===m.t1?'a':r.winner===m.t2?'b':''):'', sc=r?tnScoreText(m,r):'';
   var row=function(key,id,seed,label){
-    var w=winKey===key;
-    return '<div class="tn-mc-t'+(w?' win':'')+'">'+(seed?'<span class="tn-mc-seed">#'+esc(seed)+'</span>':'')
+    var w=winKey===key; // a score of four or five sets goes on its own line, under the name
+    return '<div class="tn-mc-t'+(w?' win':'')+(r&&tnArr(r.sets).length>3?' long':'')+'">'+(seed?'<span class="tn-mc-seed">#'+esc(seed)+'</span>':'')
       +'<span class="tn-mc-n">'+(id?nm(id):'<span class="tn-mc-tbd">'+esc(label||'To be decided')+'</span>')+'</span>'
       +((w||(!winKey&&key==='a'))&&sc?'<span class="tn-mc-s">'+esc(sc)+'</span>':'')+'</div>';
   };
@@ -22902,7 +22937,7 @@ function tnGdEditorHtml(m,r,esc,nm,btn,e){
   return '<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:10px;margin:10px 0 0;">'
     +e.sets.map(function(s,i){
       return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">'
-        +'<span style="font-size:12px;font-weight:700;color:#3d3d3d;min-width:44px;">Set '+(i+1)+(i===2?' <span style="font-weight:400;">if needed</span>':'')+'</span>'
+        +'<span style="font-size:12px;font-weight:700;color:#3d3d3d;min-width:44px;">Set '+(i+1)+(i>e.sets.length/2?' <span style="font-weight:400;">if needed</span>':'')+'</span>'
         +'<div style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;"><span style="font-size:13px;flex:1;">'+nm(m.t1)+'</span>'+box(i,'a')+'</div>'
         +'<span style="color:#555;">to</span>'
         +'<div style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;">'+box(i,'b')+'<span style="font-size:13px;flex:1;text-align:right;">'+nm(m.t2)+'</span></div>'
@@ -22988,9 +23023,9 @@ function tnCardRender(){
   if(_tnUi.newOpen){
     html+='<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:12px;margin-top:12px;">'
       +'<div style="font-weight:700;font-size:14px;">New tournament</div>'
-      +'<label style="'+lbl+'" for="tn-new-name">Name</label>'+txt('tn-new-name',_tnUi.newName,"tnSet('newName',this.value)",' maxlength="80" placeholder="Fall Grass Classic"')
+      +'<label style="'+lbl+'" for="tn-new-name">Name</label>'+txt('tn-new-name',_tnUi.newName,"tnSet('newName',this.value)",' maxlength="80" placeholder="'+TN_NAME_EG+'"')
       +'<label style="'+lbl+'" for="tn-new-date">Date</label><input type="date" class="form-input" id="tn-new-date" value="'+esc(_tnUi.newDate)+'" oninput="tnSet(\'newDate\',this.value)" style="'+inp+'">'
-      +'<label style="'+lbl+'" for="tn-new-loc">Location <span style="font-weight:400;color:var(--gray);">(needed to open registration)</span></label>'+txt('tn-new-loc',_tnUi.newLoc,"tnSet('newLoc',this.value)",' maxlength="80" placeholder="Langford Green"')
+      +'<label style="'+lbl+'" for="tn-new-loc">Location <span style="font-weight:400;color:var(--gray);">(needed to open registration)</span></label>'+txt('tn-new-loc',_tnUi.newLoc,"tnSet('newLoc',this.value)",' maxlength="80"'+(ncIndoor()?'':' placeholder="Langford Green"'))
       +'<label style="'+lbl+'" for="tn-new-addr">Address <span style="font-weight:400;color:var(--gray);">(optional)</span></label>'+txt('tn-new-addr',_tnUi.newAddr,"tnSet('newAddr',this.value)",' maxlength="200"')
       +two('<label style="'+lbl+'" for="tn-new-regdate">Registration closes</label>'+dte('tn-new-regdate',_tnUi.newRegDate||tnDayBefore(_tnUi.newDate),'newRegDate'),
            '<label style="'+lbl+'" for="tn-new-regtime">at (Eastern)</label>'+tme('tn-new-regtime',_tnUi.newRegTime||'23:59','newRegTime'))
@@ -23055,7 +23090,7 @@ function tnCardRender(){
         +'</div>';
       if(!open) html+='<div style="font-weight:700;font-size:13px;margin-top:8px;">Ready to open registration?</div>'+tnReadinessHtml(tnReadiness(m,divs),esc)
         +(canOpen?'':'<div style="font-size:12px;color:var(--gray);margin-top:4px;">'+esc(schedIssue&&divIds.length&&hasLoc?schedIssue+'.':'Open registration tells you what is still missing.')+'</div>');
-      if(!isCity()) html+='<div style="font-size:12px;color:var(--gray);margin-top:6px;line-height:1.5;">'+(open
+      if(!isCity()&&!ncIndoor()) html+='<div style="font-size:12px;color:var(--gray);margin-top:6px;line-height:1.5;">'+(open
         ?'Each division, except 6v6, is listed on the CourtSense partner page while registration is open.'
         :'Opening registration also lists each division, except 6v6, on the CourtSense partner page.')+'</div>';
     }
@@ -23080,7 +23115,7 @@ function tnCardRender(){
         +'<input class="form-input" id="tn-live-link" readonly value="'+esc(live)+'" style="'+inp+'font-size:13px;flex:1;min-width:0;" onclick="this.select()">'
         +btn('Copy','tnCopyLink(true)',true)+'</div>'
         +'<div id="tn-live-qr" style="width:180px;max-width:100%;margin:12px auto 0;"></div>'
-        +'<div style="font-size:12px;color:var(--gray);text-align:center;margin-top:6px;">Post this at the field. Anyone can follow pools, standings, and playoffs. It shows team names only.</div>'
+        +'<div style="font-size:12px;color:var(--gray);text-align:center;margin-top:6px;">Post this at the '+(ncIndoor()?'gym':'field')+'. Anyone can follow pools, standings, and playoffs. It shows team names only.</div>'
         +'</div>';
     }
 
@@ -23091,7 +23126,7 @@ function tnCardRender(){
     divIds.forEach(function(id){
       var d=divs[id], cat=(TN_CATEGORIES.filter(function(c){ return c[0]===d.category; })[0]||['', d.category||''])[1];
       var nReg=Object.keys(T).filter(function(k){ return T[k]&&T[k].divId===id&&T[k].status==='registered'; }).length;
-      var fmt=function(f){ f=f||{}; return (f.bestOf===3?'Best of 3':'1 game')+' to '+(f.scoreTo||21)+(f.cap?', cap '+f.cap:'')+(f.bestOf===3?', third to '+(f.thirdSetTo||15):''); };
+      var fmt=function(f){ f=f||{}; var n=tnBestOf(f); return (n>1?'Best of '+n:'1 game')+' to '+(f.scoreTo||21)+(f.cap?', cap '+f.cap:'')+(n>1?', '+(ncIndoor()?'deciding set':'third')+' to '+(f.thirdSetTo||15):''); };
       html+='<div style="padding:10px 0;border-bottom:1px solid var(--border,#f0f0f0);">'
         +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">'
         +'<div><div style="font-weight:700;font-size:14px;">'+esc(d.name||id)+'</div>'
@@ -23110,17 +23145,18 @@ function tnCardRender(){
       var fmtRows=function(pre,label){
         return '<div style="font-weight:700;font-size:13px;margin-top:12px;">'+label+'</div>'
           +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px;">'
-          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'bo">Format</label>'+sel('tn-d-'+pre+'bo',d[pre+'BestOf'],[['1','1 game'],['3','Best of 3']],"tnDivSet('"+pre+"BestOf',this.value)")+'</div>'
+          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'bo">Format</label>'+sel('tn-d-'+pre+'bo',d[pre+'BestOf'],TN_BEST_OF,"tnDivSet('"+pre+"BestOf',this.value)"+(ncIndoor()?';tnCardRender()':''))+'</div>'
           +'<div><label style="'+lbl+'" for="tn-d-'+pre+'to">Score to</label>'+txt('tn-d-'+pre+'to',d[pre+'ScoreTo'],"tnDivSet('"+pre+"ScoreTo',this.value)",' inputmode="numeric"')+'</div>'
           +'<div><label style="'+lbl+'" for="tn-d-'+pre+'cap">Cap (0 is none)</label>'+txt('tn-d-'+pre+'cap',d[pre+'Cap'],"tnDivSet('"+pre+"Cap',this.value)",' inputmode="numeric"')+'</div>'
-          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'third">Third set to</label>'+txt('tn-d-'+pre+'third',d[pre+'Third'],"tnDivSet('"+pre+"Third',this.value)",' inputmode="numeric"')+'</div>'
-          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'sw">Switch sides every __ points</label>'+txt('tn-d-'+pre+'sw',d[pre+'Switch'],"tnDivSet('"+pre+"Switch',this.value)",' inputmode="numeric"')+'</div>'
+          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'third">'+(ncIndoor()?'Deciding':'Third')+' set to</label>'+txt('tn-d-'+pre+'third',d[pre+'Third'],"tnDivSet('"+pre+"Third',this.value)",' inputmode="numeric"')+'</div>'
+          +(ncIndoor()?'':'<div><label style="'+lbl+'" for="tn-d-'+pre+'sw">Switch sides every __ points</label>'+txt('tn-d-'+pre+'sw',d[pre+'Switch'],"tnDivSet('"+pre+"Switch',this.value)",' inputmode="numeric"')+'</div>'
           +'<div><label style="'+lbl+'" for="tn-d-'+pre+'sw3">Third set: switch sides every __ points</label>'+txt('tn-d-'+pre+'sw3',d[pre+'Switch3'],"tnDivSet('"+pre+"Switch3',this.value)",' inputmode="numeric"')+'</div>'
           +'<div><label style="'+lbl+'" for="tn-d-'+pre+'tto">Technical timeout</label>'+sel('tn-d-'+pre+'tto',d[pre+'Tto'],[['1','On'],['0','Off']],"tnDivSet('"+pre+"Tto',this.value)")+'</div>'
-          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'ttoat">Technical timeout at __ combined points</label>'+txt('tn-d-'+pre+'ttoat',d[pre+'TtoAt'],"tnDivSet('"+pre+"TtoAt',this.value)",' inputmode="numeric"')+'</div>'
+          +'<div><label style="'+lbl+'" for="tn-d-'+pre+'ttoat">Technical timeout at __ combined points</label>'+txt('tn-d-'+pre+'ttoat',d[pre+'TtoAt'],"tnDivSet('"+pre+"TtoAt',this.value)",' inputmode="numeric"')+'</div>')
           +'<div><label style="'+lbl+'" for="tn-d-'+pre+'mpm">Minutes per match</label>'+txt('tn-d-'+pre+'mpm',d[pre+'Mpm'],"tnDivSet('"+pre+"Mpm',this.value)",' inputmode="numeric"')+'</div>'
           +'</div>'
-          +'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">Live scorers get a switch sides prompt at each multiple. The technical timeout is for sets 1 and 2 only, never the deciding set.</div>';
+          +(ncIndoor()?'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">Sides change between sets. In the deciding set, live scorers get a switch sides prompt when the first team reaches halfway.</div>'
+            :'<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">Live scorers get a switch sides prompt at each multiple. The technical timeout is for sets 1 and 2 only, never the deciding set.</div>');
       };
       var poLocked=!!(d.divId&&tnPoHasResults(t,d.divId));
       var help=function(s){ return '<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-top:4px;">'+s+'</div>'; };
@@ -23145,7 +23181,7 @@ function tnCardRender(){
       };
       html+='<div style="background:var(--primary-bg,#f3e9eb);border-radius:10px;padding:12px;margin-top:12px;">'
         +'<div style="font-weight:700;font-size:14px;">'+(d.divId?'Edit division':'New division')+'</div>'
-        +'<label style="'+lbl+'" for="tn-d-name">Name</label>'+txt('tn-d-name',d.name,"tnDivSet('name',this.value)",' maxlength="40" placeholder="Coed 4s"')
+        +'<label style="'+lbl+'" for="tn-d-name">Name</label>'+txt('tn-d-name',d.name,"tnDivSet('name',this.value)",' maxlength="40" placeholder="'+(ncIndoor()?"Men\'s":"Coed 4s")+'"')
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px;">'
         +tnDivDayPick(m,d,'tnUiDay','tn-d-',{esc:esc, inp:inp, lbl:lbl})
         +'<div><label style="'+lbl+'" for="tn-d-cat">Category</label>'+sel('tn-d-cat',d.category,TN_CATEGORIES,'tnDivCategory(this.value)')+'</div>'
@@ -23217,6 +23253,8 @@ function tnCardRender(){
       if(r.status==='dropped'||m.status==='final') return '';
       var sw=_tnUi.swap;
       if(!sw||sw.teamId!==r.id){
+        // Fifteen buttons a team is too many, so an indoor team opens its list on a tap.
+        if(ncIndoor()&&_tnUi.swapList!==r.id) return '<div style="margin-top:6px;">'+btn('Replace a player',"tnSwapList('"+esc(r.id)+"')",false)+'</div>';
         return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'+r.ids.map(function(id,i){
           return btn('Replace '+esc(r.players[i]||'player'),"tnSwapOpen('"+esc(r.id)+"','"+esc(id)+"')",false);
         }).join('')+'</div>';
@@ -23256,16 +23294,16 @@ function tnCardRender(){
     } else {
       // Seeded: per division, active teams strongest first by team rating, dropped last.
       html+=rows.map(function(r){
-        var who=r.players.map(function(n,i){ return esc(n)+' <span style="color:var(--charcoal);">('+esc(r.ratingLabels[i]||'Unrated')+')</span>'; }).join(', ');
+        var who=r.players.map(function(n,i){ return esc(n)+(ncIndoor()?'':' <span style="color:var(--charcoal);">('+esc(r.ratingLabels[i]||'Unrated')+')</span>'); }).join(', ');
         return '<div style="padding:9px 0;border-bottom:1px solid var(--border,#f0f0f0);'+(r.status==='dropped'?'opacity:.55;':'')+'">'
           +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-weight:700;font-size:14px;">'
           +(r.seed?'<span style="color:var(--red);">#'+r.seed+'</span> ':'')+esc(r.name)+'</span>'+badge(r.status)+'</div>'
           +'<div style="font-size:12px;color:var(--gray);line-height:1.5;">'+esc(r.division)
-          +' &middot; Team rating <strong style="color:var(--charcoal);">'+(r.teamRating!=null?r.teamRating:'Unrated')+'</strong> ('+r.rated+' of '+r.total+' rated)'
+          +(ncIndoor()?' &middot; '+r.total+' player'+(r.total===1?'':'s'):' &middot; Team rating <strong style="color:var(--charcoal);">'+(r.teamRating!=null?r.teamRating:'Unrated')+'</strong> ('+r.rated+' of '+r.total+' rated)')
           +'<br>'+(who||'No players')+'</div>'+(payOn?tnPaidHtml(r,esc):'')+swapHtml(r)+moveHtml(r)+'</div>';
       }).join('');
     }
-    html+='<p style="font-size:12px;color:var(--gray);line-height:1.6;margin:10px 0 0;">Teams register on the public page and manage themselves with their own links. Seeds sort each division by team rating, the average of its rated players. Ratings are for execs only. Email and phone are never shown here.</p></div>';
+    html+='<p style="font-size:12px;color:var(--gray);line-height:1.6;margin:10px 0 0;">Teams register on the public page and manage themselves with their own links. '+(ncIndoor()?'Teams start in name order, and you can reorder seeds before pools are saved.':'Seeds sort each division by team rating, the average of its rated players. Ratings are for execs only.')+' Email and phone are never shown here.</p></div>';
     // Game day (seeds, pools, scoring, standings) once registration is over.
     if(TN_GAME_STATUSES.indexOf(m.status)>=0) html+=tnGdHtml(t,{esc:esc, btn:btn, inp:inp, lbl:lbl});
     html+=tnDelHtml(t,esc);
@@ -24275,7 +24313,7 @@ function clTnRender(){
   var card=function(title,body){ return '<div class="card" style="border:2px solid var(--red);"><div class="card-title"><span class="bar"></span> \u{1F3C6} '+title+'</div>'+body+'</div>'; };
   var ids=Object.keys(T).filter(function(tid){ return T[tid]&&T[tid].meta&&/^[A-Za-z0-9_-]{1,64}$/.test(tid); })
     .sort(function(a,b){ return String(T[a].meta.date||'').localeCompare(String(T[b].meta.date||'')); });
-  var partnerLink='<a href="'+esc(TN_PARTNER_PAGE)+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px 0 2px;color:var(--red);font-weight:700;font-size:14px;text-decoration:underline;">Need a partner? Find one</a>';
+  var partnerLink=ncIndoor()?'':'<a href="'+esc(TN_PARTNER_PAGE)+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px 0 2px;color:var(--red);font-weight:700;font-size:14px;text-decoration:underline;">Need a partner? Find one</a>';
   var acct=tnMyAccountId();
   var out=[];
   ids.forEach(function(tid){
@@ -24997,7 +25035,7 @@ function resolveClubRating(clubRosterId){
 //   meta      { name, date, status:'registration'|'setup'|'pools'|'playoffs'|'final', createdAt, updatedAt }
 //   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4|6, rosterMax,
 //               coed:{minGuys,minGirls}|null, poolCount, advancePerPool, courts:[n],
-//               pool:{bestOf:1|3, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3, scoreTo, cap, thirdSetTo} } }
+//               pool:{bestOf:1|3|5, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3|5, scoreTo, cap, thirdSetTo} } }
 //   teams     { teamId: { divId, name, seed, pool, captainAccountId, players:[ {accountId, name, gender} ] } }
 //   pools     { divId: { poolKey: { teamIds:[], courts:[], matches:[ {mid, round, wave, court, t1, t2, ref} ] } } }
 //   bracket   { divId: { rounds:[ [ {mid, round, slot, t1, t2, fromA?, fromB?, seedA?, seedB?, court?, bye?} ] ] } }
@@ -25288,12 +25326,17 @@ function tnSetError(s,target,cap){
   if(w>target&&w-l===2) return '';
   return w===target?'must be won by 2':'past '+target+' a set ends at a 2 point lead'+(c?' or at '+c:'');
 }
-// The winner of a match from its sets. fmt { bestOf:1|3, scoreTo, cap, thirdSetTo }: set 3 plays to
-// thirdSetTo when it is set, with win by 2 and no cap (the cap is written for scoreTo). Returns
+// Sets a match can run to: 1, 3 or 5 (best of 5 is indoor). Anything else is one game.
+function tnBestOf(fmt){ var n=+((fmt||{}).bestOf); return (n===3||n===5)?n:1; }
+// The deciding set, 0 based: set 5 in a best of 5, otherwise set 3.
+function tnDecider(fmt){ return tnBestOf(fmt)===5?4:2; }
+// The winner of a match from its sets. fmt { bestOf:1|3|5, scoreTo, cap, thirdSetTo }: the deciding
+// set (tnDecider) plays to thirdSetTo when it is set, with win by 2 and no cap (the cap is written
+// for scoreTo). Returns
 // { winner:'t1'|'t2'|null, valid, reason }; winner is null and valid true while the match is
 // unfinished, and valid is false for any bad set or a set played after the match was decided.
 function tnMatchWinner(result,fmt){
-  var f=fmt||{}, bestOf=(+f.bestOf===3)?3:1, need=(bestOf===3)?2:1;
+  var f=fmt||{}, bestOf=tnBestOf(f), need=(bestOf+1)/2, last=tnDecider(f);
   var scoreTo=+f.scoreTo||21, cap=+f.cap||0, third=+f.thirdSetTo||0;
   var sets=tnArr(result&&result.sets);
   if(!sets.length) return {winner:null, valid:true, reason:'No sets entered'};
@@ -25301,7 +25344,7 @@ function tnMatchWinner(result,fmt){
   var w1=0, w2=0;
   for(var i=0;i<sets.length;i++){
     if(w1===need||w2===need) return {winner:null, valid:false, reason:'Set '+(i+1)+' was entered after the match was decided'};
-    var isThird=(i===2&&third>0);
+    var isThird=(i===last&&third>0);
     var err=tnSetError(sets[i],isThird?third:scoreTo,isThird?0:cap);
     if(err) return {winner:null, valid:false, reason:'Set '+(i+1)+': '+err};
     if(tnNum(sets[i].a)>tnNum(sets[i].b)) w1++; else w2++;
@@ -25719,21 +25762,26 @@ function tnSortByRating(rows){
 // Missing settings take the defaults: switch every 7 points when sets go to 21 or more (5
 // otherwise), every 5 in the third set, and a technical timeout at scoreTo combined points
 // in sets 1 and 2 only, never in the third (deciding) set. tto is on unless set to false.
+// Indoor stores switchEvery and thirdSetSwitchEvery 0 (sides never change during a set) and
+// deciderSwitchAt 8: in the deciding set the teams switch once, when the first side gets there.
+// Without a deciderSwitchAt a stored 0 still means the default.
 function tnLiveRules(fmt){
   var f=fmt||{}, to=Number(f.scoreTo)||21;
   var sw=tnNum(f.switchEvery), sw3=tnNum(f.thirdSetSwitchEvery), at=tnNum(f.ttoAt);
-  return {switchEvery:(sw&&sw>0)?sw:(to>=21?7:5), thirdSetSwitchEvery:(sw3&&sw3>0)?sw3:5,
-    tto:f.tto!==false, ttoAt:(at&&at>0)?at:to};
+  var r={switchEvery:(sw&&sw>0)?sw:(to>=21?7:5), thirdSetSwitchEvery:(sw3&&sw3>0)?sw3:5, tto:f.tto!==false, ttoAt:(at&&at>0)?at:to};
+  var once=tnNum(f.deciderSwitchAt);
+  if(once&&once>0){ r.deciderSwitchAt=once; if(sw===0) r.switchEvery=0; if(sw3===0) r.thirdSetSwitchEvery=0; }
+  return r;
 }
-// The target and cap for set i (0 based), as tnMatchWinner reads them: the third set plays
+// The target and cap for set i (0 based), as tnMatchWinner reads them: the deciding set plays
 // to thirdSetTo with no cap when thirdSetTo is set.
 function tnSetTarget(fmt,i){
   var f=fmt||{}, third=Number(f.thirdSetTo)||0;
-  if(i===2&&third>0) return {target:third, cap:0};
+  if(i===tnDecider(f)&&third>0) return {target:third, cap:0};
   return {target:Number(f.scoreTo)||21, cap:Number(f.cap)||0};
 }
 // What to tell the scorer after a live action. sets are the live sets so far, i the current
-// set index, point true when this action just added a point. setOver: set i is finished and
+// set index, point the side that just scored ('a' or 'b'), true when it is not known. setOver: set i is finished and
 // valid. matchOver: the sets through i decide the match. switchSides and tto only follow a
 // point that did not end the set.
 function tnLivePrompts(fmt,sets,i,point){
@@ -25741,8 +25789,9 @@ function tnLivePrompts(fmt,sets,i,point){
   var r=tnLiveRules(fmt), tg=tnSetTarget(fmt,i);
   var setOver=a!==b&&tnSetError({a:a, b:b},tg.target,tg.cap)==='';
   var mw=tnMatchWinner({sets:list.slice(0,i+1)},fmt);
-  var third=(i===2), every=third?r.thirdSetSwitchEvery:r.switchEvery, live=!!point&&!setOver&&total>0;
-  return {switchSides:live&&total%every===0, tto:live&&r.tto&&!third&&total===r.ttoAt,
+  var third=(i===tnDecider(fmt)), every=third?r.thirdSetSwitchEvery:r.switchEvery, live=!!point&&!setOver&&total>0;
+  var at=r.deciderSwitchAt||0, once=third&&at>0&&((point==='a'&&a===at&&b<at)||(point==='b'&&b===at&&a<at));
+  return {switchSides:live&&((every>0&&total%every===0)||once), tto:live&&r.tto&&!third&&total===r.ttoAt,
     setOver:setOver, matchOver:mw.valid&&!!mw.winner};
 }
 
@@ -26038,7 +26087,7 @@ function tnDivisionPlayoffRefs(o){
 // ---- Approximate times -----------------------------------------------------------------
 // Estimates only; everything that shows one says "about". A day runs on minutes after
 // midnight. minutesPerMatch is set per format (pool and playoff); with none set it is 20 for
-// one game and 45 for best of 3.
+// one game, 45 for best of 3 and 90 for best of 5.
 function tnHHMMToMin(s){ var m=/^(\d{2}):(\d{2})$/.exec(String(s||'')); return m?(+m[1]*60+(+m[2])):null; }
 function tnMinToHHMM(n){
   var v=((Math.round(+n)%1440)+1440)%1440, h=Math.floor(v/60), mm=v%60;
@@ -26047,7 +26096,7 @@ function tnMinToHHMM(n){
 function tnAboutLabel(min){ return (min==null||!isFinite(min))?'':'about '+tnTimeLabel(tnMinToHHMM(min)); }
 function tnMinutesPerMatch(fmt){
   var f=fmt||{}, n=tnNum(f.minutesPerMatch);
-  return (n&&n>0)?n:((+f.bestOf===3)?45:20);
+  return (n&&n>0)?n:[20,45,90][(tnBestOf(f)-1)/2];
 }
 
 // ---- Event days ------------------------------------------------------------------------
@@ -31232,6 +31281,7 @@ function ncRenderRoster(){
   var h='<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;" id="roster-tier-toggle">'
     +pills.map(function(x){ return '<button class="filter-btn'+(_ncRosterFilter===x[0]?' active':'')+'" onclick="ncSetRosterFilter(\''+ncQ(x[0])+'\')" style="flex:1;text-align:center;">'+ncEsc(x[1])+'</button>'; }).join('')
     +'</div>';
+  h+=ncPosCountHtml(list);
   h+=list.map(function(p){
     var id=ncQ(p.id), nm=ncEsc(((p.firstName||'')+' '+(p.lastName||'')).trim()||'Member');
     var removed=p.status==='removed';
@@ -31242,7 +31292,7 @@ function ncRenderRoster(){
       ?'<button class="btn btn-small" style="padding:4px 10px;font-size:11px;background:#082A4F;color:#fff;border:none;" onclick="ncRestoreMember(\''+id+'\')">Restore</button>'
       :'<button class="btn btn-small" onclick="editPlayerName(\''+id+'\')" style="padding:4px 8px;font-size:10px;background:var(--blue);color:var(--white);">✎</button>'
        +' <button class="btn btn-danger btn-small" onclick="remPlayer(\''+id+'\')" style="padding:4px 8px;font-size:10px;">✕</button>';
-    return '<div class="roster-item" id="ritem-'+id+'">'+playerBadge(p)+' <span class="roster-name" id="rname-'+id+'">'+name+'</span>'+ncStatusTag(p)+' '+actions+'</div>';
+    return '<div class="roster-item" id="ritem-'+id+'">'+playerBadge(p)+' <span class="roster-name" id="rname-'+id+'">'+name+'</span>'+ncPosTag(p)+ncStatusTag(p)+' '+actions+'</div>';
   }).join('')||'<div style="font-size:13px;color:var(--gray);padding:8px 0;">No members in this view.</div>';
   rl.innerHTML=h;
 }
@@ -31255,6 +31305,61 @@ function ncRestoreMember(pid){
     p.status='prospect'; p.active=true; p.tier=null;
     toast(nm+' is back as a prospect. Place them on a squad when ready.');
     renderRoster(); if(typeof renderRecruiting==='function') renderRecruiting();
+  });
+}
+
+// ── Positions (indoor clubs) ─────────────────────────────────
+// The worker's keys (club-positions.ts), one or two on a roster row, the main one first. A member
+// sets their own; an exec sets anyone's from the player card.
+var NC_POSITIONS=[['S','Setter'],['OH','Outside hitter'],['OPP','Opposite'],['MB','Middle blocker'],['L','Libero'],['DS','Defensive specialist']];
+function ncPosLabel(k){ var x=NC_POSITIONS.filter(function(p){ return p[0]===k; })[0]; return x?x[1]:''; }
+function ncPosOf(p){ return tnArr(p&&p.positions).filter(function(k){ return !!ncPosLabel(k); }).slice(0,2); }
+function ncPosTag(p){
+  var a=ncIndoor()?ncPosOf(p):[];
+  return a.length?' <span class="nc-pos" title="'+ncQ(a.map(ncPosLabel).join(', '))+'" style="font-size:11px;font-weight:700;color:var(--charcoal);background:var(--gray-lighter);border-radius:4px;padding:2px 6px;">'+a.join(' / ')+'</span>':'';
+}
+// How many of the members on screen play each position as their main one, so a gap shows.
+function ncPosCountHtml(list){
+  if(!ncIndoor()||!list.length||_ncRosterFilter==='removed') return '';
+  var n={}, none=0;
+  list.forEach(function(p){ var k=ncPosOf(p)[0]; if(k) n[k]=(n[k]||0)+1; else none++; });
+  return '<div id="nc-pos-count" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--charcoal);background:#f6f6f6;border-radius:8px;padding:9px 12px;margin-bottom:10px;">'
+    +NC_POSITIONS.map(function(x){ return '<span>'+x[1]+' <strong>'+(n[x[0]]||0)+'</strong></span>'; }).join('')
+    +(none?'<span style="color:var(--gray);">Not set <strong>'+none+'</strong></span>':'')+'</div>';
+}
+function ncPosPicks(p,pre,call,cls){
+  var a=ncPosOf(p), pick=function(i,label,empty){
+    return ' <select class="'+cls+'" id="'+pre+'-pos-'+i+'" aria-label="'+label+'" onchange="'+call+'"'+(i&&!a[0]?' disabled':'')+'><option value="">'+empty+'</option>'
+      +NC_POSITIONS.filter(function(x){ return !i||x[0]!==a[0]; }).map(function(x){ return '<option value="'+x[0]+'"'+(a[i]===x[0]?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select>';
+  };
+  return pick(0,'Position','Position')+pick(1,'Second position','Second position');
+}
+function ncPosRead(pre){
+  var v=function(i){ var e=document.getElementById(pre+'-pos-'+i); return e?e.value:''; }, a=v(0), b=v(1);
+  return a?(b&&b!==a?[a,b]:[a]):[];
+}
+function ncMyPositionsHtml(p){
+  if(!ncIndoor()||!p) return '';
+  return '<div class="card" id="nc-my-pos" style="padding:12px 14px;margin-top:10px;">'
+    +'<div style="font-family:\'Bebas Neue\';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin-bottom:4px;">My Position</div>'
+    +'<div style="font-size:12px;color:var(--gray);margin-bottom:10px;line-height:1.5;">Your execs see this when they build squads.</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;">'+ncPosPicks(p,'pp','ncSaveMyPositions()','form-select nc-pos-sel')+'</div></div>';
+}
+function ncSaveMyPositions(){
+  var p=gP(currentPlayerId), was=p&&p.positions; if(!p) return;
+  p.positions=ncPosRead('pp');
+  ncMember('/club/member/positions',{positions:p.positions}).then(function(r){
+    if(r.ok) toast('Position saved'); else p.positions=was;
+    renderPlayerPortal();
+  });
+}
+function ncSetMemberPositions(pid){
+  var p=gP(pid), was=p&&p.positions; if(!p) return;
+  p.positions=ncPosRead('cpm');
+  ncExec('/club/exec/roster',{memberId:pid,set:{positions:p.positions}}).then(function(r){
+    if(r.ok) toast('Position saved'); else p.positions=was;
+    renderRoster();
+    var o=document.getElementById('coach-player-overlay'); if(o&&o.dataset&&o.dataset.pid===pid) coachOpenPlayer(pid);
   });
 }
 
@@ -31305,9 +31410,8 @@ function ncPaintSettings(){
   box.innerHTML='<div class="card"><div class="card-title"><span class="bar"></span> ⚙️ Club Settings</div>'
     +'<p style="font-size:12px;color:var(--gray);margin-bottom:8px;">Only the owner sees this card.</p>'
     +sw('dues','Dues','Track who has paid each term')
-    +(SC.club.sport==='indoor'?'':sw('kingsNight','Kings Night','Practice nights that move ratings'))
-    +sw('partners','Partners','Members post to find a partner')
-    +sw('pickup','Pickup','A link to CourtSense pickup games')
+    +(ncIndoor()?'':sw('kingsNight','Kings Night','Practice nights that move ratings'))
+    +(ncIndoor()?'':sw('partners','Partners','Members post to find a partner')+sw('pickup','Pickup','A link to CourtSense pickup games'))
     +'<div style="font-family:\'Bebas Neue\';font-size:13px;letter-spacing:1px;color:var(--charcoal);margin:12px 0 6px;">Dues calendar</div>'
     +'<p style="font-size:11px;color:var(--gray);margin-bottom:6px;">One row per term: its name, the day it opens and the day it closes. The first term may leave the open date blank. Terms cannot overlap.</p>'
     +(rows||'<p style="font-size:12px;color:var(--gray);">No terms yet.</p>')
@@ -31327,7 +31431,7 @@ function ncSaveClubSettings(){
   ncReadTerms();
   var features={};
   ['dues','kingsNight','partners','pickup'].forEach(function(k){
-    if(k==='kingsNight'&&SC.club.sport==='indoor') return;
+    if(ncIndoor()&&NC_BEACH_FEATS[k]) return;
     var el=document.getElementById('nc-feat-'+k); if(el) features[k]=!!el.checked;
   });
   var body={features:features};
@@ -31417,6 +31521,13 @@ var _ncOrig={};
     if(f.key==='year'){ f.label=ncYearLabel(); f.get=function(c){ return String((c.prof&&(c.prof.year||c.prof.yearAtFsu))||''); }; }
   });
 
+  if(ncIndoor()) INFO_FIELDS.splice(3,0,{key:'positions', label:'Position', group:'roster', on:true, gapWhenEmpty:true, get:function(c){ return ncPosOf(c.p).map(ncPosLabel).join(', '); }});
+  // Indoor: nothing goes on the beach and grass partner page, as for a city.
+  if(ncIndoor()){
+    tnListingUpdates=function(){ return Promise.resolve({updates:{}, problems:[], unlisted:[]}); };
+    tnOpenedText=function(){ return 'Registration is open. Share the sign-up link'; };
+  }
+
   // Sign-in: own email and password only; there is no shared PIN.
   try{
     var alt=document.getElementById('pin-alt-link'); if(alt&&alt.style) alt.style.display='none';
@@ -31493,6 +31604,7 @@ var _ncOrig={};
         +[['unassigned','Unassigned']].concat(clubSquads().map(function(s){ return [s.key,s.label]; })).map(function(x){ return '<option value="'+ncQ(x[0])+'"'+(x[0]===cur?' selected':'')+'>'+ncEsc(x[1])+'</option>'; }).join('')
         +'</select>';
     }
+    if(ncIndoor()&&currentRole==='coach'&&p.status!=='removed') h+=ncPosPicks(p,'cpm','ncSetMemberPositions(\''+ncQ(pid)+'\')','tier-select');
     if(req&&req.tier) h+=' <span class="tier-badge tier-'+ncQ(req.tier)+'" id="cpm-tier-req" title="Member requested this squad">Requested: '+ncEsc(clubSquadLabel(req.tier))+'</span>';
     meta.innerHTML=h;
     var sb=document.getElementById('cpm-standing-block'); if(sb) sb.innerHTML='';
@@ -31721,7 +31833,7 @@ var _ncOrig={};
   renderPlayerPortal=function(){
     _ncOrig.renderPlayerPortal.apply(this,arguments);
     var p=gP(currentPlayerId); if(!p) return;
-    var tr=document.getElementById('pp-tier-request'); if(tr) tr.innerHTML=ncTierRequestHtml(p);
+    var tr=document.getElementById('pp-tier-request'); if(tr) tr.innerHTML=ncTierRequestHtml(p)+ncMyPositionsHtml(p);
     var meta=document.getElementById('pp-meta'); if(meta) meta.innerHTML=playerBadge(p)+ncStatusTag(p);
     if(_ncPrefsFor!==currentPlayerId){ _ncPrefsFor=currentPlayerId; loadEmailPrefs(currentPlayerId); }
   };

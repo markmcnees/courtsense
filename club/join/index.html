@@ -107,6 +107,13 @@
         <select id="squad"></select>
         <div class="note">Your execs place every member. This is only a request.</div>
       </div>
+      <div id="pos-wrap" class="hidden">
+        <div class="row">
+          <div><label class="f" for="pos1">Position</label><select id="pos1" onchange="cjSyncPos()"></select></div>
+          <div><label class="f" for="pos2">Second position</label><select id="pos2"></select></div>
+        </div>
+        <div class="note">You can change these later in the club app.</div>
+      </div>
       <div class="row">
         <div><label class="f" for="year" id="year-label">Year</label><input type="text" id="year" maxlength="20"></div>
         <div><label class="f" for="shirt">Shirt size</label>
@@ -119,7 +126,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="ratings-card">
       <div class="section-title">04 &middot; Ratings</div>
       <label class="f" for="truvolley">TruVolley number</label>
       <input type="number" id="truvolley" inputmode="decimal" step="0.01" min="0" max="20" placeholder="For example 5.5">
@@ -130,7 +137,7 @@
     </div>
 
     <div class="card">
-      <div class="section-title">05 &middot; Emergency contact</div>
+      <div class="section-title"><span id="num-ec">05</span> &middot; Emergency contact</div>
       <label class="f" for="ecname">Name</label><input type="text" id="ecname" maxlength="80">
       <label class="f" for="ecphone">Phone</label><input type="tel" id="ecphone" inputmode="tel">
       <div class="ferr" id="err-ecphone"></div>
@@ -138,7 +145,7 @@
     </div>
 
     <div class="card">
-      <div class="section-title">06 &middot; Before you go</div>
+      <div class="section-title"><span id="num-go">06</span> &middot; Before you go</div>
       <label class="agree hidden" id="dues-wrap"><input type="checkbox" id="dues"><span><strong>Dues.</strong> I understand club dues are due at the start of the season, and my spot is confirmed once dues are paid.</span></label>
       <label class="agree"><input type="checkbox" id="waiver"><span><strong>Liability waiver.</strong> <span id="waiver-text"></span> <span class="req">*</span></span></label>
       <div class="ferr" id="err-waiver"></div>
@@ -174,6 +181,9 @@ var CJ = {
   ROSTER_PATH: 'tally_kotb_pickup/players',
   SMS_CONSENT_VERSION: 'courtsense-sms-v2',
   DEFAULT_WAIVER: "I understand volleyball carries a risk of injury. I agree to {Club}'s liability waiver and choose to play at my own risk.",
+  // The worker's position keys (club-positions.ts), offered by indoor clubs only.
+  POSITIONS: [['S', 'Setter'], ['OH', 'Outside hitter'], ['OPP', 'Opposite'], ['MB', 'Middle blocker'], ['L', 'Libero'], ['DS', 'Defensive specialist']],
+  indoor: function(cfg){ return !!(cfg && cfg.club && (cfg.club.sport || cfg.sport) === 'indoor'); },
   SHIRTS: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
   CONTACT_FAILED: "We could not save your phone or emergency contact. Please tell your club's execs.",
   // A new club only: a kind 'club' config with its club block, not a demo, not FSU Grass.
@@ -233,6 +243,7 @@ var CJ = {
     if(String(f.vl || '').trim()) body.volleyballLife = String(f.vl).trim();
     if(f.shirt && CJ.SHIRTS.indexOf(f.shirt) >= 0) body.shirtSize = f.shirt;
     if(f.squad) body.tierRequest = f.squad;
+    if(CJ.indoor(cfg) && f.pos1) body.positions = f.pos2 && f.pos2 !== f.pos1 ? [f.pos1, f.pos2] : [f.pos1];
     return body;
   },
   // Session mode: no password. Never gender (the join records it, and keeps an earlier answer).
@@ -250,6 +261,7 @@ var CJ = {
       bad_gender: 'Pick Male or Female.',
       bad_truvolley: 'Enter a TruVolley number from 0 to 20, or leave it blank.',
       bad_shirt: 'Pick a shirt size from the list.',
+      bad_positions: 'Pick one or two different positions.',
       bad_tier: 'Pick one of the club squads.',
       rate_limited: 'Too many tries right now. Wait a few minutes and try again.',
       signed_out: 'Your sign-in ended. Sign in again and try once more.',
@@ -279,6 +291,13 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 function show(id, on){ var e = $(id); if(e) e.classList.toggle('hidden', !on); }
 function say(text){ var e = $('cj-err'); e.textContent = text || ''; e.classList.toggle('on', !!text); }
 function cjSyncSms(){ var on = $('adult').checked; show('sms-wrap', on); if(!on) $('sms').checked = false; }
+// The two position lists: the second leaves out the first and waits until it is picked.
+function cjSyncPos(){
+  var a = val('pos1'), b = val('pos2');
+  var opts = function(not){ return '<option value="">Pick one</option>' + CJ.POSITIONS.filter(function(p){ return p[0] !== not; }).map(function(p){ return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join(''); };
+  $('pos1').innerHTML = opts(''); $('pos1').value = a;
+  $('pos2').innerHTML = opts(a || ''); $('pos2').value = a && b !== a ? b : ''; $('pos2').disabled = !a;
+}
 async function post(path, body){
   try {
     var r = await fetch(CJ.WORKER + path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
@@ -291,7 +310,7 @@ function form(){
   return {
     email: val('email').trim().toLowerCase(), password: val('pw'), first: val('first').trim(), last: val('last').trim(),
     gender: g ? g.value : '', cell: val('cell'), adult: $('adult').checked, sms: $('sms').checked,
-    squad: $('squad-wrap').classList.contains('hidden') ? '' : val('squad'), year: val('year'), shirt: val('shirt'), major: val('major'),
+    squad: $('squad-wrap').classList.contains('hidden') ? '' : val('squad'), pos1: val('pos1'), pos2: val('pos2'), year: val('year'), shirt: val('shirt'), major: val('major'),
     instagram: val('instagram'), tiktok: val('tiktok'), truvolley: val('truvolley'), vl: val('vl'),
     ecname: val('ecname'), ecphone: val('ecphone'), dues: $('dues').checked, waiver: $('waiver').checked,
   };
@@ -314,6 +333,8 @@ function paint(cfg){
     $('squad').innerHTML = '<option value="">No preference</option>' + sq.map(function(s){ return '<option value="' + esc(s.key) + '">' + esc(s.label) + '</option>'; }).join('');
     show('squad-wrap', true);
   }
+  // Indoor has positions and no player rating, so it asks for one and not the other.
+  if(CJ.indoor(cfg)){ cjSyncPos(); show('pos-wrap', true); show('ratings-card', false); $('num-ec').textContent = '04'; $('num-go').textContent = '05'; }
   $('done-open').textContent = 'Open ' + name;
   $('done-open').href = '/' + SLUG + '/';
   if(cfg.logo === 'firebase'){
@@ -442,7 +463,10 @@ async function cjSubmit(){
     CFG = cfg;
     paint(cfg);
     show('cj-loading', false); show('cj-form', true);
-    CourtSenseAuth.init({ firebaseDb: db, rosterPath: CJ.ROSTER_PATH, autoShowLogin: false, onLogin: markSignedIn }).catch(function(){});
+    CourtSenseAuth.init({ firebaseDb: db, rosterPath: CJ.ROSTER_PATH, autoShowLogin: false, onLogin: markSignedIn }).catch(function(){}).then(function(){
+      // The shared sign-in box names the beach season; an indoor club's says the club.
+      var sub = CJ.indoor(cfg) && document.querySelector('.cs-auth-sub'); if(sub) sub.textContent = CJ.clubName(cfg);
+    });
   }).catch(function(){ show('cj-loading', false); show('cj-missing', true); });
 })();
 </script>

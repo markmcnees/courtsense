@@ -392,7 +392,7 @@
 //   meta      { name, date, status:'registration'|'setup'|'pools'|'playoffs'|'final', createdAt, updatedAt }
 //   divisions { divId: { name, category:'coed'|'mens'|'womens'|'open', teamSize:2|3|4|6, rosterMax,
 //               coed:{minGuys,minGirls}|null, poolCount, advancePerPool, courts:[n],
-//               pool:{bestOf:1|3, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3, scoreTo, cap, thirdSetTo} } }
+//               pool:{bestOf:1|3|5, scoreTo, cap, thirdSetTo}, playoff:{bestOf:1|3|5, scoreTo, cap, thirdSetTo} } }
 //   teams     { teamId: { divId, name, seed, pool, captainAccountId, players:[ {accountId, name, gender} ] } }
 //   pools     { divId: { poolKey: { teamIds:[], courts:[], matches:[ {mid, round, wave, court, t1, t2, ref} ] } } }
 //   bracket   { divId: { rounds:[ [ {mid, round, slot, t1, t2, fromA?, fromB?, seedA?, seedB?, court?, bye?} ] ] } }
@@ -683,12 +683,17 @@ function tnSetError(s,target,cap){
   if(w>target&&w-l===2) return '';
   return w===target?'must be won by 2':'past '+target+' a set ends at a 2 point lead'+(c?' or at '+c:'');
 }
-// The winner of a match from its sets. fmt { bestOf:1|3, scoreTo, cap, thirdSetTo }: set 3 plays to
-// thirdSetTo when it is set, with win by 2 and no cap (the cap is written for scoreTo). Returns
+// Sets a match can run to: 1, 3 or 5 (best of 5 is indoor). Anything else is one game.
+function tnBestOf(fmt){ var n=+((fmt||{}).bestOf); return (n===3||n===5)?n:1; }
+// The deciding set, 0 based: set 5 in a best of 5, otherwise set 3.
+function tnDecider(fmt){ return tnBestOf(fmt)===5?4:2; }
+// The winner of a match from its sets. fmt { bestOf:1|3|5, scoreTo, cap, thirdSetTo }: the deciding
+// set (tnDecider) plays to thirdSetTo when it is set, with win by 2 and no cap (the cap is written
+// for scoreTo). Returns
 // { winner:'t1'|'t2'|null, valid, reason }; winner is null and valid true while the match is
 // unfinished, and valid is false for any bad set or a set played after the match was decided.
 function tnMatchWinner(result,fmt){
-  var f=fmt||{}, bestOf=(+f.bestOf===3)?3:1, need=(bestOf===3)?2:1;
+  var f=fmt||{}, bestOf=tnBestOf(f), need=(bestOf+1)/2, last=tnDecider(f);
   var scoreTo=+f.scoreTo||21, cap=+f.cap||0, third=+f.thirdSetTo||0;
   var sets=tnArr(result&&result.sets);
   if(!sets.length) return {winner:null, valid:true, reason:'No sets entered'};
@@ -696,7 +701,7 @@ function tnMatchWinner(result,fmt){
   var w1=0, w2=0;
   for(var i=0;i<sets.length;i++){
     if(w1===need||w2===need) return {winner:null, valid:false, reason:'Set '+(i+1)+' was entered after the match was decided'};
-    var isThird=(i===2&&third>0);
+    var isThird=(i===last&&third>0);
     var err=tnSetError(sets[i],isThird?third:scoreTo,isThird?0:cap);
     if(err) return {winner:null, valid:false, reason:'Set '+(i+1)+': '+err};
     if(tnNum(sets[i].a)>tnNum(sets[i].b)) w1++; else w2++;
@@ -1114,21 +1119,26 @@ function tnSortByRating(rows){
 // Missing settings take the defaults: switch every 7 points when sets go to 21 or more (5
 // otherwise), every 5 in the third set, and a technical timeout at scoreTo combined points
 // in sets 1 and 2 only, never in the third (deciding) set. tto is on unless set to false.
+// Indoor stores switchEvery and thirdSetSwitchEvery 0 (sides never change during a set) and
+// deciderSwitchAt 8: in the deciding set the teams switch once, when the first side gets there.
+// Without a deciderSwitchAt a stored 0 still means the default.
 function tnLiveRules(fmt){
   var f=fmt||{}, to=Number(f.scoreTo)||21;
   var sw=tnNum(f.switchEvery), sw3=tnNum(f.thirdSetSwitchEvery), at=tnNum(f.ttoAt);
-  return {switchEvery:(sw&&sw>0)?sw:(to>=21?7:5), thirdSetSwitchEvery:(sw3&&sw3>0)?sw3:5,
-    tto:f.tto!==false, ttoAt:(at&&at>0)?at:to};
+  var r={switchEvery:(sw&&sw>0)?sw:(to>=21?7:5), thirdSetSwitchEvery:(sw3&&sw3>0)?sw3:5, tto:f.tto!==false, ttoAt:(at&&at>0)?at:to};
+  var once=tnNum(f.deciderSwitchAt);
+  if(once&&once>0){ r.deciderSwitchAt=once; if(sw===0) r.switchEvery=0; if(sw3===0) r.thirdSetSwitchEvery=0; }
+  return r;
 }
-// The target and cap for set i (0 based), as tnMatchWinner reads them: the third set plays
+// The target and cap for set i (0 based), as tnMatchWinner reads them: the deciding set plays
 // to thirdSetTo with no cap when thirdSetTo is set.
 function tnSetTarget(fmt,i){
   var f=fmt||{}, third=Number(f.thirdSetTo)||0;
-  if(i===2&&third>0) return {target:third, cap:0};
+  if(i===tnDecider(f)&&third>0) return {target:third, cap:0};
   return {target:Number(f.scoreTo)||21, cap:Number(f.cap)||0};
 }
 // What to tell the scorer after a live action. sets are the live sets so far, i the current
-// set index, point true when this action just added a point. setOver: set i is finished and
+// set index, point the side that just scored ('a' or 'b'), true when it is not known. setOver: set i is finished and
 // valid. matchOver: the sets through i decide the match. switchSides and tto only follow a
 // point that did not end the set.
 function tnLivePrompts(fmt,sets,i,point){
@@ -1136,8 +1146,9 @@ function tnLivePrompts(fmt,sets,i,point){
   var r=tnLiveRules(fmt), tg=tnSetTarget(fmt,i);
   var setOver=a!==b&&tnSetError({a:a, b:b},tg.target,tg.cap)==='';
   var mw=tnMatchWinner({sets:list.slice(0,i+1)},fmt);
-  var third=(i===2), every=third?r.thirdSetSwitchEvery:r.switchEvery, live=!!point&&!setOver&&total>0;
-  return {switchSides:live&&total%every===0, tto:live&&r.tto&&!third&&total===r.ttoAt,
+  var third=(i===tnDecider(fmt)), every=third?r.thirdSetSwitchEvery:r.switchEvery, live=!!point&&!setOver&&total>0;
+  var at=r.deciderSwitchAt||0, once=third&&at>0&&((point==='a'&&a===at&&b<at)||(point==='b'&&b===at&&a<at));
+  return {switchSides:live&&((every>0&&total%every===0)||once), tto:live&&r.tto&&!third&&total===r.ttoAt,
     setOver:setOver, matchOver:mw.valid&&!!mw.winner};
 }
 
@@ -1433,7 +1444,7 @@ function tnDivisionPlayoffRefs(o){
 // ---- Approximate times -----------------------------------------------------------------
 // Estimates only; everything that shows one says "about". A day runs on minutes after
 // midnight. minutesPerMatch is set per format (pool and playoff); with none set it is 20 for
-// one game and 45 for best of 3.
+// one game, 45 for best of 3 and 90 for best of 5.
 function tnHHMMToMin(s){ var m=/^(\d{2}):(\d{2})$/.exec(String(s||'')); return m?(+m[1]*60+(+m[2])):null; }
 function tnMinToHHMM(n){
   var v=((Math.round(+n)%1440)+1440)%1440, h=Math.floor(v/60), mm=v%60;
@@ -1442,7 +1453,7 @@ function tnMinToHHMM(n){
 function tnAboutLabel(min){ return (min==null||!isFinite(min))?'':'about '+tnTimeLabel(tnMinToHHMM(min)); }
 function tnMinutesPerMatch(fmt){
   var f=fmt||{}, n=tnNum(f.minutesPerMatch);
-  return (n&&n>0)?n:((+f.bestOf===3)?45:20);
+  return (n&&n>0)?n:[20,45,90][(tnBestOf(f)-1)/2];
 }
 
 // ---- Event days ------------------------------------------------------------------------
@@ -1710,6 +1721,7 @@ var CP = {
   },
   // A city or parks department (config.club.org 'city'): tournaments only, run by staff.
   isCity: function(cfg){ return CP.isNewClub(cfg) && cfg.club.org === 'city'; },
+  isIndoor: function(cfg){ return CP.isNewClub(cfg) && (cfg.club.sport || cfg.sport) === 'indoor'; },
   // The same words as the app's cityWords (a check keeps them equal).
   cityWords: function(s){
     return String(s==null?'':s)
@@ -1809,10 +1821,13 @@ function cpPaint(){
 function cpFail(){
   document.body.innerHTML = '<p style="padding:32px 16px;font-family:Barlow,system-ui,sans-serif;font-size:17px;text-align:center;">We could not load this page. Check your connection and refresh.</p>';
 }
-// A city's page: no partner board, and every line reads as a city's before it is painted.
+// The partner board is for beach and grass clubs: a city or an indoor club never shows it.
+function cpNoPartners(){
+  var st = document.createElement('style'); st.textContent = '.partner{display:none !important;}'; document.head.appendChild(st);
+}
+// A city's page: every line reads as a city's before it is painted.
 function cpCity(){
   document.documentElement.classList.add('city');
-  var st = document.createElement('style'); st.textContent = '.city .partner{display:none !important;}'; document.head.appendChild(st);
   var fix = function(n){
     if(n.nodeType === 3){ var w = CP.cityWords(n.nodeValue); if(w !== n.nodeValue) n.nodeValue = w; return; }
     if(n.nodeType === 1 && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) for(var c = n.firstChild; c; c = c.nextSibling) fix(c);
@@ -1835,6 +1850,7 @@ function cpStart(page, run){
     CLUB = { slug: slug, cfg: cfg, base: String(cfg.dbRoots.matches), name: CP.name(cfg), short: CP.short(cfg) };
     if(typeof SLUG !== 'undefined') SLUG = slug;
     cpPaint();
+    if(CP.isCity(cfg) || CP.isIndoor(cfg)) cpNoPartners();
     if(CP.isCity(cfg)) cpCity();
     run();
   }).catch(cpFail);
@@ -1919,7 +1935,7 @@ function divRules(d){
   var size = Number(d.teamSize);
   if([2,3,4,6].indexOf(size) < 0) return null;
   var rm = Number(d.rosterMax);
-  var max = (isFinite(rm) && rm >= size) ? Math.min(rm, 12) : size;
+  var max = (isFinite(rm) && rm >= size) ? Math.min(rm, 15) : size;
   var coed = (d.category === 'coed' && d.coed) ? { guys: Number(d.coed.minGuys) || 0, girls: Number(d.coed.minGirls) || 0 } : null;
   return { name: String(d.name || 'Division'), size: size, max: max, coed: coed };
 }
@@ -2390,7 +2406,7 @@ function fmtFor(x){
   var d = state.divisions[state.manage && state.manage.divId] || {};
   return ((x.phase === 'playoff' || x.phase === 'silver') ? d.playoff : d.pool) || null;
 }
-function bestOfFor(x){ var f = fmtFor(x); return (f && Number(f.bestOf) === 3) ? 3 : 1; }
+function bestOfFor(x){ var f = fmtFor(x); return tnBestOf(f); }
 function scoreLine(x){
   var sets = (x.score || []).map(function(s){ return s.a + '-' + s.b; }).join(', ');
   var w = tnMatchWinner({ sets:x.score || [] }, fmtFor(x));
@@ -2430,14 +2446,14 @@ function matchHtml(x){
   var n = bestOfFor(x), f = fmtFor(x) || {};
   h += '<div class="sets"><div class="setrow head"><span></span><span>' + esc(x.t1Name) + '</span><span>' + esc(x.t2Name) + '</span></div>';
   for(var i = 0; i < n; i++){
-    var lbl = 'Set ' + (i + 1) + (n === 3 && i === 2 ? '<br><span style="font-weight:500;font-size:12.5px;">if needed</span>' : '');
+    var lbl = 'Set ' + (i + 1) + (i > n / 2 ? '<br><span style="font-weight:500;font-size:12.5px;">if needed</span>' : '');
     h += '<div class="setrow"><span class="sl">' + lbl + '</span>'
       + '<input type="number" inputmode="numeric" min="0" max="99" id="sc-' + i + '-a" aria-label="Set ' + (i + 1) + ' ' + esc(x.t1Name) + '">'
       + '<input type="number" inputmode="numeric" min="0" max="99" id="sc-' + i + '-b" aria-label="Set ' + (i + 1) + ' ' + esc(x.t2Name) + '"></div>';
   }
   var to = Number(f.scoreTo) || 21;
-  h += '<p class="hint">' + (n === 3 ? 'Best of 3. ' : 'One set. ') + 'Games to ' + to + (Number(f.cap) ? ', cap ' + Number(f.cap) : ', win by 2')
-    + (n === 3 && Number(f.thirdSetTo) ? '. Set 3 to ' + Number(f.thirdSetTo) : '') + '.</p>'
+  h += '<p class="hint">' + (n > 1 ? 'Best of ' + n + '. ' : 'One set. ') + 'Games to ' + to + (Number(f.cap) ? ', cap ' + Number(f.cap) : ', win by 2')
+    + (n > 1 && Number(f.thirdSetTo) ? '. Set ' + n + ' to ' + Number(f.thirdSetTo) : '') + '.</p>'
     + '<button class="btn" id="sc-btn" type="button" style="margin-top:10px;" onclick="submitScore(\'' + esc(x.mid) + '\')"><span class="spin" aria-hidden="true"></span><span class="lbl">Send score</span></button>'
     + '<button class="link-btn" type="button" onclick="openScore(\'\')">Cancel</button>'
     + '<div class="form-err" id="sc-err" role="alert"></div></div>';
@@ -2686,7 +2702,7 @@ function showMatchOver(){
 // Enter final score: type every set, checked as you type, confirmed, then saved in one step.
 function openFinalLive(err){
   if(!LV.x) return;
-  var f = fmtFor(LV.x), n = (f && Number(f.bestOf) === 3) ? 3 : 1, sets = (LV.live && LV.live.sets) || [], rows = '';
+  var f = fmtFor(LV.x), n = tnBestOf(f), sets = (LV.live && LV.live.sets) || [], rows = '';
   for(var i = 0; i < n; i++){
     var s = sets[i];
     rows += '<div class="fin-row"><span>Set ' + (i + 1) + '</span>'
@@ -2701,7 +2717,7 @@ function openFinalLive(err){
   if(err) $('fin-msg').textContent = err;
 }
 function readFinalLive(){
-  var f = fmtFor(LV.x), n = (f && Number(f.bestOf) === 3) ? 3 : 1, sets = [];
+  var f = fmtFor(LV.x), n = tnBestOf(f), sets = [];
   for(var i = 0; i < n; i++){
     var a = String($('fin-' + i + '-a').value || '').trim(), b = String($('fin-' + i + '-b').value || '').trim();
     if(!a && !b) continue;
