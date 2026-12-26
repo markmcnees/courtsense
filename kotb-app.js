@@ -1095,7 +1095,7 @@ function showPlayerRatingDetail(name){
     <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray);margin-top:4px;"><span>${Math.round(minR)}</span><span>${sortedAsc.length} games</span><span>${Math.round(maxR)}</span></div>`;
   }
   const sourceBadge = src => {
-    const map = { league_kings:['KINGS','#1a3a6b'], league_queens:['QUEENS','#6b21a8'], pickup:['PICKUP','#d4a843'] };
+    const map = { league_kings:['KINGS','#1a3a6b'], league_queens:['QUEENS','#6b21a8'], pickup:['PICKUP','#d4a843'], league_4v4:['4V4','#0891b2'], club_tournament:['TOURNAMENT','#047857'], club_practice:['CLUB','#782f40'] };
     const v = map[src] || [src||'?', '#6b7280'];
     return `<span style="font-family:'Bebas Neue';font-size:9px;letter-spacing:1px;background:${v[1]};color:#fff;padding:2px 6px;border-radius:4px;vertical-align:middle;">${v[0]}</span>`;
   };
