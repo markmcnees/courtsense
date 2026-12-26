@@ -267,7 +267,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.286';
+const APP_VERSION='1.1.287';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -3898,17 +3898,19 @@ async function renderExecManagement(){
   // Owner status comes from the FRESH list, not the stored session role, so a
   // transfer that happened elsewhere is reflected on the next render.
   const amOwner=!!(mine&&mine.role==='owner');
+  // FSU Grass execs add and remove each other; the owner row stays the owner's.
+  const canManage=amOwner||j.canManage===true;
   const listed=new Set(execs.map(e=>e.accountId));
   let rows=execs.map(e=>{
     const roleBadge=e.role==='owner'
       ?'<span class="tier-badge" style="background:#082A4F;color:#fff;">Owner</span>'
       :'<span class="tier-badge badge-exec">Exec</span>';
     let controls='';
-    if(amOwner&&e.role!=='owner'){
+    if(canManage&&e.role!=='owner'&&(amOwner||e.accountId!==myId)){
       const idq=esc(e.accountId).replace(/'/g,"\\'");
       const nmq=esc(e.displayName||e.accountId).replace(/'/g,"\\'");
-      controls='<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="execManage(\'transfer\',\''+idq+'\',\''+nmq+'\')">Make Owner</button>'
-        +' <button class="btn btn-small btn-danger" style="padding:3px 10px;font-size:11px;" onclick="execManage(\'remove\',\''+idq+'\',\''+nmq+'\')">Remove</button>';
+      controls=(amOwner?'<button class="btn btn-small btn-secondary" style="padding:3px 10px;font-size:11px;" onclick="execManage(\'transfer\',\''+idq+'\',\''+nmq+'\')">Make Owner</button> ':'')
+        +'<button class="btn btn-small btn-danger" style="padding:3px 10px;font-size:11px;" onclick="execManage(\'remove\',\''+idq+'\',\''+nmq+'\')">Remove</button>';
     }
     return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--gray-lighter);flex-wrap:wrap;">'
       +'<span style="flex:1;font-weight:600;font-size:14px;">'+esc(e.displayName||e.accountId)+(e.accountId===myId?' <span style="font-size:11px;color:var(--gray);font-weight:400;">(you)</span>':'')+'</span>'
@@ -3927,11 +3929,11 @@ async function renderExecManagement(){
     divergence='<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--gray-lighter);">'
       +'<div style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:var(--gray);text-transform:uppercase;margin-bottom:4px;">'+esc(LEADER_LABEL)+'s without exec sign-in</div>'
       +chatOnly.map(p=>'<div style="font-size:13px;color:var(--charcoal);padding:3px 0;">'+esc(((p.firstName||'')+' '+(p.lastName||'')).trim())+' <span style="font-size:11px;color:var(--gray);">chat leadership only</span></div>').join('')
-      +(amOwner?'<div style="font-size:11px;color:var(--gray);margin-top:4px;">Add them above to grant sign-in access.</div>':'')
+      +(canManage?'<div style="font-size:11px;color:var(--gray);margin-top:4px;">Add them below to grant sign-in access.</div>':'')
       +'</div>';
   }
   let footer='';
-  if(amOwner){
+  if(canManage){
     // Roster picker: only members whose club record carries a CourtSense accountId
     // are addable, since the account is what an exec signs in with. Members with
     // no account are shown disabled with the reason, never offered.
@@ -3945,7 +3947,7 @@ async function renderExecManagement(){
       +'<select class="form-select" id="exec-add-pick" style="flex:1;min-width:200px;">'+opts+'</select>'
       +'<button class="btn btn-small" style="background:#082A4F;color:#fff;border:none;" onclick="execAddSelected()">Add Exec</button>'
       +'</div>'
-      +'<div style="font-size:11px;color:var(--gray);margin-top:6px;">Execs sign in with their own email and password. Make Owner hands ownership off; you stay on as an exec.</div>';
+      +'<div style="font-size:11px;color:var(--gray);margin-top:6px;">Execs sign in with their own email and password. '+(amOwner?'Make Owner hands ownership off; you stay on as an exec.':'Any exec can add or remove execs. Only the owner can hand off ownership.')+'</div>';
   }else{
     footer='<div style="font-size:12px;color:var(--gray);margin-top:8px;">'
       +(myId?'Only the owner can change this list.':'You are signed in with the shared PIN, which cannot manage this list. Log out and sign in with your exec email and password to add or remove execs.')
@@ -7291,6 +7293,7 @@ function savePlayerName(pid){
 // Also mutates the in-memory player so the change reflects immediately in demo mode, where fbSet is a no-op.
 function coachSetTier(pid,newTier){
   const p=gP(pid);if(!p)return;
+  if(squadsOnWorker()) return squadAssign(pid,newTier);
   const oldTier=p.tier||'unassigned';
   const wasProspect=(p.status==='prospect');
   // A genuine squad placement (club only): onto Gold or Garnet from a prospect or an unassigned
@@ -7313,6 +7316,51 @@ function coachSetTier(pid,newTier){
   if(isPlacement) rcSendPlacementNotice(pid,newTier);
   // Refresh the roster behind the modal so a filtered view stays in sync (a player whose new tier no longer matches the active filter drops out immediately). Club and HS both.
   if(typeof renderRoster==='function') renderRoster();
+}
+// FSU Grass squads go through the worker (POST /club/dues/exec, action assign), which knows who has
+// paid: a paid member goes on the squad, anyone else waits for dues and stays off the official
+// roster until an exec marks them paid. Nothing here writes a squad to Firebase itself. Before
+// the club's first semester reset the worker puts every pick straight on the roster, as before.
+function squadsOnWorker(){ return !!(SC.tiersEnabled&&!SC.demoMode&&!isNewClub()&&DUES_SLUG[DB_ROOT]); }
+// The squad a member is waiting to join ('gold' or 'garnet'), or ''. Execs only: _dues.cur is
+// never loaded for a member.
+function squadWaiting(p){
+  const c=_dues.cur;
+  if(!p||!c||!c.squadsWait||(p.tier||'unassigned')!=='unassigned') return '';
+  return (c.term.assigned||{})[p.id]||'';
+}
+function squadWaitTag(p){
+  const w=squadWaiting(p);
+  return w?' <span class="tier-badge squad-wait" style="background:#fff;color:var(--charcoal);border:1px dashed '+(w==='gold'?'#a8894c':'#782F40')+';">'+TS_SQUAD_LABELS[w]+', dues not paid</span>':'';
+}
+// Who is waiting, refreshed at most once a minute while an exec looks at the roster.
+let _squadsAt=0;
+async function squadsRefresh(){
+  if(!squadsOnWorker()||currentRole!=='coach'||Date.now()-_squadsAt<60000) return;
+  _squadsAt=Date.now();
+  const was=JSON.stringify([_dues.cur&&_dues.cur.squadsWait,_dues.cur&&_dues.cur.term.assigned]);
+  if(await duesEnsureCurrent()&&JSON.stringify([_dues.cur.squadsWait,_dues.cur.term.assigned])!==was) renderRoster();
+}
+// Resolves true when the pick was saved.
+async function squadAssign(pid,newTier){
+  const r=await duesCall({action:'assign',memberId:pid,tier:newTier});
+  const p=gP(pid), ov=document.getElementById('coach-player-overlay');
+  const cardOpen=()=>!!(ov&&ov.dataset.pid===pid&&ov.classList.contains('active'));
+  if(!(r.j&&r.j.ok===true)){
+    toast(r.status!==0&&r.j&&r.j.error&&r.j.code!=='forbidden'?r.j.error:duesErrText(r.status,r.j));
+    if(cardOpen()) coachOpenPlayer(pid); // the menu goes back to the squad on file
+    return false;
+  }
+  if(p){ p.tier=r.j.tier; if(newTier!=='unassigned') delete p.status; }
+  if(D.tierRequests) delete D.tierRequests[pid];
+  await duesEnsureCurrent(); _squadsAt=Date.now();
+  const nm=duesName(pid), label=TS_SQUAD_LABELS[newTier];
+  if(r.j.waiting) toast(nm+' is set for '+label+' and goes on the roster once dues are marked paid.');
+  else toast(newTier==='unassigned'?nm+' is not on a squad now.':nm+' is on '+label+'.');
+  if(r.j.changed&&newTier!=='unassigned') rcSendPlacementNotice(pid,newTier,!!r.j.waiting);
+  if(cardOpen()) coachOpenPlayer(pid);
+  renderRoster();
+  return true;
 }
 // Exec leadership setter (Grass Club only). Mirrors coachSetTier's whole-object spread write so no other field is disturbed.
 // leadership is 'exec' or 'faculty' or none. An empty selection clears it to null so absent means none. The chat layers read p.leadership later.
@@ -7428,22 +7476,26 @@ function renderRoster(){
     if(rl) rl.innerHTML=_rosterLoaded?rosterEmptyHTML():`<div style="font-size:13px;color:var(--gray);text-align:center;padding:16px;">Loading roster...</div>`;
     return;
   }
+  squadsRefresh(); // who is waiting on dues (FSU Grass execs); re-renders once when it changes
   csRankWarm(renderRoster); // account ratings for the CS rank pills; re-renders once when they load
   let sorted=[...D.players].sort((a,b)=>_cmpCourt(a,b)||CO[a.classYear]-CO[b.classYear]||_cmpLast(a,b));
   // Tier filter (Grass Club only). Applied before court grouping; default 'all' shows everyone.
-  if(rosterTierFilter!=='all'){
+  if(rosterTierFilter==='waiting') sorted=sorted.filter(p=>squadWaiting(p));
+  else if(rosterTierFilter!=='all'){
     sorted=sorted.filter(p=>(p.tier||'unassigned')===rosterTierFilter);
   }
+  const squadsWait=squadsOnWorker()&&!!(_dues.cur&&_dues.cur.squadsWait);
   let html='',last=null;
   // Tier filter pills: club shows Gold/Garnet, HS shows Roster/Development. Same rosterTierFilter state and setter.
-  html+=`<div style="display:flex;gap:8px;margin-bottom:10px;" id="roster-tier-toggle">`+
-    (SC.tiersEnabled?[['all','All'],['gold','Gold'],['garnet','Garnet'],['unassigned','Unassigned']]:[['all','All'],['roster','Roster'],['development','Development'],['unassigned','Unassigned']]).map(([v,lbl])=>
+  html+=`<div style="display:flex;gap:8px;margin-bottom:10px;${squadsWait?'flex-wrap:wrap;':''}" id="roster-tier-toggle">`+
+    (SC.tiersEnabled?[['all','All'],['gold','Gold'],['garnet','Garnet']].concat(squadsWait?[['waiting','Unpaid']]:[],[['unassigned','Unassigned']]):[['all','All'],['roster','Roster'],['development','Development'],['unassigned','Unassigned']]).map(([v,lbl])=>
       `<button class="filter-btn${rosterTierFilter===v?' active':''}" onclick="setRosterTierFilter('${v}',this)" style="flex:1;text-align:center;">${lbl}</button>`).join('')+
     `</div>`;
+  if(squadsWait) html+=`<div style="font-size:12px;color:var(--gray);line-height:1.5;margin-bottom:8px;">Gold and Garnet list paid members only. ${rosterTierFilter==='waiting'&&!sorted.length?'Nobody is waiting on dues right now.':'Members you placed who have not paid are under Unpaid.'}</div>`;
   sorted.forEach(p=>{if(p.court!==last){
     html+=`<div style="font-family:'Bebas Neue';font-size:12px;letter-spacing:1.5px;color:var(--red);margin:12px 0 6px;padding-top:8px;${last!==null?'border-top:2px solid var(--gray-lighter);':''}">
       ${courtBadge(p.court,'PG')}</div>`;last=p.court;}
-    html+=`<div class="roster-item" id="ritem-${p.id}"><span class="class-badge class-${p.classYear}">${p.classYear}</span>${' '+playerBadge(p)}
+    html+=`<div class="roster-item" id="ritem-${p.id}"><span class="class-badge class-${p.classYear}">${p.classYear}</span>${' '+playerBadge(p)+squadWaitTag(p)}
       <span class="roster-name" id="rname-${p.id}">${SC.tiersEnabled&&currentRole==='coach'?`<button class="player-name" style="background:none;border:none;padding:0;cursor:pointer;text-decoration:underline dotted;color:var(--red);font-family:inherit;font-size:inherit;font-weight:700;text-align:left;-webkit-tap-highlight-color:transparent;" onclick="coachOpenPlayer('${p.id}')">${p.firstName} ${p.lastName}</button>${csRankSpan(p)}`:`${p.firstName} ${p.lastName}`}</span>
       ${!SC.tiersEnabled?`<input type="number" min="0" max="99" placeholder="#" title="Jersey #" value="${p.jersey||''}" style="width:52px;padding:4px 6px;border:1px solid var(--gray-lighter);border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:15px;text-align:center;color:var(--charcoal);" onchange="updJersey('${p.id}',this.value)">`:''}
       <select class="court-select" onchange="updCt('${p.id}',this.value)">${COURTS.map(c=>`<option value="${c}" ${p.court===c?'selected':''}>PG ${c}</option>`).join('')}</select>
@@ -11456,10 +11508,12 @@ function coachOpenPlayer(pid){
   if(SC.tiersEnabled){
     const TIER_LABELS={unassigned:'Unassigned',gold:'Gold',garnet:'Garnet'};
     const curTier=p.tier||'unassigned';
-    let tierHtml=` <span class="tier-badge tier-${curTier}" id="cpm-tier-badge">${TIER_LABELS[curTier]}</span>`;
+    // A squad waiting on dues shows as its own tag, and is what the menu has picked.
+    const pickTier=squadWaiting(p)||curTier;
+    let tierHtml=` <span class="tier-badge tier-${curTier}" id="cpm-tier-badge">${TIER_LABELS[curTier]}</span>${squadWaitTag(p)}`;
     if(currentRole==='coach'){
       tierHtml+=`<select class="tier-select" onchange="coachSetTier('${pid}',this.value)">`+
-        ['unassigned','gold','garnet'].map(t=>`<option value="${t}" ${t===curTier?'selected':''}>${TIER_LABELS[t]}</option>`).join('')+
+        ['unassigned','gold','garnet'].map(t=>`<option value="${t}" ${t===pickTier?'selected':''}>${TIER_LABELS[t]}</option>`).join('')+
         `</select>`;
     }
     // Player request flag: if this player has a pending tier request, surface it so the coach can act via the select above.
@@ -17069,6 +17123,14 @@ function pgMovePlayerGroup(pid,newGroup){
 function pgMovePlayerTier(pid,newTier){
   const pl=gP(pid); if(!pl)return;
   if((pl.tier||'unassigned')===newTier)return; // no change, do nothing
+  if(squadsOnWorker()){
+    squadAssign(pid,newTier).then(ok=>{
+      const now=gP(pid);
+      if(ok&&now){ now.pg=1; fbSet('players/'+pid+'/pg',1); }
+      renderPracticeGroups();
+    });
+    return;
+  }
   coachSetTier(pid,newTier); // writes tier, clears any pending tier request, re-renders the roster
   const after=gP(pid); if(!after)return;
   after.pg=1;
@@ -17754,8 +17816,13 @@ function tsMoveChecked(sid){
 var TS_SQUAD_LABELS={gold:'Gold',garnet:'Garnet'};
 // The placement notice, shared so the recruiting tab and the player card word it identically. No
 // greeting (the worker greets by name); execSendMessage handles the in-app thread and the email.
-function rcSendPlacementNotice(pid, tier){
+function rcSendPlacementNotice(pid, tier, waiting){
   var squad=TS_SQUAD_LABELS[tier]||tier;
+  if(waiting){
+    var t=_dues.cur&&_dues.cur.term, amt=t&&typeof t.amount==='number'&&t.amount>0?' ($'+duesMoney(t.amount)+')':'';
+    execSendMessage([pid], 'You made the '+squad+' squad. Welcome to '+(SC.schoolName||'the club')+'. Your spot on the roster is official once an exec marks your '+(t?t.label+' ':'')+'dues'+amt+' paid.');
+    return;
+  }
   execSendMessage([pid], 'You made the '+squad+' squad. Welcome to '+(SC.schoolName||'the club')+', we are glad to have you here. Log in to the app any time to see your squad and what comes next.');
 }
 // Place a prospect on a squad from the recruiting tab. coachSetTier does the whole-object tier write,
@@ -17765,6 +17832,7 @@ function rcSendPlacementNotice(pid, tier){
 function rcPlaceProspect(pid, tier){
   var p=gP(pid); if(!p) return;
   if(tier!=='gold'&&tier!=='garnet') return;
+  if(squadsOnWorker()){ squadAssign(pid, tier).then(renderRecruiting); return; }
   coachSetTier(pid, tier);
   renderRecruiting();
   toast((p.firstName||'Prospect')+' placed on '+(TS_SQUAD_LABELS[tier]||tier));
@@ -18987,14 +19055,21 @@ async function duesSend(pid, body){
   _dues.rowBusy[pid]=true; delete _dues.rowErr[pid]; _dues.notice=''; renderAccounting();
   var r=await duesCall(body);
   delete _dues.rowBusy[pid];
-  if(r.j&&r.j.ok===true){ await duesLoad(_dues.view); return; }
+  if(r.j&&r.j.ok===true){
+    if(r.j.squadSaved===false) _dues.notice='Dues saved, but '+duesName(pid)+'\'s squad did not update. Pick their squad again on the Roster tab.';
+    if(r.j.placed){
+      toast(duesName(pid)+' is now on the '+TS_SQUAD_LABELS[r.j.placed]+' roster.');
+      execSendMessage([pid], 'Your dues are marked paid, and you are officially on the '+TS_SQUAD_LABELS[r.j.placed]+' roster.');
+    }
+    await duesLoad(_dues.view); return;
+  }
   if(r.j&&r.j.code==='changed'){ _dues.notice=duesErrText(r.status,r.j); await duesLoad(_dues.view); return; }
   if(r.status===0||r.status>=500){ _dues.rowErr[pid]={body:body}; renderAccounting(); return; }
   _dues.notice=duesErrText(r.status,r.j); renderAccounting();
 }
 function duesMark(pid, mark){
   var d=_dues.data; if(!d||!d.canEdit||_dues.rowBusy[pid]) return;
-  if(!mark&&!window.confirm('Mark '+duesName(pid)+' as not paid for '+d.term.label+'?')) return;
+  if(!mark&&!window.confirm('Mark '+duesName(pid)+' as not paid for '+d.term.label+'?'+(d.squadsWait&&!d.term.past&&TS_SQUAD_LABELS[(gP(pid)||{}).tier]?'\n\nThey come off the '+TS_SQUAD_LABELS[gP(pid).tier]+' roster until they are marked paid again.':''))) return;
   duesSend(pid,{action:mark?'mark':'unmark', memberId:pid, expect:mark?'unpaid':'paid', term:duesTermArg()});
 }
 // Not saved: send the same request again. If the first one did land, the worker answers
@@ -19016,8 +19091,9 @@ async function acctSendReminder(){
   var d=_dues.data; if(!d||!d.canEdit||!d.term||d.term.past||_dues.busy) return;
   var amount=d.term.amount;
   if(!(amount>0)){ toast('Set a dues amount first.'); return; }
-  var unpaid=(d.term.eligible||[]).filter(function(id){ return !d.term.members[id]; });
-  if(!unpaid.length){ toast('Everyone has paid. No reminder to send.'); return; }
+  // Once squads wait for dues, only members placed this semester owe them.
+  var unpaid=(d.term.eligible||[]).filter(function(id){ return !d.term.members[id]&&(!d.squadsWait||(d.term.assigned||{})[id]); });
+  if(!unpaid.length){ toast(d.squadsWait?'Nobody with a squad is waiting on dues. No reminder to send.':'Everyone has paid. No reminder to send.'); return; }
   var many=(unpaid.length!==1);
   if(!window.confirm('Send a dues reminder to '+unpaid.length+' member'+(many?'s':'')+' who '+(many?'have':'has')+' not paid?\n\n'+unpaid.map(duesName).join('\n'))) return;
   _dues.busy=true; _dues.notice=''; renderAccounting();
@@ -19038,11 +19114,44 @@ function duesAuditLine(e){
   else if(e.action==='unmark') what='marked '+duesName(e.memberId)+' not paid';
   else if(e.action==='setAmount') what='set the amount to $'+duesMoney(e.to)+(typeof e.from==='number'?' (was $'+duesMoney(e.from)+')':'');
   else if(e.action==='remind') what='sent a reminder to '+(e.count||0)+' member'+(e.count===1?'':'s');
+  else if(e.action==='assign') what=(TS_SQUAD_LABELS[e.to]?'picked '+TS_SQUAD_LABELS[e.to]+' for ':'took off their squad: ')+duesName(e.memberId);
+  else if(e.action==='reset') what='reset the squads ('+(e.count||0)+' cleared)';
+  else if(e.action==='undoReset') what='undid the squad reset ('+(e.count||0)+' put back)';
   else if(e.action==='migrate') what=(e.count||0)+' paid record'+(e.count===1?'':'s')+' moved from the old list';
   else what='changed dues';
   var when=(typeof e.at==='number')?new Date(e.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   var line=(who?(who.charAt(0).toUpperCase()+who.slice(1)+' '+what):(what.charAt(0).toUpperCase()+what.slice(1)))+(e.correction?' (admin correction)':'');
   return '<div style="font-size:12px;color:var(--charcoal);padding:3px 0;border-bottom:1px solid var(--gray-lighter);"><span style="color:var(--gray);">'+duesEsc(when)+'</span> '+duesEsc(line)+'</div>';
+}
+// New semester reset (platform admin only; the worker refuses everyone else). Look at the numbers
+// first, then reset. Undo puts every squad back for the rest of that semester.
+var _squadReset=null;
+function squadResetHtml(d){
+  if(!d.reset) return '';
+  var b=function(label,fn,cls){ return '<button class="btn btn-small '+cls+'" style="min-height:44px;margin:6px 8px 0 0;" '+(_dues.busy?'disabled ':'')+'onclick="'+fn+'">'+label+'</button>'; };
+  var p=_squadReset, term=duesEsc((d.terms.find(function(x){ return x.current; })||{}).label||''), body;
+  if(d.reset.done) body=term+' squads were reset '+duesEsc(duesDay(d.reset.at))+'. Gold and Garnet now list paid members only.<br>'+b('Undo reset',"squadResetGo('undoReset')",'btn-secondary');
+  else if(!p) body='Clears every squad for '+term+' and turns on paid-only rosters. Nothing happens until you confirm.<br>'+b('Check the numbers','squadResetCheck()','btn-secondary');
+  else body='<b>'+p.squads+' members come off a squad</b> ('+p.gold+' Gold, '+p.garnet+' Garnet). '+p.paid+' already marked paid for '+term+' stay paid.<br>Sign-ins, profiles, ratings, attendance and Kings Night history all stay.<br>'
+    +b('Reset squads',"squadResetGo('reset')",'btn-danger')+b('Not now','_squadReset=null;renderAccounting()','btn-secondary');
+  return '<div class="card" id="squad-reset"><div class="card-title"><span class="bar"></span> New semester</div><div style="font-size:13px;color:var(--charcoal);line-height:1.6;">'+body+'</div></div>';
+}
+async function squadResetCheck(){
+  _dues.busy=true; _dues.notice=''; renderAccounting();
+  var r=await duesCall({action:'resetPreview'});
+  _dues.busy=false;
+  if(r.j&&r.j.ok===true) _squadReset=r.j; else _dues.notice=(r.j&&r.j.error)||duesErrText(r.status,r.j);
+  renderAccounting();
+}
+async function squadResetGo(action){
+  if(_dues.busy) return;
+  if(!window.confirm(action==='reset'?'Reset the squads for '+_squadReset.squads+' members now?':'Put every squad back the way it was before the reset, and turn off paid-only rosters?')) return;
+  _dues.busy=true; _dues.notice=''; renderAccounting();
+  var r=await duesCall(action==='reset'?{action:'reset',expect:_squadReset.squads}:{action:'undoReset'});
+  _dues.busy=false; _squadReset=null; _squadsAt=0;
+  if(r.j&&r.j.ok===true) toast(action==='reset'?r.j.squads+' squads cleared':r.j.restored+' squads put back');
+  else _dues.notice=(r.j&&r.j.error)||'No answer from the server. Check below whether it went through before trying again.';
+  await duesLoad('');
 }
 // ============================================================
 // Club demo dues: the same answers as the worker, kept in memory. A current semester and one
@@ -19125,6 +19234,7 @@ function ppDuesHtml(res){
   if(!res||res.error) return box('<span style="color:var(--gray);">Couldn\'t load your dues right now.</span>');
   if(!res.available) return box('<span style="color:var(--gray);">Your dues status is not available.</span>');
   var lbl='<b>'+duesEsc((res.term&&res.term.displayLabel)||'This semester')+' dues:</b> ';
+  if(!res.paid&&TS_SQUAD_LABELS[res.waiting]) return box('You made the <b>'+TS_SQUAD_LABELS[res.waiting]+'</b> squad. Your spot on the roster is official once an exec marks your '+duesEsc((res.term&&res.term.label)||'')+' dues'+(res.amount>0?' ($'+duesMoney(res.amount)+')':'')+' paid.');
   if(res.paid) return box(lbl+'Paid'+(res.paidAt?' '+duesEsc(duesDay(res.paidAt)):'')+'. Thank you!');
   if(typeof res.amount==='number'&&res.amount>0) return box(lbl+'Not paid yet ($'+duesMoney(res.amount)+'). Pay an exec when the team is set.');
   return box(lbl+'Not paid yet. An exec will share the amount.');
@@ -23201,7 +23311,8 @@ function renderAccounting(){
     :('Resets '+esc(t.resetLabel)+'. Every member\'s status starts over for the next semester.');
   // Rows: the current semester lists every active member; a past semester lists who paid.
   const ids=t.past?Object.keys(t.members||{}):(t.eligible||[]).slice();
-  ids.sort((a,b)=>{ const pa=gP(a), pb=gP(b); return (pa&&pb)?_cmpLast(pa,pb):(pa?-1:pb?1:0); });
+  const wait=(!t.past&&d.squadsWait&&t.assigned)||{}, nWait=Object.keys(wait).filter(id=>gP(id)&&!t.members[id]).length;
+  ids.sort((a,b)=>{ const pa=gP(a), pb=gP(b); if(!!wait[a]!==!!wait[b]) return wait[a]?-1:1; return (pa&&pb)?_cmpLast(pa,pb):(pa?-1:pb?1:0); });
   const total=t.past?ids.length:(t.eligibleCount||ids.length);
   const paidCount=t.past?ids.length:(t.paidCount||ids.filter(id=>!!t.members[id]).length);
   const cellCss='padding:6px 4px;border-bottom:1px solid var(--gray-lighter);font-size:13px;color:var(--charcoal);';
@@ -23215,7 +23326,7 @@ function renderAccounting(){
     else if(edit) ctl=`<button class="btn btn-small ${paid?'btn-secondary':'btn-danger'}" style="padding:3px 10px;font-size:11px;" onclick="duesMark('${esc(id)}',${paid?'false':'true'})">${paid?'Paid':'Not paid'}</button>`;
     else ctl=`<span style="font-size:11px;font-weight:700;color:${paid?'var(--green)':'var(--red)'};">${paid?'Paid':'Not paid'}</span>`;
     return `<tr>
-      <td style="${cellCss}">${esc(duesName(id))}</td>
+      <td style="${cellCss}">${esc(duesName(id))}${wait[id]?` <span style="font-size:11px;color:var(--gray);">${TS_SQUAD_LABELS[wait[id]]}, waiting</span>`:''}</td>
       <td style="${cellCss}text-align:right;">$${esc(duesMoney(amount))}</td>
       <td style="${cellCss}text-align:right;white-space:nowrap;">${note}${ctl}</td>
     </tr>`;
@@ -23235,7 +23346,7 @@ function renderAccounting(){
       :`<span style="font-size:13px;font-weight:700;">${amount?esc(duesMoney(amount)):'not set'}</span>`}
       ${t.amountCarried?'<span style="font-size:11px;color:var(--gray);">Carried over from last semester.</span>':''}
     </div>
-    <div style="font-size:13px;color:var(--charcoal);margin-bottom:8px;"><span style="font-weight:700;">${t.past?(paidCount+' paid'):(paidCount+' of '+total+' paid')}</span>, $${esc(duesMoney(paidCount*amount))} collected${t.past?'':' of $'+esc(duesMoney(total*amount))}</div>
+    <div style="font-size:13px;color:var(--charcoal);margin-bottom:8px;"><span style="font-weight:700;">${t.past?(paidCount+' paid'):(paidCount+' of '+total+' paid')}</span>, $${esc(duesMoney(paidCount*amount))} collected${t.past?'':' of $'+esc(duesMoney(total*amount))}</div>${d.squadsWait&&!t.past?`<div style="font-size:12px;color:var(--charcoal);margin-bottom:8px;"><b>${nWait} placed and waiting on dues.</b> Marking someone paid puts them on the Gold or Garnet roster.</div>`:''}
     <table style="width:100%;border-collapse:collapse;">
       <thead><tr>
         <th style="text-align:left;font-size:11px;letter-spacing:1px;color:var(--gray);padding:4px;">MEMBER</th>
@@ -23250,7 +23361,7 @@ function renderAccounting(){
     </div>`:''}
     <details style="margin-top:12px;"><summary style="font-size:12px;font-weight:700;color:var(--charcoal);cursor:pointer;">Change log</summary><div style="margin-top:6px;">${log}</div></details>
     <p style="font-size:10px;color:var(--gray);margin-top:8px;">Only execs see this list. Each member sees only their own dues. Not linked to any payment system.</p>
-  </div>`);
+  </div>`)+squadResetHtml(d);
 }
 // Travel: sample away tournament with line items and a per-player paid-up toggle.
 // ============================================================
