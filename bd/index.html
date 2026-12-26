@@ -143,6 +143,46 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
 .card .adrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px;}
 .card .adrow textarea{min-height:64px;}
 .foot{margin-top:24px;display:flex;justify-content:center;}
+/* Board and record */
+.viewrow{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+.viewrow .chip{border-radius:10px;}
+.wrap.wide{max-width:1720px;}
+.wrap.wide .tools{position:static;}
+.board{display:grid;gap:12px;min-width:0;}
+.list{grid-template-columns:minmax(0,1fr);}
+.col{min-width:0;background:var(--chip);border-radius:12px;padding:10px;}
+.col h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px;}
+.col h3 .n{color:var(--muted);font-weight:600;}
+.col.none{padding:8px 10px;opacity:.75;}
+.col.none h3{margin:0;font-weight:600;}
+.col .cards{display:grid;gap:8px;}
+.lead{display:block;width:100%;min-height:44px;text-align:left;background:var(--card);color:var(--text);border:1px solid var(--line);border-left:5px solid var(--slate);border-radius:10px;padding:8px 10px;font-weight:400;font-size:14px;line-height:1.35;}
+.lead[data-stalled="4"]{border-left-color:var(--gold);}
+.lead[data-stalled="10"]{border-left-color:var(--err);}
+.lead b,.lead span{display:block;overflow-wrap:anywhere;}
+.lead b{font-size:16px;}
+.lead .why{color:var(--muted);}
+.lead .late{color:var(--err);font-weight:600;}
+.lead .flag{font-weight:700;}
+.col .more{width:100%;margin-top:8px;}
+.rec{display:grid;gap:12px;}
+.rec .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;}
+.rec .panel h2{font-size:22px;}
+.rec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;}
+.rec .row .f{flex:1 1 200px;}
+.rec .muted{color:var(--muted);font-size:14px;}
+.rec ul{margin:0;padding:0 0 0 18px;font-size:15px;}
+.rec li{margin:4px 0;}
+.rec a{color:var(--teal);font-weight:600;overflow-wrap:anywhere;}
+.card .staff[hidden],.addform .staff[hidden]{display:none;}
+.card .pipe{grid-column:1 / -1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;}
+@media (prefers-color-scheme: dark){ .rec a{color:#7FD6D6;} }
+@media (min-width:900px){
+  .board{display:flex;align-items:flex-start;overflow-x:auto;padding-bottom:12px;}
+  .col{flex:1 0 250px;max-width:340px;}
+  .col.none{flex:0 0 46px;padding:10px 0;}
+  .col.none h3{writing-mode:vertical-rl;justify-content:flex-start;margin:0 auto;white-space:nowrap;}
+}
 @media (min-width:900px){
   .tools{position:sticky;top:0;z-index:5;}
   .card{grid-template-columns:repeat(6,1fr);align-items:end;
@@ -155,10 +195,10 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap">
   <div class="top">
     <h1>Business Development</h1>
-    <span class="sub">High schools, parks and rec, college clubs and club teams</span>
+    <span class="sub">Every prospect, from first contact to fully onboarded</span>
   </div>
 
   <div id="gate" class="gate" hidden>
@@ -173,9 +213,10 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
 
   <div id="app" hidden>
     <div class="tools">
+      <div class="viewrow" id="views" role="group" aria-label="View"></div>
       <div class="tabs" id="tabs" role="tablist" aria-label="Category"></div>
       <label class="f">Search<input id="q" type="search" placeholder="Name, organization, role, city, county, email, phone or notes" autocomplete="off"></label>
-      <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+      <div class="chips" id="chips" role="group" aria-label="Filter"></div>
       <div class="actions">
         <button class="b-gold" id="add-btn" type="button">Add contact</button>
         <button class="b-navy" id="bcc-btn" type="button">Copy emails for BCC</button>
@@ -183,6 +224,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
         <button class="b-quiet" id="unsub-csv-btn" type="button">Export unsubscribe links</button>
         <button class="b-navy" id="camp-btn" type="button">Email campaign</button>
         <button class="b-quiet" id="import-btn" type="button">Import contacts</button>
+        <button class="b-quiet" id="plist-btn" type="button">Load a prospect list</button>
         <span class="note" id="act-note" role="status" aria-live="polite"></span>
       </div>
       <div id="fallback" class="fallback" hidden>
@@ -215,6 +257,30 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     ['club_team', 'Club team', 'Club']
   ];
   const CAT_IDS = CATEGORIES.map(c => c[0]);
+  // People, not programs: stored as a segment, not a category. They may have no email, and they
+  // are in no coach email, BCC copy (outside their own tab) or unsubscribe export.
+  const PEOPLE = [
+    ['organizer', 'Organizers', 'Group or venue'],
+    ['partner', 'Partners', 'Business or group']
+  ];
+  const SEGS = CATEGORIES.concat(PEOPLE), SEG_IDS = SEGS.map(c => c[0]);
+  const isPerson = id => id === 'organizer' || id === 'partner';
+  // Stages, in order, for each kind of prospect (worker src/pipeline.ts holds the same lists).
+  const ORG_SPINE = ['cold', 'contacted', 'replied', 'meeting', 'committed', 'submitted', 'approved', 'setup_call', 'pin_claimed', 'roster_loaded', 'first_practice', 'first_dual', 'activated', 'feedback'];
+  const PERSON_SPINES = { organizer: ['found', 'contacted', 'replied', 'yes', 'signed_up', 'game_live', 'shared_link'], partner: ['found', 'contacted', 'replied', 'yes', 'partner_live'] };
+  const EXITS = ['not_now', 'not_a_fit', 'no_contact'];
+  const STAGE_NAMES = { cold: 'Not contacted yet', found: 'Not contacted yet', contacted: 'Contacted', replied: 'Replied', meeting: 'Meeting set', committed: 'Said yes', yes: 'Said yes', submitted: 'Setup form in', approved: 'Approved', setup_call: 'Setup call done', pin_claimed: 'Coach signed in', roster_loaded: 'Roster loaded', first_practice: 'First practice', first_dual: 'First match', activated: 'Fully onboarded', feedback: 'Gave feedback', signed_up: 'Signed up', game_live: 'Game posted', shared_link: 'Shared the link', partner_live: 'Partner live', not_now: 'Not now', not_a_fit: 'Not a fit', no_contact: 'Do not contact' };
+  // The All tab mixes the three lists of stages, so its columns are these wider steps.
+  const PHASES = [
+    ['Not contacted yet', ['cold', 'found']], ['Contacted', ['contacted']], ['In talks', ['replied', 'meeting']],
+    ['Said yes', ['committed', 'yes', 'submitted', 'approved']], ['Setting up', ['setup_call', 'pin_claimed', 'roster_loaded', 'first_practice', 'signed_up']],
+    ['Live', ['first_dual', 'activated', 'feedback', 'game_live', 'shared_link', 'partner_live']], ['Closed', EXITS]
+  ];
+  const CHANNEL_NAMES = { email: 'Email', messenger: 'Messenger', meetup: 'Meetup', instagram: 'Instagram', whatsapp: 'WhatsApp', phone: 'Phone' };
+  const OWNER_NAMES = { mark: 'Mark', claude: 'Claude' };
+  const FOCUS = [['all', 'Everyone'], ['due', 'Next step due'], ['nudge', 'Quiet 4+ days'], ['decide', 'Quiet 10+ days']];
+  const VIEW_STORE = 'courtsenseBdView';
+  const COL_CAP = 10;
   const DEFAULT_CAT = 'high_school';
   const TAB_STORE = 'courtsenseBdTab';
   // Athletic directors live in their own worker node (bd_ads) and their own tab. They are never
@@ -232,11 +298,24 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   let tab = 'All';      // 'All', a category id, or AD_TAB
   let filter = 'All';   // status
   let query = '';
-  try{ const t = localStorage.getItem(TAB_STORE); if(t === 'All' || t === AD_TAB || CAT_IDS.indexOf(t) !== -1) tab = t; }catch(e){}
+  let view = 'board';   // 'board' or 'list'
+  let focus = 'all';    // the board's filter: a FOCUS id
+  let openId = '';      // the record open from the board
+  let showAll = {};     // board columns opened past COL_CAP
+  try{ if(localStorage.getItem(VIEW_STORE) === 'list') view = 'list'; }catch(e){}
+  try{ const t = localStorage.getItem(TAB_STORE); if(t === 'All' || t === AD_TAB || SEG_IDS.indexOf(t) !== -1) tab = t; }catch(e){}
 
-  function catOf(c){ return CAT_IDS.indexOf(c.category) !== -1 ? c.category : DEFAULT_CAT; }
-  function catName(id){ const c = CATEGORIES.find(x => x[0] === id); return c ? c[1] : 'High school'; }
-  function orgLabel(id){ const c = CATEGORIES.find(x => x[0] === id); return c ? c[2] : 'School'; }
+  // The kind of prospect: the stored segment, else the category it was saved under.
+  function catOf(c){ return SEG_IDS.indexOf(c.segment) !== -1 ? c.segment : CAT_IDS.indexOf(c.category) !== -1 ? c.category : DEFAULT_CAT; }
+  function catName(id){ const c = SEGS.find(x => x[0] === id); return c ? c[1] : 'High school'; }
+  function orgLabel(id){ const c = SEGS.find(x => x[0] === id); return c ? c[2] : 'School'; }
+
+  // What a save sends for the kind of prospect picked in a form.
+  function kindFields(id){ return isPerson(id) ? { segment: id } : { category: id, segment: id }; }
+  function spineOf(seg){ return PERSON_SPINES[seg] || ORG_SPINE; }
+  function stageOf(c){ return STAGE_NAMES[c.stage] ? c.stage : 'contacted'; }
+  function stageName(s){ return STAGE_NAMES[s] || s; }
+  const onBoard = () => view === 'board' && tab !== AD_TAB;
 
   function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   function stored(){ try{ return (localStorage.getItem(KEY_STORE) || '').trim(); }catch(e){ return ''; } }
@@ -314,13 +393,16 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   function inTab(c){ return tab === 'All' || catOf(c) === tab; }
   function matches(c){
     if(!inTab(c)) return false;
-    if(filter !== 'All' && c.status !== filter) return false;
+    if(onBoard() ? !inFocus(c, focus) : filter !== 'All' && c.status !== filter) return false;
     if(!query) return true;
     const phoneDigits = (c.phone || '').replace(/\D/g, '');
     // Assistant coach and athletic director names and emails are searchable too.
-    const hay = [c.firstName, c.lastName, c.name, c.role, c.school, c.city, c.county, c.email, c.phone, phoneDigits, c.notes, c.assistantName, c.assistantEmail, c.adName, c.adEmail].join(' ').toLowerCase();
+    const hay = [c.firstName, c.lastName, c.name, c.role, c.school, c.city, c.county, c.email, c.phone, phoneDigits, c.notes, c.assistantName, c.assistantEmail, c.adName, c.adEmail, c.nextStep].join(' ').toLowerCase();
     return query.split(/\s+/).every(w => hay.indexOf(w) !== -1);
   }
+  // Due: a next step dated today or earlier, or a closed one whose revisit date has come.
+  function isDue(c){ const d = EXITS.indexOf(stageOf(c)) !== -1 ? c.revisitDate : c.nextStepDate; return !!d && d <= today(); }
+  function inFocus(c, f){ return f === 'due' ? isDue(c) : f === 'nudge' ? c.stalled >= 4 : f === 'decide' ? c.stalled >= 10 : true; }
   function visible(){
     return coaches.filter(matches).sort((a, b) =>
       STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) ||
@@ -339,14 +421,14 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   }
   function visibleAds(){ return ads.filter(adMatches).sort((a, b) => AD_STATUSES.indexOf(a.status) - AD_STATUSES.indexOf(b.status) || adSchoolText(a).localeCompare(adSchoolText(b))); }
   function setTab(t){
-    tab = t;
+    tab = t; openId = ''; showAll = {};
     if(filter !== 'All' && (t === AD_TAB ? AD_STATUSES : STATUSES).indexOf(filter) === -1) filter = 'All';
     try{ localStorage.setItem(TAB_STORE, t); }catch(e){}
     render();
   }
   function drawTabs(){
     const box = $('tabs'); box.textContent = '';
-    [['All', 'All']].concat(CATEGORIES.map(c => [c[0], c[1]])).concat([[AD_TAB, 'Athletic directors']]).forEach(([id, label]) => {
+    [['All', 'All']].concat(SEGS.map(c => [c[0], c[1]])).concat([[AD_TAB, 'Athletic directors']]).forEach(([id, label]) => {
       const n = id === AD_TAB ? ads.length : id === 'All' ? coaches.length : coaches.filter(c => catOf(c) === id).length;
       const b = el('button', 'tab', label);
       b.type = 'button';
@@ -364,7 +446,21 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   // Tabs and status chips, both counted; status counts are for the current tab.
   function drawChips(){
     drawTabs();
+    drawViews();
     const box = $('chips'); box.textContent = '';
+    if(onBoard()){
+      const here = coaches.filter(inTab);
+      FOCUS.forEach(([id, label]) => {
+        const b = el('button', 'chip', label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(focus === id));
+        b.dataset.focus = id;
+        b.appendChild(el('span', 'n', '(' + here.filter(c => inFocus(c, id)).length + ')'));
+        b.addEventListener('click', function(){ focus = id; openId = ''; render(); });
+        box.appendChild(b);
+      });
+      return;
+    }
     const onAds = tab === AD_TAB;
     const pool = onAds ? ads : coaches.filter(inTab);
     ['All'].concat(onAds ? AD_STATUSES : STATUSES).forEach(s => {
@@ -378,12 +474,30 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       box.appendChild(b);
     });
   }
+  function drawViews(){
+    const box = $('views'); box.textContent = '';
+    box.hidden = tab === AD_TAB;
+    [['board', 'Board'], ['list', 'List']].forEach(([id, label]) => {
+      const b = el('button', 'chip', label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(view === id));
+      b.dataset.view = id;
+      b.addEventListener('click', function(){
+        view = id; openId = '';
+        try{ localStorage.setItem(VIEW_STORE, id); }catch(e){}
+        render();
+      });
+      box.appendChild(b);
+    });
+  }
   function render(){
     drawChips();
     const list = $('list'); list.textContent = '';
+    document.body.dataset.view = onBoard() ? 'board' : 'list';
+    $('wrap').className = onBoard() && !openId ? 'wrap wide' : 'wrap';
     // Coach-only tools are hidden on the Athletic directors tab; Export CSV exports ADs there.
     const onAds = tab === AD_TAB;
-    $('add-btn').hidden = onAds; $('bcc-btn').hidden = onAds; $('unsub-csv-btn').hidden = onAds;
+    $('add-btn').hidden = onAds; $('bcc-btn').hidden = onAds; $('plist-btn').hidden = onAds; $('unsub-csv-btn').hidden = onAds;
     if(onAds){
       if(adsErr){ const e = el('div', 'errbox', adsErr); e.setAttribute('role', 'alert'); list.appendChild(e); }
       const rowsA = visibleAds();
@@ -391,14 +505,17 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       rowsA.forEach(a => list.appendChild(adCard(a)));
       return;
     }
+    const opened = onBoard() && openId ? coaches.find(c => c.id === openId) : null;
+    if(opened){ list.appendChild(record(opened)); return; }
     const rows = visible();
     if(!rows.length){ list.appendChild(el('div', 'empty', coaches.length ? 'No contacts match.' : 'No contacts yet. Tap Add contact to start.')); return; }
+    if(onBoard()){ list.appendChild(board(rows)); return; }
     rows.forEach(c => list.appendChild(card(c)));
   }
   let qTimer = 0;
   $('q').addEventListener('input', function(){
     clearTimeout(qTimer);
-    qTimer = setTimeout(() => { query = $('q').value.trim().toLowerCase(); render(); }, 150);
+    qTimer = setTimeout(() => { query = $('q').value.trim().toLowerCase(); openId = ''; render(); }, 150);
   });
 
   // ── One contact, edited in place ──────────────────────────────────────────
@@ -410,7 +527,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   }
   function categorySelect(value){
     const s = document.createElement('select');
-    CATEGORIES.forEach(c => { const o = el('option', null, c[1]); o.value = c[0]; if(c[0] === value) o.selected = true; s.appendChild(o); });
+    SEGS.forEach(c => { const o = el('option', null, c[1]); o.value = c[0]; if(c[0] === value) o.selected = true; s.appendChild(o); });
     return s;
   }
   // The organization field's label and placeholder follow the category.
@@ -603,7 +720,14 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     });
     return box;
   }
-  function card(c){
+  // inRecord: the form under a record opened from the board. Its stage is moved by the record's
+  // own control, so there is no Status box here, and the plan fields (dates, owner, channel) show.
+  function choice(names, value){
+    const s = document.createElement('select');
+    [['', 'Not set']].concat(Object.keys(names).map(k => [k, names[k]])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; if(v === (value || '')) o.selected = true; s.appendChild(o); });
+    return s;
+  }
+  function card(c, inRecord){
     const box = el('div', 'card');
     box.dataset.id = c.id;
     box.dataset.status = c.status;
@@ -647,13 +771,28 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     box.appendChild(orgField);
     box.appendChild(field('City', '', city, 'city'));
     box.appendChild(field('County', '', county, 'county'));
-    box.appendChild(field('Status', '', status, 'status'));
+    if(!inRecord) box.appendChild(field('Status', '', status, 'status'));
     box.appendChild(field('Email', '', email, 'email'));
     box.appendChild(ph.label);
     const staffIn = staffInputs(c);
-    box.appendChild(staffBlock(staffIn));
+    const staffEl = staffBlock(staffIn);
+    staffEl.hidden = isPerson(catOf(c));
+    box.appendChild(staffEl);
     box.appendChild(field('Next step', '', nextStep, 'nextStep'));
     box.appendChild(field('Notes', '', notes, 'notes'));
+    const plan = {};
+    if(inRecord){
+      const pipe = el('div', 'pipe');
+      plan.nextStepDate = textInput(c.nextStepDate, 10, 'date');
+      plan.owner = choice(OWNER_NAMES, c.owner);
+      plan.channel = choice(CHANNEL_NAMES, c.channel);
+      plan.profileUrl = textInput(c.profileUrl, 300, 'url'); plan.profileUrl.placeholder = 'https://';
+      if(!isPerson(catOf(c))){ plan.linkedSlug = textInput(c.linkedSlug, 80); plan.linkedSlug.placeholder = 'Example: maclay'; }
+      if(EXITS.indexOf(stageOf(c)) !== -1) plan.revisitDate = textInput(c.revisitDate, 10, 'date');
+      const names = { nextStepDate: 'Next step date', owner: 'Owner', channel: 'Where we talk', profileUrl: 'Profile or group link', linkedSlug: 'Their CourtSense address', revisitDate: 'Look again on' };
+      for(const k in plan) pipe.appendChild(field(names[k], '', plan[k], k));
+      box.appendChild(pipe);
+    }
     const meta = el('div', 'meta');
     const touch = el('span', null, 'Last touch ' + (c.lastTouch || 'not set'));
     const state = el('span', 'state', '');
@@ -662,6 +801,11 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     del.type = 'button';
     del.setAttribute('aria-label', 'Delete ' + (nameOf(c) || c.school || 'this contact'));
     meta.appendChild(touch); meta.appendChild(state);
+    // Editing a field is not a contact. This is: it sets last touch to today.
+    const touchBtn = el('button', 'b-link', 'I was in touch today');
+    touchBtn.type = 'button';
+    touchBtn.setAttribute('aria-label', 'Set last touch to today for ' + (nameOf(c) || c.school || 'this contact'));
+    meta.appendChild(touchBtn);
     // The lead's own unsubscribe link, for a per-coach Gmail draft. None once they unsubscribed.
     let copyLink = null;
     if(c.unsubUrl && !c.doNotContact){
@@ -671,7 +815,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       meta.appendChild(copyLink);
     }
     let mailBtn = null;
-    if(!c.doNotContact){
+    if(!c.doNotContact && c.email){
       mailBtn = el('button', 'b-link', 'Email this person');
       mailBtn.type = 'button';
       mailBtn.setAttribute('aria-label', 'Email ' + (nameOf(c) || c.school || 'this contact'));
@@ -699,12 +843,16 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     err.hidden = true; err.setAttribute('role', 'alert');
     box.appendChild(err);
 
-    const inputs = Object.assign({ category, firstName, lastName, role, school, city, county, email, phone, status, nextStep, notes }, staffIn);
-    const SELECTS = { category: 1, status: 1 };
+    const inputs = Object.assign({ category, firstName, lastName, role, school, city, county, email, phone, status, nextStep, notes }, staffIn, plan);
+    if(inRecord) delete inputs.status;
+    const SELECTS = { category: 1, status: 1, owner: 1, channel: 1, nextStepDate: 1, revisitDate: 1 };
     let timer = 0, busy = false, again = false, dirty = false;
     function read(){
       const o = { id: c.id };
       for(const k in inputs) o[k] = inputs[k].value;
+      delete o.category;
+      Object.assign(o, kindFields(category.value));
+      if(inRecord) o.status = c.status;
       return o;
     }
     function fail(msg, bad){
@@ -712,18 +860,21 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       err.hidden = false; err.textContent = msg;
       if(bad) bad.setAttribute('aria-invalid', 'true');
     }
-    async function save(){
+    // more: what one save adds (a touch, or a stage move); its caller waits for the answer.
+    async function save(more){
       clearTimeout(timer);
-      if(!dirty) return;
+      if(!dirty && !more) return;
       if(busy){ again = true; return; }
       const v = read();
-      if(!v.email.trim()){ fail('Email is required. The last saved email is still on file.', email); return; }
+      if(!v.email.trim() && !isPerson(category.value)){ fail('Email is required. The last saved email is still on file.', email); return; }
+      let ok = false;
       dirty = false; busy = true;
       state.textContent = 'Saving...'; state.className = 'state';
-      const res = await post('/admin/bd/save', { coach: v });
+      const res = await post('/admin/bd/save', { coach: Object.assign(v, { keepTouch: true }, more) });
       busy = false;
       if(res.status === 200 && res.j && res.j.ok){
         Object.assign(c, res.j.coach);
+        ok = true;
         touch.textContent = 'Last touch ' + c.lastTouch;
         box.dataset.status = c.status;
         box.dataset.category = catOf(c);
@@ -743,9 +894,10 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       } else {
         dirty = true;
         const fld = res.j && res.j.field;
-        fail(errText(res) + (res.status === 0 ? ' Your change is still here.' : ''), fld === 'email' ? email : fld === 'phone' ? phone : staffIn[fld] || null);
+        fail(errText(res) + (res.status === 0 ? ' Your change is still here.' : ''), fld === 'email' ? email : fld === 'phone' ? phone : staffIn[fld] || plan[fld] || null);
       }
       if(again){ again = false; save(); }
+      return ok;
     }
     function touched(){
       dirty = true;
@@ -756,11 +908,23 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     for(const k in inputs){
       const i = inputs[k];
       i.addEventListener(SELECTS[k] ? 'change' : 'input', SELECTS[k] ? function(){ dirty = true; save(); } : touched);
-      i.addEventListener('blur', save);
+      i.addEventListener('blur', function(){ return save(); });
     }
-    category.addEventListener('change', function(){ setOrgLabel(orgField, school, category.value); });
+    category.addEventListener('change', function(){ setOrgLabel(orgField, school, category.value); staffEl.hidden = isPerson(category.value); });
     // The header follows what is typed; the saved values win once a save lands.
     [firstName, lastName, school].forEach(i => i.addEventListener('input', function(){ drawHead(firstName.value.trim(), lastName.value.trim(), school.value.trim()); }));
+
+    // Once any save under way is done, one save with the form as it is now plus what is asked.
+    async function saveWith(more){
+      for(let i = 0; busy && i < 100; i++) await new Promise(r => setTimeout(r, 100));
+      return busy ? false : !!(await save(more));
+    }
+    touchBtn.addEventListener('click', async function(){
+      touchBtn.disabled = true;
+      await saveWith({ keepTouch: false });
+      touchBtn.disabled = false;
+    });
+    if(inRecord) inRecord.move = (stage, moveNote) => saveWith({ stage, moveNote });
 
     if(mailBtn) mailBtn.addEventListener('click', function(){
       const open = Array.from(box.children).find(x => x.dataset.panel === 'one');
@@ -800,7 +964,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
         const res = await post('/admin/bd/save', { coach: Object.assign(read(), { clearDoNotContact: true }) });
         if(res.status === 200 && res.j && res.j.ok){
           Object.assign(c, res.j.coach);
-          box.replaceWith(card(c));
+          if(inRecord) render(); else box.replaceWith(card(c));
           drawChips();
           note('Cleared the unsubscribe for ' + who + '.');
         } else {
@@ -826,6 +990,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
         if(res.status === 200 && res.j && res.j.ok){
           coaches = coaches.filter(x => x.id !== c.id);
           box.remove();
+          if(inRecord){ openId = ''; render(); }
           drawChips();
           note('Deleted ' + who + '.');
           if(!$('list').children.length) render();
@@ -838,36 +1003,165 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     return box;
   }
 
+  // ── Board ─────────────────────────────────────────────────────────────────
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function shortDay(ymd){ const p = String(ymd || '').split('-').map(Number); return p.length === 3 && MON[p[1] - 1] ? MON[p[1] - 1] + ' ' + p[2] + (p[0] === new Date().getFullYear() ? '' : ', ' + p[0]) : ''; }
+  function daysText(n){ return !n ? 'Since today' : n === 1 ? '1 day' : n + ' days'; }
+  function board(rows){
+    const wrap = el('div', 'board');
+    const cols = tab === 'All' ? PHASES : spineOf(tab).map(s => [stageName(s), [s]]).concat([['Closed', EXITS]]);
+    cols.forEach(([title, stages]) => {
+      const here = rows.filter(c => stages.indexOf(stageOf(c)) !== -1).sort((a, b) =>
+        (b.stalled || 0) - (a.stalled || 0) || (a.nextStepDate || '9').localeCompare(b.nextStepDate || '9') || (b.daysInStage || 0) - (a.daysInStage || 0) || (a.school || a.name || '').localeCompare(b.school || b.name || ''));
+      const col = el('section', here.length ? 'col' : 'col none');
+      col.dataset.col = stages[0];
+      col.setAttribute('aria-label', title + ', ' + here.length);
+      const h = el('h3', null, title); h.appendChild(el('span', 'n', String(here.length)));
+      col.appendChild(h);
+      const cards = el('div', 'cards');
+      const cap = showAll[stages[0]] ? here.length : COL_CAP;
+      here.slice(0, cap).forEach(c => cards.appendChild(leadCard(c, stages.length > 1)));
+      col.appendChild(cards);
+      if(here.length > cap){
+        const more = el('button', 'b-quiet more', 'Show all ' + here.length); more.type = 'button';
+        more.addEventListener('click', function(){ showAll[stages[0]] = true; render(); });
+        col.appendChild(more);
+      }
+      wrap.appendChild(col);
+    });
+    return wrap;
+  }
+  function leadCard(c, withStage){
+    const b = el('button', 'lead'); b.type = 'button';
+    b.dataset.lead = c.id; b.dataset.stalled = String(c.stalled || 0);
+    b.appendChild(el('b', null, nameOf(c) || c.school || c.email || 'No name yet'));
+    const org = [nameOf(c) ? c.school : '', c.city].filter(Boolean).join(', ');
+    if(org) b.appendChild(el('span', null, org));
+    const kind = [tab === 'All' ? catName(catOf(c)) : '', withStage ? stageName(stageOf(c)) : ''].filter(Boolean).join(', ');
+    if(kind) b.appendChild(el('span', 'why', kind));
+    if(c.stalled >= 4) b.appendChild(el('span', 'flag', c.stalled >= 10 ? 'Quiet ' + c.daysInStage + ' days: keep going or close?' : 'Quiet ' + c.daysInStage + ' days: time for a nudge'));
+    else b.appendChild(el('span', 'why', daysText(c.daysInStage) + (c.daysInStage ? ' at this stage' : '')));
+    if(c.nextStep || c.nextStepDate){
+      const late = c.nextStepDate && c.nextStepDate < today() && EXITS.indexOf(stageOf(c)) === -1;
+      b.appendChild(el('span', late ? 'late' : null, 'Next' + (c.nextStepDate ? ' ' + shortDay(c.nextStepDate) + (late ? ' (late)' : '') : '') + ': ' + (c.nextStep || 'not written yet')));
+    }
+    if(c.revisitDate && EXITS.indexOf(stageOf(c)) !== -1) b.appendChild(el('span', null, 'Look again ' + shortDay(c.revisitDate)));
+    const foot = [c.owner ? 'Owner ' + (OWNER_NAMES[c.owner] || c.owner) : '', CHANNEL_NAMES[c.channel] || '', c.lastTouch ? 'last touch ' + shortDay(c.lastTouch) : ''].filter(Boolean).join(', ');
+    if(foot) b.appendChild(el('span', 'why', foot));
+    if(c.doNotContact) b.appendChild(el('span', 'late', 'Unsubscribed'));
+    b.addEventListener('click', function(){ openId = c.id; render(); window.scrollTo(0, 0); const k = $('list').querySelector('.back'); if(k) k.focus(); });
+    return b;
+  }
+
+  // ── One record: stage, history, what the app has seen, then the edit form ──
+  const VIA_NAMES = { manual: 'by hand', auto: 'on its own, from the app', campaign: 'by an email campaign', import: 'from a loaded list' };
+  const SIGNAL_NAMES = { submitted: 'Sent the setup form', approved: 'Setup approved', pin_claimed: 'Coach signed in', roster_loaded: 'Loaded a roster', roster: 'Loaded a roster', first_practice: 'Ran a practice', first_dual: 'Played a match', signed_up: 'Signed up', game_live: 'Posted a game', shared_link: 'Someone joined from their link' };
+  function dayMs(ms){ return typeof ms === 'number' ? shortDay(dayOf(new Date(ms).toISOString())) : ''; }
+  function record(c){
+    const box = el('div', 'rec');
+    box.dataset.record = c.id;
+    const back = el('button', 'b-quiet back', 'Back to the board'); back.type = 'button';
+    back.addEventListener('click', function(){
+      openId = ''; render();
+      const b = Array.from($('list').querySelectorAll('.lead')).find(x => x.dataset.lead === c.id);
+      if(b){ b.scrollIntoView({ block: 'center' }); b.focus(); }
+    });
+    const topRow = el('div'); topRow.appendChild(back); box.appendChild(topRow);
+
+    const seg = catOf(c), at = stageOf(c), hook = {};
+    const p = el('section', 'panel');
+    p.appendChild(el('h2', null, nameOf(c) || c.school || 'No name yet'));
+    p.appendChild(el('div', 'muted', [catName(seg), nameOf(c) ? c.school : '', c.city].filter(Boolean).join(', ')));
+    const where = el('div', null, 'Stage: ' + stageName(at) + (typeof c.daysInStage === 'number' ? ', ' + (c.daysInStage ? daysText(c.daysInStage) : 'since today') : ''));
+    where.dataset.k = 'stage-now';
+    p.appendChild(where);
+    if(c.profileUrl && /^https:\/\//.test(c.profileUrl)){ const a = el('a', null, 'Open their profile or group'); a.href = c.profileUrl; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); }
+    const pick = document.createElement('select');
+    spineOf(seg).concat(EXITS).forEach(s => { const o = el('option', null, stageName(s)); o.value = s; if(s === at) o.selected = true; pick.appendChild(o); });
+    const why = textInput('', 200); why.placeholder = 'Example: said yes on the phone';
+    const go = el('button', 'b-gold', 'Move'); go.type = 'button'; go.disabled = true;
+    const bad = el('div', 'errbox', ''); bad.hidden = true; bad.setAttribute('role', 'alert');
+    const row = el('div', 'row');
+    row.appendChild(field('Move to', '', pick, 'stage')); row.appendChild(field('What happened (optional)', '', why, 'moveNote')); row.appendChild(go);
+    p.appendChild(row); p.appendChild(bad);
+    pick.addEventListener('change', function(){ go.disabled = pick.value === at; });
+    go.addEventListener('click', async function(){
+      go.disabled = true; pick.disabled = true; bad.hidden = true;
+      const to = pick.value, said = why.value.trim();
+      if(await hook.move(to, said)){
+        c.history = [{ from: at, to, at: Date.now(), by: 'mark', via: 'manual', note: said }].concat(c.history || []);
+        render();
+        note('Moved to ' + stageName(to) + '.');
+        return;
+      }
+      go.disabled = false; pick.disabled = false;
+      const e = Array.from(box.querySelectorAll('.errbox')).find(x => x !== bad && !x.hidden);
+      bad.hidden = false; bad.textContent = 'Not moved. ' + (e ? e.textContent : 'Try again.');
+    });
+    box.appendChild(p);
+
+    const h = el('section', 'panel');
+    h.appendChild(el('h2', null, 'History'));
+    const hist = c.history || [];
+    if(!hist.length) h.appendChild(el('div', 'muted', 'No stage moves yet.' + (c.lastTouch ? ' Last touch ' + shortDay(c.lastTouch) + '.' : '')));
+    else {
+      const ul = el('ul'); ul.dataset.k = 'history';
+      hist.forEach(m => ul.appendChild(el('li', null, dayMs(m.at) + ': ' + (m.from ? stageName(m.from) + ' to ' + stageName(m.to) : 'Added at ' + stageName(m.to)) + ', ' + (VIA_NAMES[m.via] || 'by hand') + (m.note ? '. ' + m.note : ''))));
+      h.appendChild(ul);
+    }
+    const sig = c.signals || [], n = c.signalCounts || {};
+    if(sig.length || n.roster || n.parents){
+      h.appendChild(el('div', 'muted', 'Seen in the app'));
+      const ul = el('ul'); ul.dataset.k = 'signals';
+      sig.forEach(x => ul.appendChild(el('li', null, (SIGNAL_NAMES[x.signal] || stageName(x.signal).replace(/_/g, ' ')) + (x.firstSeenAt ? ', ' + dayMs(x.firstSeenAt) : ''))));
+      if(n.roster || n.parents) ul.appendChild(el('li', null, (n.roster || 0) + ' on the roster, ' + (n.parents || 0) + ' parents'));
+      h.appendChild(ul);
+    }
+    box.appendChild(h);
+    box.appendChild(card(c, hook));
+    return box;
+  }
+
   // ── Add a contact ─────────────────────────────────────────────────────────
   $('add-btn').addEventListener('click', function(){
     const slot = $('add-slot');
-    if(slot.firstChild && slot.firstChild.dataset && slot.firstChild.dataset.panel === 'campaign') slot.textContent = '';
+    if(slot.firstChild && slot.firstChild.dataset && (slot.firstChild.dataset.panel === 'campaign' || slot.firstChild.dataset.panel === 'prospects')) slot.textContent = '';
     if(slot.firstChild){ slot.querySelector('input').focus(); return; }
     const f = el('form', 'addform');
     f.setAttribute('aria-label', 'Add a contact');
     // Category starts on the current tab (High school when on All).
-    const category = categorySelect(tab === 'All' ? DEFAULT_CAT : tab);
+    const category = categorySelect(SEG_IDS.indexOf(tab) === -1 ? DEFAULT_CAT : tab);
     const email = textInput('', 200, 'email'), firstName = textInput('', 80), lastName = textInput('', 80), role = textInput('', 80), school = textInput('', 80);
     const city = textInput('', 80), county = textInput('', 80);
     const ph = phoneField(''), phone = ph.input;
-    const status = statusSelect('Contacted'), nextStep = textInput('', 200);
+    const status = statusSelect('Contacted'), COLD = 'Not contacted yet';
+    const cold = el('option', null, COLD); cold.value = COLD; status.appendChild(cold);
+    const nextStep = textInput('', 200);
     const notes = document.createElement('textarea'); notes.maxLength = 2000; notes.rows = 2;
-    email.required = true;
+    const emailField = field('Email (required)', '', email, 'email');
     f.appendChild(field('Category', '', category, 'category'));
-    f.appendChild(field('Email (required)', '', email, 'email'));
+    f.appendChild(emailField);
     f.appendChild(field('First name', '', firstName, 'firstName'));
     f.appendChild(field('Last name', '', lastName, 'lastName'));
     f.appendChild(ph.label);
     f.appendChild(field('Role', '', role, 'role'));
     const orgField = field('School', 'wide', school, 'school');
     setOrgLabel(orgField, school, category.value);
-    category.addEventListener('change', function(){ setOrgLabel(orgField, school, category.value); });
     f.appendChild(orgField);
     f.appendChild(field('City', '', city, 'city'));
     f.appendChild(field('County', '', county, 'county'));
     f.appendChild(field('Status', '', status, 'status'));
     const staffIn = staffInputs(null);
-    f.appendChild(staffBlock(staffIn));
+    const staffEl = staffBlock(staffIn);
+    f.appendChild(staffEl);
+    function kindChanged(){
+      const person = isPerson(category.value);
+      setOrgLabel(orgField, school, category.value);
+      staffEl.hidden = person; email.required = !person;
+      emailField.firstChild.textContent = person ? 'Email (if you have it)' : 'Email (required)';
+    }
+    category.addEventListener('change', kindChanged);
+    kindChanged();
     f.appendChild(field('Next step', 'wide', nextStep, 'nextStep'));
     f.appendChild(field('Notes', 'wide', notes, 'notes'));
     const err = el('div', 'errbox row', ''); err.hidden = true; err.setAttribute('role', 'alert');
@@ -882,17 +1176,19 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     f.addEventListener('submit', async function(ev){
       ev.preventDefault();
       err.hidden = true;
-      if(!email.value.trim()){ err.hidden = false; err.textContent = 'Email is required.'; email.focus(); return; }
+      const person = isPerson(category.value);
+      if(!email.value.trim() && !person){ err.hidden = false; err.textContent = 'Email is required.'; email.focus(); return; }
+      if(!email.value.trim() && !firstName.value.trim() && !lastName.value.trim() && !school.value.trim()){ err.hidden = false; err.textContent = 'Add a name or a group.'; firstName.focus(); return; }
       go.disabled = true;
       email.removeAttribute('aria-invalid'); phone.removeAttribute('aria-invalid');
       const staffVals = {};
       for(const k in staffIn){ staffIn[k].removeAttribute('aria-invalid'); staffVals[k] = staffIn[k].value; }
-      const res = await post('/admin/bd/save', { coach: Object.assign({ category: category.value, email: email.value, firstName: firstName.value, lastName: lastName.value, phone: phone.value, role: role.value, school: school.value, city: city.value, county: county.value, status: status.value, nextStep: nextStep.value, notes: notes.value }, staffVals) });
+      const res = await post('/admin/bd/save', { coach: Object.assign(kindFields(category.value), status.value === COLD ? { stage: person ? 'found' : 'cold' } : {}, { email: email.value, firstName: firstName.value, lastName: lastName.value, phone: phone.value, role: role.value, school: school.value, city: city.value, county: county.value, status: status.value === COLD ? 'Contacted' : status.value, nextStep: nextStep.value, notes: notes.value }, staffVals) });
       go.disabled = false;
       if(res.status === 200 && res.j && res.j.ok){
         coaches.push(res.j.coach);
         slot.textContent = '';
-        filter = 'All'; query = ''; $('q').value = '';
+        filter = 'All'; focus = 'all'; openId = ''; query = ''; $('q').value = '';
         // Stay on this tab, or move to the new contact's tab if it belongs elsewhere.
         if(tab !== 'All' && tab !== catOf(res.j.coach)) setTab(catOf(res.j.coach));
         else render();
@@ -983,7 +1279,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   }
   $('fallback-close').addEventListener('click', function(){ $('fallback').hidden = true; $('bcc-btn').focus(); });
   $('bcc-btn').addEventListener('click', async function(){
-    const list = visible().filter(c => c.status !== 'Not now' && c.doNotContact !== true).map(c => c.email).filter(Boolean);
+    const list = visible().filter(c => c.status !== 'Not now' && c.doNotContact !== true && (tab === catOf(c) || !isPerson(catOf(c)))).map(c => c.email).filter(Boolean);
     if(!list.length){ note('No emails in this view.'); return; }
     const text = list.join(', ');
     const n = list.length + (list.length === 1 ? ' email' : ' emails');
@@ -1013,7 +1309,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     const cell = (c, k) => csvCell(k === 'category' ? catName(catOf(c)) : c[k]);
     const csv = [head.join(',')].concat(rows.map(c => cols.map(k => cell(c, k)).join(','))).join('\r\n') + '\r\n';
     const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const name = 'business-development-' + slug(tab === 'All' ? 'all' : catName(tab)) + (filter === 'All' ? '' : '-' + slug(filter)) + '-' + today() + '.csv';
+    const name = 'business-development-' + slug(tab === 'All' ? 'all' : catName(tab)) + (onBoard() ? (focus === 'all' ? '' : '-' + slug(FOCUS.find(f => f[0] === focus)[1])) : filter === 'All' ? '' : '-' + slug(filter)) + '-' + today() + '.csv';
     try{
       const url = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + csv], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a');
@@ -1592,6 +1888,112 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     const slot = $('add-slot');
     if(slot.firstChild && slot.firstChild.dataset && slot.firstChild.dataset.panel === 'import') return;
     importPanel();
+  });
+
+  // ── Load a prospect list ──────────────────────────────────────────────────
+  // A JSON file of organizers, partners and updates to people already here (worker
+  // /admin/bd/backfill). Always a dry run first; Apply sends back that dry run's own hash, so
+  // only the plan on the screen can be written. The worker keeps a copy of the list as it was.
+  const FIELD_NAMES = { firstName: 'First name', lastName: 'Last name', role: 'Role', school: 'Organization', city: 'City', nextStep: 'Next step', nextStepDate: 'Next step date', revisitDate: 'Look again on', email: 'Email', channel: 'Where we talk', profileUrl: 'Link', owner: 'Owner', linkedSlug: 'Their CourtSense address', linkedAcct: 'CourtSense account', srcTag: 'Sign-up link tag', notes: 'Note added', stage: 'Stage' };
+  const SKIP_NAMES = { not_found: 'Not on the list any more', dup_in_file: 'Repeats an earlier row', already_on_bd: 'Already on the list', email_taken: 'Another contact has that email', no_name: 'No name', notes_full: 'Notes are full', bad_stage: 'That stage does not fit', nothing_to_change: 'Nothing to change' };
+  function readProspects(text){
+    let j;
+    try{ j = JSON.parse(text); }catch(e){ return { error: 'That is not a prospect list file.' }; }
+    const rows = Array.isArray(j) ? j : j && j.rows;
+    if(!Array.isArray(rows)) return { error: 'That file has no list of people in it.' };
+    return { rows, freezeStages: !Array.isArray(j) && j.freezeStages === true };
+  }
+  function prospectPanel(){
+    const slot = $('add-slot');
+    slot.textContent = '';
+    const box = el('section', 'camp');
+    box.dataset.panel = 'prospects';
+    box.setAttribute('aria-label', 'Load a prospect list');
+    slot.appendChild(box);
+    let file = null, dry = null, busy = false;
+    const head = el('div', 'row');
+    const close = el('button', 'b-quiet', 'Close'); close.type = 'button';
+    head.appendChild(el('h2', null, 'Load a prospect list')); head.appendChild(close);
+    const help = el('div', 'muted', 'Adds organizers and partners, and fills blanks on people already here. It never changes something you typed, deletes anyone or sends a message. The dry run shows every change first.');
+    const pickFile = document.createElement('input'); pickFile.type = 'file'; pickFile.accept = '.json,application/json'; pickFile.setAttribute('aria-label', 'Prospect list file');
+    const dryBtn = el('button', 'b-navy', 'Dry run'); dryBtn.type = 'button'; dryBtn.disabled = true;
+    const applyBtn = el('button', 'b-gold', 'Apply'); applyBtn.type = 'button'; applyBtn.disabled = true;
+    const btns = el('div', 'row'); btns.appendChild(dryBtn); btns.appendChild(applyBtn);
+    const prog = el('div', 'prog', ''); prog.setAttribute('role', 'status'); prog.setAttribute('aria-live', 'polite');
+    const err = el('div', 'errbox', ''); err.hidden = true; err.setAttribute('role', 'alert');
+    const out = el('div', 'imp-out');
+    [head, help, pickFile, btns, prog, err, out].forEach(x => box.appendChild(x));
+    const showErr = m => { err.hidden = !m; err.textContent = m || ''; };
+    const todo = d => d.counts.added + d.counts.updated + d.counts.frozen;
+    const setBtns = () => { dryBtn.disabled = busy || !file; applyBtn.disabled = busy || !dry || !todo(dry); pickFile.disabled = busy; };
+    const words = d => d.counts.added + ' added, ' + d.counts.updated + ' updated, ' + d.counts.skipped + ' skipped' + (d.counts.frozen ? ', ' + d.counts.frozen + ' given a saved stage (the one they already show)' : '');
+    close.addEventListener('click', function(){ if(!busy) slot.textContent = ''; });
+    pickFile.addEventListener('change', async function(){
+      file = null; dry = null; out.textContent = ''; prog.textContent = ''; showErr('');
+      const f = pickFile.files && pickFile.files[0];
+      if(f){
+        let t = '';
+        try{ t = await f.text(); }catch(e){}
+        const got = readProspects(t);
+        if(got.error) showErr(got.error);
+        else { file = got; prog.textContent = got.rows.length + ' rows. Run the dry run.'; }
+      }
+      setBtns();
+    });
+    function draw(d){
+      out.textContent = '';
+      const shown = v => (STAGE_NAMES[v] || CHANNEL_NAMES[v] || OWNER_NAMES[v] || v);
+      out.appendChild(el('h3', null, 'Would add (' + d.added.length + ')'));
+      out.appendChild(impTable(['Name', 'Group', 'City', 'Kind', 'Stage', 'Next step', 'On'], d.added.map(r => ({ cells: [r.name, r.school === r.name ? '' : r.school, r.city, catName(r.segment), stageName(r.stage), r.nextStep, shortDay(r.nextStepDate)] }))));
+      out.appendChild(el('h3', null, 'Would update (' + d.updated.length + ')'));
+      out.appendChild(impTable(['Name', 'Organization', 'Change'], d.updated.map(r => ({ cells: [r.name, r.school, r.changes.map(x => (FIELD_NAMES[x.field] || x.field) + ': ' + (x.from ? shown(x.from) + ' to ' : '') + shown(x.to)).join('. ')] }))));
+      if(d.skipped.length){
+        out.appendChild(el('h3', null, 'Would skip (' + d.skipped.length + ')'));
+        out.appendChild(impTable(['Row', 'Name', 'Why'], d.skipped.map(r => ({ cells: [String(r.row + 1), r.name, SKIP_NAMES[r.reason] || r.reason] }))));
+      }
+    }
+    async function send(isDry){
+      busy = true; setBtns(); showErr('');
+      prog.textContent = isDry ? 'Checking...' : 'Applying...';
+      const res = await post('/admin/bd/backfill', Object.assign({ rows: file.rows, freezeStages: file.freezeStages, dryRun: isDry }, isDry ? {} : { planHash: dry.planHash }));
+      busy = false; dry = null; prog.textContent = '';
+      if(res.status === 200 && res.j && res.j.ok) return res.j;
+      out.textContent = '';
+      showErr((isDry ? 'The dry run stopped. ' : res.status === 0 ? 'No answer, so it may have gone through. Run the dry run again to see. ' : 'Nothing was changed. ') + errText(res));
+      setBtns();
+      return null;
+    }
+    dryBtn.addEventListener('click', async function(){
+      if(busy || !file) return;
+      const d = await send(true);
+      if(!d) return;
+      dry = d; draw(d); setBtns();
+      prog.textContent = 'Dry run, nothing was changed. ' + words(d) + '.';
+    });
+    applyBtn.addEventListener('click', function(){
+      if(busy || !dry || box.querySelector('.confirm')) return;
+      const q = el('div', 'confirm');
+      q.appendChild(el('span', null, 'Apply this list? ' + words(dry) + '. A copy of the list as it is now is kept first.'));
+      const yes = el('button', 'b-navy', 'Apply'); yes.type = 'button';
+      const no = el('button', 'b-quiet', 'Cancel'); no.type = 'button';
+      q.appendChild(yes); q.appendChild(no);
+      box.insertBefore(q, prog); no.focus();
+      no.addEventListener('click', function(){ q.remove(); applyBtn.focus(); });
+      yes.addEventListener('click', async function(){
+        q.remove();
+        const d = await send(false);
+        if(!d) return;
+        out.textContent = ''; setBtns();
+        prog.textContent = 'Done. ' + words(d) + '.' + (d.historySaved === false ? ' The history lines did not save.' : '');
+        openId = ''; open();
+      });
+    });
+    return box;
+  }
+  $('plist-btn').addEventListener('click', function(){
+    const slot = $('add-slot');
+    if(slot.firstChild && slot.firstChild.dataset && slot.firstChild.dataset.panel === 'prospects') return;
+    prospectPanel();
   });
 
   // ── Start ─────────────────────────────────────────────────────────────────
