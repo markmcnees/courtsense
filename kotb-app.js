@@ -2909,19 +2909,20 @@ function applyRatingsLeague(gameId, t1, t2, s1, s2, subSlots, isForfeit){
     // Normal game: unchanged. Both sides need at least one rated player.
     if(!team1Names.length || !team2Names.length) return;
   }
-  Ratings.applyGame({
+  // Rating records take a write only with a league admin's pass.
+  CSLeaguePass.run('league', () => Ratings.applyGame({
     db, dbRoot:'tally_kotb_pickup',
     gameId, source: ratingsSourceForSide(),
     ts: Date.now(), team1Names, team2Names, s1, s2, isForfeit: !!isForfeit
-  }).catch(err => console.warn('rating apply failed', err));
+  })).catch(err => console.warn('rating apply failed', err));
 }
 function reverseRatingsLeague(gameId, t1, t2, subSlots){
   if(!window.Ratings || !db) return;
-  Ratings.reverseGame({
+  CSLeaguePass.run('league', () => Ratings.reverseGame({
     db, dbRoot:'tally_kotb_pickup', gameId,
     team1Names: namesForRatedTeam(t1, subSlots),
     team2Names: namesForRatedTeam(t2, subSlots)
-  }).catch(err => console.warn('rating reverse failed', err));
+  })).catch(err => console.warn('rating reverse failed', err));
 }
 
 // Nothing here is allowed to run ahead of the write. The typed score lives only in the

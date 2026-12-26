@@ -9,7 +9,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 <script src="/ratings.js?v=58a1af90"></script>
-<script src="/identity.js?v=7bd52ae4"></script>
+<script src="/league-pass.js?v=83b49e54"></script>
+<script src="/identity.js?v=f99f6fd8"></script>
 <style>
 :root{--sand:#f5f0e8;--primary:#1a3a6b;--dark:#0f2347;--accent:#d4a843;--win:#059669;--loss:#dc2626;--gray:#6b7280;--gray-light:#d1d5db;--gray-lighter:#f3f4f6;--white:#ffffff;}
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -219,6 +220,10 @@ async function akVerify(key){
   return (res && res.ok === true) ? 'ok' : 'net';
 }
 function akStored(){ try{ return (localStorage.getItem(AK_STORE) || '').trim(); }catch(e){ return ''; } }
+// Edits here go out with an admin pass, made from the key this page was opened with.
+let _akKey = '';
+CSLeaguePass.init({ adminKey: () => _akKey });
+function adminWrite(fn){ return CSLeaguePass.run('admin', fn); }
 function akForget(){ try{ localStorage.removeItem(AK_STORE); }catch(e){} }
 function akMessage(result){ return result === 'rate' ? AK_MSG_RATE : result === 'net' ? AK_MSG_NET : 'Wrong admin key'; }
 // Typed key: verify, remember, open.
@@ -233,7 +238,7 @@ async function unlockAdmin(){
   if(result === 'ok'){
     try{ localStorage.setItem(AK_STORE, typed); }catch(e){}
     $('pin-input').value = '';
-    akOpen(typed);
+    _akKey = typed; akOpen(typed);
     return;
   }
   if(result === 'bad') akForget();
@@ -246,7 +251,7 @@ async function akAutoUnlock(){
   _akBusy = true;
   const result = await akVerify(stored);
   _akBusy = false;
-  if(result === 'ok'){ akOpen(stored); return; }
+  if(result === 'ok'){ _akKey = stored; akOpen(stored); return; }
   if(result === 'bad'){ akForget(); $('pin-err').textContent = 'The saved admin key was rejected. Enter the current key.'; return; }
   $('pin-err').textContent = akMessage(result);
 }
@@ -766,7 +771,7 @@ async function doVbApprove(pid){
   updates[base+'/appliedTruvolley'] = tv;
 
   try {
-    await db.ref().update(updates);
+    await adminWrite(() => db.ref().update(updates));
     RATINGS_KEYS[k] = true;
     // Keep the in-session copy honest, so approving the same player twice in one
     // sitting compares against what was just written rather than the stale load.
@@ -836,7 +841,7 @@ async function doVbReject(pid){
   updates[base+'/reviewedBy']   = reviewer;
   updates[base+'/reviewNote']   = note || null;
   try {
-    await db.ref().update(updates);
+    await adminWrite(() => db.ref().update(updates));
     logLine('  rejected. no rating written.');
     toast('Rejected');
     renderVbQueue();
@@ -995,7 +1000,7 @@ async function doApprove(id){
   updates[PENDING_ROOT+'/'+id+'/preservedExistingRating'] = ratingExists;
 
   try {
-    await db.ref().update(updates);
+    await adminWrite(() => db.ref().update(updates));
     logLine('  approved. '+(ratingExists?'preserved existing rating.':unrated?'started unrated, no rating written.':'wrote new rating '+Math.round(ratingVal)+'.')+' no password stored; sending set-password invite.');
     loadPending();
     // Contact details to the private node. This runs BEFORE the invite because the
@@ -1077,7 +1082,7 @@ async function doReject(){
   updates[PENDING_ROOT+'/'+id+'/reviewedBy']     = reviewer;
   updates[PENDING_ROOT+'/'+id+'/rejectionNote']  = reason;
   try {
-    await db.ref().update(updates);
+    await adminWrite(() => db.ref().update(updates));
     // Decline email via the worker /notify endpoint, fired AFTER rejectionNote is
     // committed (the worker reads the note + applicant email from the pending
     // record by relatedRegistration). No direct email_queue write. Admin-key gated.
@@ -1193,14 +1198,14 @@ async function doBlock(){
   const reason = ($('block-reason').value||'').trim() || null;
   logLine('Blocking '+(p.name||key)+(reason?' ('+reason+')':''));
   try{
-    await db.ref(ROOT+'/'+key).update({
+    await adminWrite(() => db.ref(ROOT+'/'+key).update({
       blocked: true,
       blockedReason: reason,
       blockedAt: Date.now(),
       email: null,
       notificationsEnabled: false,
       updatedAt: Date.now()
-    });
+    }));
     closeModal('block-modal');
     logLine('  blocked.');
     toast('Blocked');
@@ -1216,12 +1221,12 @@ async function doUnblock(key){
   if(!confirm('Unblock '+(p.name||key)+'? They will be able to add an email and receive invites again.')) return;
   logLine('Unblocking '+(p.name||key));
   try{
-    await db.ref(ROOT+'/'+key).update({
+    await adminWrite(() => db.ref(ROOT+'/'+key).update({
       blocked: false,
       blockedReason: null,
       blockedAt: null,
       updatedAt: Date.now()
-    });
+    }));
     logLine('  unblocked.');
     toast('Unblocked');
   }catch(err){
@@ -1298,7 +1303,7 @@ async function doGenerateInvite(){
   const code = generateInviteCode();
   const payload = { name, createdBy: 'mark', createdAt: Date.now(), used: false, usedAt: null, usedBy: null };
   try {
-    await db.ref(INVITES_ROOT+'/'+code).set(payload);
+    await adminWrite(() => db.ref(INVITES_ROOT+'/'+code).set(payload));
     const url = BASE_URL + '/pickup/join?invite=' + code;
     closeModal('invite-modal');
     $('invite-result-name').textContent = name;
@@ -1340,7 +1345,7 @@ async function doClearEmail(){
   const p = PLAYERS[key]; if(!p) return;
   logLine('Clearing email for '+(p.name||key));
   try{
-    await db.ref(ROOT+'/'+key).update({ email: null, updatedAt: Date.now() });
+    await adminWrite(() => db.ref(ROOT+'/'+key).update({ email: null, updatedAt: Date.now() }));
     closeModal('clear-modal');
     logLine('  email cleared.');
     toast('Email cleared');

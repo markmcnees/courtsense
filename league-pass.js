@@ -1,15 +1,15 @@
-/* CourtSense league pass
+/* CourtSense league pass (also used by pickup, the profile page and the admin pages)
  *
- * The league pages (KotB/QotB, 4v4, the city league page) write to the database from the
- * browser. The database rules let a league change through only from a signed-in league admin,
- * and a chat post only from the player it names. This file turns the sessions a page already
- * holds (the league admin PIN session, the player's CourtSense sign-in) into a Firebase pass
+ * These pages write to the database from the browser. The database rules let a league change
+ * through only from a signed-in league admin, a player's own things only from that player, and
+ * an admin edit only from the admin pages. This file turns what a page already holds (the
+ * league admin PIN session, the player's CourtSense sign-in, the admin key) into a Firebase pass
  * from the worker (POST /auth/firebase-pass) and signs this page's database connection in.
  *
- *   CSLeaguePass.init({ scope, leagueToken: fn, accountToken: fn })
+ *   CSLeaguePass.init({ scope, leagueToken: fn, accountToken: fn, adminKey: fn })
  *   CSLeaguePass.warm(need)       -> Promise<bool>   get the pass now, before a save needs it
  *   CSLeaguePass.run(need, fn)    -> fn()'s result, with the pass in place first
- *     need: 'league' (admin changes) or 'account' (chat)
+ *     need: 'league' (league admin changes), 'account' (a player's own) or 'admin' (admin pages)
  *
  * run() calls fn straight away when the pass is already in place, so a save updates the screen
  * at once as it always did. When no pass can be had it still calls fn: the database decides,
@@ -23,8 +23,8 @@
   const TOKEN_RE = /^[a-f0-9]{64}$/;
   const WAIT_MS = 8000;                        // never hold a save longer than this
 
-  let _scope = '', _leagueToken = null, _accountToken = null;
-  let _have = { league:'', account:'', exp:0 };  // the sessions the current pass was made from
+  let _scope = '', _leagueToken = null, _accountToken = null, _adminKey = null;
+  let _have = { league:'', account:'', admin:'', exp:0 };  // the sessions the current pass was made from
   let _chain = Promise.resolve();
   let _loader = null;
 
@@ -33,13 +33,20 @@
     try{ t = fn ? fn() : ''; }catch(e){ t = ''; }
     return (typeof t === 'string' && TOKEN_RE.test(t)) ? t : '';
   }
+  function key(){
+    let k = '';
+    try{ k = _adminKey ? _adminKey() : ''; }catch(e){ k = ''; }
+    return typeof k === 'string' ? k : '';
+  }
   function init(opts){
     _scope = opts.scope || '';
     _leagueToken = opts.leagueToken || null;
     _accountToken = opts.accountToken || null;
+    _adminKey = opts.adminKey || null;
   }
   function ready(need){
     if(_have.exp <= Date.now()) return false;
+    if(need === 'admin') return !!key() && key() === _have.admin;
     const want = tok(need === 'account' ? _accountToken : _leagueToken);
     return !!want && want === (need === 'account' ? _have.account : _have.league);
   }
@@ -65,6 +72,7 @@
   }
   async function get(need){
     if(ready(need)) return true;
+    if(need === 'admin') return getAdmin();
     let league = tok(_leagueToken);
     const account = tok(_accountToken);
     if(!(need === 'account' ? account : league)) return false;
@@ -74,10 +82,24 @@
       // An ended admin session must not stop a player from posting in chat.
       if(!j && need === 'account'){ league = ''; j = await ask({ kind:'account', token:account }); }
       if(!j || !(await loadAuth())) return false;
-      const auth = firebase.auth();
-      await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
-      await auth.signInWithCustomToken(j.passToken);
-      _have = { league:league, account:account, exp:(typeof j.expiresAt === 'number') ? j.expiresAt : 0 };
+      await signIn(j);
+      _have = { league:league, account:account, admin:'', exp:(typeof j.expiresAt === 'number') ? j.expiresAt : 0 };
+      return true;
+    }catch(e){ return false; }
+  }
+  async function signIn(j){
+    const auth = firebase.auth();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    await auth.signInWithCustomToken(j.passToken);
+  }
+  async function getAdmin(){
+    const k = key();
+    if(!k) return false;
+    try{
+      const j = await ask({ kind:'admin', adminKey:k });
+      if(!j || !(await loadAuth())) return false;
+      await signIn(j);
+      _have = { league:'', account:'', admin:k, exp:(typeof j.expiresAt === 'number') ? j.expiresAt : 0 };
       return true;
     }catch(e){ return false; }
   }

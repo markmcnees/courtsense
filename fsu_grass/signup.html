@@ -790,7 +790,12 @@ function buildClubWrites(accountKey){
 // One atomic multi-path write so the club side is all-or-nothing.
 async function writeClub(accountKey){
   try {
-    await db.ref().update(buildClubWrites(accountKey));
+    const updates = buildClubWrites(accountKey);
+    // A membership is added once. Someone joining again keeps the one they have, and the
+    // rules refuse the whole save if it is sent a second time.
+    const mPath = ROSTER_PATH + '/' + accountKey + '/memberships/' + SLUG;
+    if((await db.ref(mPath).once('value')).exists()) delete updates[mPath];
+    await db.ref().update(updates);
     return true;
   } catch(err){
     console.error('club membership/roster write failed', err);
