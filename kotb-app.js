@@ -385,6 +385,9 @@ function _fbLabel(p){
 function _fbWriteFailed(verb,p,err){
   console.error('Firebase '+verb+' failed:',DB_ROOT+'/'+p,err);
   const lbl=_fbLabel(p);
+  // No admin session behind this change (it ended while the page stayed open): lock scoring
+  // again and open the PIN pad, so the next try goes through.
+  if(!laGet(LA_SCOPE)){ _scoreUnlocked=false; try{ _scoreGate(); toast('Not saved. Enter the admin PIN, then save again.'); }catch(e){} return; }
   try{ toast('Could not '+verb+(lbl?' '+lbl:'')+'. Try again.'); }catch(e){}
 }
 // Resolve true only on a server-acknowledged write, false on any failure. The
@@ -397,12 +400,12 @@ function _fbWriteFailed(verb,p,err){
 // and check. No connection means no write, so that resolves false.
 function fbSet(p,v){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).set(v).then(function(){ return true; })
+  return CSLeaguePass.run('league', function(){ return db.ref(DB_ROOT+'/'+p).set(v); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('save',p,err); return false; });
 }
 function fbDel(p){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT+'/'+p).remove().then(function(){ return true; })
+  return CSLeaguePass.run('league', function(){ return db.ref(DB_ROOT+'/'+p).remove(); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('delete',p,err); return false; });
 }
 function gP(id){return (D[SIDE].players||{})[id]||null;}
@@ -1341,7 +1344,7 @@ function _cpStored(){
 }
 function fbUpdate(u){
   if(!db) return Promise.resolve(false);
-  return db.ref(DB_ROOT).update(u).then(function(){ return true; })
+  return CSLeaguePass.run('league', function(){ return db.ref(DB_ROOT).update(u); }).then(function(){ return true; })
     .catch(function(err){ _fbWriteFailed('save','court plan',err); return false; });
 }
 let _cpBusy=false,_cpOverride=false;
@@ -2600,6 +2603,7 @@ function toggleScoreAbsence(pid){
 }
 
 function lateArrival(pid){
+  if(!_scoreGate(function(){ lateArrival(pid); })) return;
   if(!liveWeek)return;
   const week=D[SIDE].weeks[liveWeek];if(!week)return;
   const p=gP(pid);if(!p)return;
@@ -3523,6 +3527,13 @@ function laGet(scope){
   laClear(scope);
   return null;
 }
+// The database takes a league change only from this session, and a chat post only from the
+// signed-in player (league-pass.js).
+CSLeaguePass.init({
+  scope: LA_SCOPE,
+  leagueToken: function(){ const s = laGet(LA_SCOPE); return s ? s.token : ''; },
+  accountToken: function(){ return window.CourtSenseAuth ? CourtSenseAuth.getSessionToken() : ''; }
+});
 // Resolves 'ok', 'bad', 'rate' or 'net'. Only 'ok' stores a session.
 async function laVerifyPin(scope, pin){
   let r, res;
@@ -3537,6 +3548,7 @@ async function laVerifyPin(scope, pin){
   try{ res = await r.json(); }catch(e){ return 'net'; }
   if(res && res.ok === true && typeof res.token === 'string' && typeof res.expiresAt === 'number'){
     try{ sessionStorage.setItem(LA_KEY+scope, JSON.stringify({ token: res.token, scope: res.scope || scope, expiresAt: res.expiresAt })); }catch(e){}
+    await CSLeaguePass.warm('league');
     return 'ok';
   }
   return 'bad';
@@ -3554,7 +3566,7 @@ async function laRestore(scope){
     });
     res = await r.json();
   }catch(e){ return false; }
-  if(res && res.ok === true) return true;
+  if(res && res.ok === true){ await CSLeaguePass.warm('league'); return true; }
   laClear(scope);
   return false;
 }
@@ -4245,7 +4257,7 @@ function doCancelNight(){
   updates[side+'/weeks/'+wid+'/cancelled']=true;
   updates[side+'/weeks/'+wid+'/cancelMakeupId']=plan.key;
   updates[side+'/weeks/'+plan.key]={id:plan.key,weekNum:plan.num,date:plan.date,skipped:false,cancelled:false};
-  return db.ref(DB_ROOT).update(updates)
+  return CSLeaguePass.run('league', function(){ return db.ref(DB_ROOT).update(updates); })
     .then(function(){ toast('Night cancelled. Makeup night added for '+fD(plan.date)+'.'); })
     .catch(function(err){ _fbWriteFailed('save', side+'/weeks/'+wid, err); });
 }
@@ -4421,24 +4433,26 @@ function postBoardMsg(){
   const btn = $('lc-post'); if(btn) btn.disabled = true;
   const side = _lcSide || SIDE;
   // Write-confirmed: clear/toast only after the write resolves; error on catch.
-  db.ref(DB_ROOT+'/'+side+'/messages').push().set({
-    authorKey: _lcPid,
-    authorName: _lcName,
-    text: text,
-    createdAt: Date.now()
+  CSLeaguePass.run('account', function(){
+    return db.ref(DB_ROOT+'/'+side+'/messages').push().set({
+      authorKey: _lcPid,
+      authorName: _lcName,
+      text: text,
+      createdAt: Date.now()
+    });
   })
   .then(()=>{ ta.value=''; lcUpdateCount(); toast('Posted'); })
-  .catch(e=>{ console.error('league chat post failed', e); if(err) err.textContent="Couldn't post. Try again."; })
+  .catch(e=>{ console.error('league chat post failed', e); if(err) err.textContent=(window.CourtSenseAuth && CourtSenseAuth.getSessionToken()) ? "Couldn't post. Try again." : "Couldn't post. Reload the page, or sign out and in again."; })
   .finally(()=>{ if(btn) btn.disabled = false; });
 }
 // Delete: a player's own post deletes without a PIN; anyone else's post routes
-// through the existing admin PIN flow (_pinAction='boarddelete'). All deletes are
-// client-side; <side>/messages is open-write per the chosen tier.
+// through the existing admin PIN flow (_pinAction='boarddelete'). The database checks
+// the same two things: the author, or the league admin.
 function delBoardMsg(id){
   const m = (_lcMsgs||{})[id];
   if(m && m.authorKey === _lcPid){
     if(!confirm('Delete your message?')) return;
-    doBoardDeleteById(id);
+    doBoardDeleteById(id,'account');
     return;
   }
   _lcPendingDelId = id;
@@ -4449,11 +4463,11 @@ function delBoardMsg(id){
 function doBoardDelete(){
   const id = _lcPendingDelId; _lcPendingDelId = null;
   if(!id) return;
-  doBoardDeleteById(id);
+  doBoardDeleteById(id,'league');
 }
-function doBoardDeleteById(id){
+function doBoardDeleteById(id,need){
   const side = _lcSide || SIDE;
-  db.ref(DB_ROOT+'/'+side+'/messages/'+id).remove()
+  CSLeaguePass.run(need, function(){ return db.ref(DB_ROOT+'/'+side+'/messages/'+id).remove(); })
     .then(()=>toast('Deleted'))
     .catch(e=>{ console.error('league chat delete failed', e); toast("Couldn't delete. Try again."); });
 }
