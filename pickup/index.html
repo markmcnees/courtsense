@@ -5652,7 +5652,7 @@ function trnEditFormChrome(isEdit, canStructure){
     note.style.color = "";
     note.textContent = canStructure
       ? "Dates can't be changed yet. You can add or remove divisions."
-      : "Dates and divisions can't be changed yet. Registration status can still be updated from the tournament page. Only the person who listed this tournament can change its divisions.";
+      : "Only the person who listed this tournament can change it.";
   }
 }
 
@@ -5661,14 +5661,14 @@ function trnEditFormChrome(isEdit, canStructure){
 // inside a setTimeout(...,0) so the pane is laid out before anything is written
 // into it.
 //
-// The gate is a login and nothing more, matching trnSetDivReg and the detail
-// view's own 'Anyone can correct a listing'. The directory is shared on purpose.
+// Only the lister and the tournament admin get past the gate, matching trnSetDivReg.
 function startEditTournament(id){
   if(!(window.CourtSenseAuth && CourtSenseAuth.currentPlayer && CourtSenseAuth.currentPlayer())){
     toast("Log in to edit a tournament"); if(window.CourtSenseAuth && CourtSenseAuth.showLogin) CourtSenseAuth.showLogin(); return;
   }
   const t = (D.tournaments || {})[id];
   if(!t){ toast("Tournament not found"); return; }
+  if(!trnCanEditStructure(t)){ toast(TRN_LISTER_ONLY); return; }
   trnEditId = id;
   trnEditCanStructure = trnCanEditStructure(t);
   // Back out of the form to the tournament, not to wherever the directory was
@@ -5982,23 +5982,13 @@ function buildTournamentRecord(){
   return rec;
 }
 
-// ── WHO MAY CHANGE STRUCTURE ──────────────────────────────────────────────
-// ADVISORY ONLY, and it is worth being blunt about it rather than letting a
-// future reader assume otherwise. The login session is an UNSIGNED JSON blob in
-// localStorage: auth.js restores it by reading parsed.playerId and trusting it,
-// with no token and no signature anywhere in the flow. On top of that the
-// tally_kotb_pickup node is world-writable, so anybody can skip this UI and
-// write to the database from a console.
-//
-// So these predicates stop ACCIDENTS, not attacks. That is still worth having:
-// removing a division orphans other people's posts and pool entries, and an edit
-// that destructive should take intent rather than a stray tap. Nobody should ever
-// treat this as a security boundary.
-//
-// The real fix is a worker-verified edit endpoint: /auth/exec-session already
-// shows the shape (verify credentials server-side, check an account id against a
-// server-only list, mint a session token) and patchNode already does the leaf
-// merge. Until that exists, this is a courtesy lock on a door with no wall.
+// ── WHO MAY CHANGE A LISTING ──────────────────────────────────────────────
+// Only the account that listed the tournament, and the tournament admin: its details, its
+// divisions, its sign-up times and each division's sign-up status. The database rules hold the
+// same line (rules/proposed-trnlock-2026-12-27.json in courtsense-email-worker); these checks keep
+// the page from offering a change that would be refused. Anyone signed in can still list
+// themselves in a tournament's free agent pool.
+const TRN_LISTER_ONLY = 'Only the person who listed this tournament can change it';
 const TRN_ADMIN_ACCOUNT_IDS = ['player_a10358'];
 function trnMyAccountId(){
   const auth = (window.CourtSenseAuth && CourtSenseAuth.currentPlayer) ? CourtSenseAuth.currentPlayer() : null;
@@ -6020,7 +6010,8 @@ function trnIsAdmin(){
 }
 // A record with NO createdBy is admin-only on purpose: trnIsCreator returns false
 // for it, so nobody inherits structural rights over a legacy listing by accident.
-function trnCanEditStructure(t){ return trnIsCreator(t) || trnIsAdmin(); }
+// A club's own tournament (club-...) is changed in the club app, never here.
+function trnCanEditStructure(t){ return !!t && !String(t.id || '').startsWith('club-') && (trnIsCreator(t) || trnIsAdmin()); }
 
 // ── WHAT A DIVISION REMOVAL WOULD ORPHAN ──────────────────────────────────
 // Pure. Reads the tournament and the invites map, takes the doomed divIds as an
@@ -6407,19 +6398,12 @@ async function saveTournamentEdit(){
   // the captured answer stale, and the destructive half of this write is the half
   // that must not run on a stale yes.
   const canStructure = trnCanEditStructure(existing);
+  if(!canStructure){ toast(TRN_LISTER_ONLY); return; }
   const diff = trnDiffDivisions(existing);
   const times = trnCollectRegTimes();
   if(times.error){ toast(times.error); return; }
   diff.times = trnDiffRegTimes(existing, times.map, diff);
   const changedStructure = !!(diff.added.length || diff.removed.length || diff.reposted.length || Object.keys(diff.times).length);
-
-  if(changedStructure && !canStructure){
-    // Nothing is saved, not even the text fields. A partial save here would be
-    // worse than a refusal: the person asked for one change and would get half of
-    // it, with no indication which half.
-    toast('Only the person who listed this tournament can change its divisions or sign-up times');
-    return;
-  }
 
   if(canStructure && diff.removed.length){
     const refs = trnCountDivRefs(existing, D.invites || {}, diff.removed);
@@ -6525,6 +6509,7 @@ function trnSetDivReg(divId){
     toast("Log in to change a division"); if(window.CourtSenseAuth && CourtSenseAuth.showLogin) CourtSenseAuth.showLogin(); return;
   }
   const t = (D.tournaments || {})[activeTournament]; if(!t) return;
+  if(!trnCanEditStructure(t)){ toast(TRN_LISTER_ONLY); return; }
   const decoded = trnDecodeKey(divId);
   const d = (t.divisions || {})[decoded];
   if(!d){ toast("Division not found"); return; }
@@ -6678,6 +6663,7 @@ function renderTournamentDetail(){
   divs.forEach(d => { if(!d) return; (byDay[d.day] = byDay[d.day] || []).push(d); });
   const days = (Array.isArray(t.days) && t.days.length ? t.days : Object.keys(byDay).sort());
 
+  const canEdit = trnCanEditStructure(t);
   let h = '<div class="card">'
     + '<div style="font-family:\'Bebas Neue\';font-size:24px;letter-spacing:1px;color:var(--primary);line-height:1.1;">' + escapeHTML(t.name || "Tournament") + '</div>'
     + '<div style="font-size:13px;color:var(--gray);margin-top:4px;">' + escapeHTML(trnRangeLabel(t)) + '</div>'
@@ -6694,11 +6680,10 @@ function renderTournamentDetail(){
     // lister, so the ordinary case of a lister fixing their own typo stays quiet.
     + ((t.updatedByName && t.updatedByName !== t.createdByName)
         ? '<div style="font-size:12px;color:var(--gray);margin-top:2px;">Corrected by ' + escapeHTML(shownName(t.updatedByName, t.updatedBy)) + '</div>' : "")
-    // Login is the whole gate, matching trnSetDivReg and the divisions footer:
-    // the directory is shared and a wrong listing should be fixable by whoever
-    // notices. Full width and 44px, the same secondary treatment the Back button
-    // uses, so it reads as a real control without competing with the title.
-    + (loggedIn
+    // The lister and the tournament admin only, matching trnSetDivReg and the divisions
+    // footer. Full width and 44px, the same secondary treatment the Back button uses, so it
+    // reads as a real control without competing with the title.
+    + (canEdit
         ? '<button class="btn btn-g btn-sm" style="width:100%;min-height:44px;margin-top:12px;" onclick="startEditTournament(\'' + escapeHTML(t.id).replace(/'/g, "&#39;") + '\')">Edit this listing</button>'
         : "")
     + '</div>';
@@ -6711,11 +6696,9 @@ function renderTournamentDetail(){
     // tournament page but has no registration path. It gets its own treatment so
     // nobody plans around a division they cannot actually enter.
     //
-    // Each chip is also the control for its own posture. The directory is shared,
-    // so a wrong listing is fixable by whoever notices rather than only by whoever
-    // created it: the gate is a login, nothing more. A 44px hit area, because this
-    // is a real control and the chip alone is far under the minimum target.
-    const canEdit = loggedIn;
+    // For whoever may edit the listing, each chip is also the control for its own posture. A
+    // 44px hit area, because this is a real control and the chip alone is far under the
+    // minimum target.
     const divChip = d => {
       const label = escapeHTML(trnDivLabel(d)).toUpperCase();
       const adv = trnRegOf(d) === "advertised";
@@ -6739,14 +6722,14 @@ function renderTournamentDetail(){
         + '</div>';
     }).join("");
     if(canEdit){
-      h += '<div style="font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5;">Tap a division to flip whether its registration is open. Anyone can correct a listing.</div>';
+      h += '<div style="font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5;">Tap a division to flip whether its registration is open.</div>';
     }
     // Legend, shown only when there is actually a mixed set to explain.
     // Only for a division actually showing that tag: a set sign-up time wins.
     const nAdv = divs.filter(d => trnRegOf(d) === "advertised" && !trnRegTimeTag(t, d.id)).length;
     if(nAdv){
       h += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--sand-border);font-size:12px;color:var(--gray);line-height:1.5;">'
-        + '<span style="color:#92400e;font-weight:700;">Sign-ups not open yet</span> means a player marked this division as not taking registrations. Check the registration link to confirm.'
+        + '<span style="color:#92400e;font-weight:700;">Sign-ups not open yet</span> means this division is marked as not taking registrations. Check the registration link to confirm.'
         + '</div>';
     }
   }
