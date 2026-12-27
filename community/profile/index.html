@@ -145,6 +145,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .ev-name{font-weight:700;font-size:15px;color:var(--navy);}
 .ev-meta{font-size:12px;color:var(--gray);margin-top:3px;}
 .badge{font-family:'Bebas Neue';font-size:10px;letter-spacing:1px;padding:3px 8px;border-radius:4px;white-space:nowrap;}
+.amb-badge{display:inline-block;font-family:'Bebas Neue';font-size:14px;letter-spacing:1px;line-height:1;padding:5px 9px 4px;border-radius:4px;background:#F2B22E;color:#082A4F;white-space:nowrap;margin:4px 0;}
 .badge-in{background:var(--win-bg);color:var(--win);}
 .badge-wait{background:var(--wait-bg);color:var(--wait);}
 .game{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--sand-border);}
@@ -229,6 +230,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
   <section class="who">
     <div>
       <div class="who-name" id="who-name">-</div>
+      <div class="amb-badge" id="amb-badge" style="display:none;">Founding Ambassador</div>
       <div class="who-email" id="who-email"></div>
     </div>
     <div class="rating" id="who-rating">
@@ -269,6 +271,7 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
           <div class="amb-bar-lbl"><span>New players</span><strong id="amb-players"></strong></div>
           <div class="amb-track"><div class="amb-fill" id="amb-players-fill"></div></div>
         </div>
+        <div class="help" id="amb-bonus" style="font-size:14px;margin-top:8px;"></div>
         <div class="help" id="amb-when" style="font-size:14px;margin-top:8px;"></div>
         <div class="help" id="amb-waiting" style="font-size:14px;margin-top:8px;display:none;"></div>
         <div class="err" id="amb-nopin" style="display:none;"></div>
@@ -2098,6 +2101,9 @@ function ambShowProgress(app, p){
   $('amb-players').textContent = p.players + ' of ' + p.goalPlayers;
   $('amb-games-fill').style.width = Math.round(100 * g / p.goalGames) + '%';
   $('amb-players-fill').style.width = Math.round(100 * n / p.goalPlayers) + '%';
+  $('amb-bonus').textContent = p.bonusHosts
+    ? p.newPlayers + (p.newPlayers === 1 ? ' new player' : ' new players') + ', plus ' + p.bonus + ' bonus because ' + p.bonusHosts + ' of them hosted a game.'
+    : 'Bonus: a new player who goes on to host their own game counts as 3.';
   let when;
   if(app.status === 'shipped') when = 'You did it. Your ball is on its way. Thank you for growing the game.';
   else if(app.qualifiedAt) when = 'You did it. We are checking your games now, and your ball will be in the mail by ' + ambDay(app.shipBy) + '.';
@@ -2125,6 +2131,7 @@ async function loadAmbassador(){
   const j = res.j, app = j.app;
   if(!app && !AMB_LINK){ ambPart(''); return; }
   $('amb-card').style.display = '';
+  $('amb-badge').style.display = app && (app.status === 'approved' || app.status === 'shipped') ? '' : 'none';
   if(app && app.status === 'pending'){ ambMsg('Thanks for applying. We review every application and will email you soon.'); return; }
   if(app && app.status === 'declined'){ ambMsg('Thanks for applying. This round is full for your area. We would still love to have your games on CourtSense.'); return; }
   if(app && j.progress){ ambShowProgress(app, j.progress); return; }

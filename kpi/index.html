@@ -675,6 +675,13 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
       const line = p.games + ' of ' + p.goalGames + ' games, ' + p.players + ' of ' + p.goalPlayers + ' new players';
       const when = p.startAt ? (p.qualified ? '' : p.expired ? ' | 8 weeks ended ' + ambDate(p.endsAt) : ' | ' + p.daysLeft + ' days left') : ' | clock starts at their first game with 3 or more new players';
       row.appendChild(el('div', 'okline', line + when));
+      if(p.bonusHosts) row.appendChild(el('div', 'note', p.newPlayers + ' people, plus ' + p.bonus + ' bonus: ' + p.bonusHosts + ' of them hosted their own game. No court check-in at these games, so look at each one.'));
+      (p.hosted || []).forEach(h => {
+        const hd = el('div', 'note');
+        const a = el('a', null, 'Bonus game ' + ambDate(h.startMs)); a.href = '/pickup/?invite=' + encodeURIComponent(h.inviteId); a.target = '_blank'; a.rel = 'noopener';
+        hd.appendChild(a); hd.appendChild(el('span', null, ' hosted by ' + (h.name || h.accountId)));
+        row.appendChild(hd);
+      });
       (p.review || []).forEach(g => {
         const gd = el('div', 'note');
         const a = el('a', null, ambDate(g.startMs) + (g.counts ? ': counts' : ': does not count')); a.href = '/pickup/?invite=' + encodeURIComponent(g.inviteId); a.target = '_blank'; a.rel = 'noopener';
