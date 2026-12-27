@@ -124,6 +124,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     <div id="dash"></div>
     <div id="amb"></div>
     <div id="rec"></div>
+    <div id="old"></div>
     <div id="pins"></div>
     <div class="foot"><button class="b-link" id="forget-btn" type="button">Forget the admin key on this device</button></div>
   </div>
@@ -175,7 +176,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     remember(typed); KEY = typed; $('key-input').value = '';
     open();
   });
-  $('forget-btn').addEventListener('click', function(){ forget(); $('dash').textContent = ''; $('pins').textContent = ''; $('amb').textContent = ''; AMB.rows = null; recClear(); PINS.courts = null; PINS.panel = {}; showGate(''); });
+  $('forget-btn').addEventListener('click', function(){ forget(); $('dash').textContent = ''; $('pins').textContent = ''; $('amb').textContent = ''; AMB.rows = null; recClear(); oldClear(); PINS.courts = null; PINS.panel = {}; showGate(''); });
 
   // ── Load ──────────────────────────────────────────────────────────────────
   async function load(refresh){
@@ -196,6 +197,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     loadPins();
     loadAmb();
     loadRec();
+    loadOld();
   }
   function show(res){
     if(res.status !== 200 || !res.j || !res.j.ok){
@@ -732,6 +734,55 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     rows.slice().sort((a, b) => (order[a.status] - order[b.status]) || (a.status === 'pending' ? ((b.score || 0) - (a.score || 0)) : 0) || ((a.at || 0) - (b.at || 0))).forEach(r => ambRow(list, r));
     box.appendChild(list);
   }
+  // ── Older pickup games ───────────────────────────────────────────────────
+  // Past games with 4 or more account holders that the worker has no record of who joined
+  // (worker /admin/pickup-badges). Count adds a game to its players' and host's pickup badges.
+  // A counted game leaves the list. Game names are set with textContent only.
+  const OLD = { rows: null, err: '', msg: '', busy: false };
+  function oldClear(){ OLD.rows = null; OLD.err = ''; OLD.msg = ''; $('old').textContent = ''; }
+  async function oldPost(body){
+    const res = await adminPost('/admin/pickup-badges', body);
+    if(res.status === 403 && res.j && res.j.code === 'forbidden'){ forget(); showGate('That admin key no longer works. Enter it again.'); }
+    return res;
+  }
+  async function loadOld(){
+    const res = await oldPost({ action: 'review' });
+    if(!KEY) return;
+    if(res.status === 200 && res.j && res.j.ok && Array.isArray(res.j.rows)) OLD.rows = res.j.rows; else OLD.err = 'Could not load the older games. ' + errText(res);
+    drawOld();
+  }
+  async function oldCount(ids){
+    if(OLD.busy) return;
+    OLD.busy = true; OLD.err = ''; OLD.msg = ''; drawOld();
+    const res = await oldPost({ action: 'accept', inviteIds: ids });
+    OLD.busy = false;
+    if(!KEY) return;
+    if(res.status === 200 && res.j && res.j.ok) OLD.msg = res.j.added + (res.j.added === 1 ? ' game' : ' games') + ' counted.';
+    else OLD.err = errText(res);
+    await loadOld();
+  }
+  function drawOld(){
+    const box = $('old'); if(!box) return;
+    box.textContent = '';
+    section(box, 'Older pickup games');
+    if(OLD.err){ const e = el('div', 'errbox', OLD.err); e.setAttribute('role', 'alert'); box.appendChild(e); }
+    if(OLD.msg){ const m = el('p', 'okline', OLD.msg); m.setAttribute('role', 'status'); box.appendChild(m); }
+    if(!OLD.rows) return;
+    if(!OLD.rows.length){ box.appendChild(el('p', 'note', 'No older games are waiting.')); return; }
+    box.appendChild(el('p', 'note', 'These games had 4 or more players with accounts, but CourtSense has no record of its own that they joined. Count one and it goes toward pickup badges for its host and players. It cannot be undone here.'));
+    const list = el('div', 'list');
+    OLD.rows.forEach(r => {
+      const row = el('div', 'pin-row'), n = r.players.length, one = btn('Count it', 'b-link', () => oldCount([r.inviteId]));
+      row.appendChild(el('strong', null, r.name || 'Pickup game'));
+      row.appendChild(el('div', 'note', ambDate(r.startMs) + ', ' + n + ' players'));
+      one.disabled = OLD.busy; row.appendChild(one); list.appendChild(row);
+    });
+    box.appendChild(list);
+    const all = btn('Count all ' + OLD.rows.length, 'b-gold', () => { if(confirm('Count all ' + OLD.rows.length + ' games toward pickup badges?')) oldCount(OLD.rows.map(r => r.inviteId)); });
+    all.disabled = OLD.busy;
+    const bar = el('div', 'bar-row'); bar.appendChild(all); box.appendChild(bar);
+  }
+  // ── end Older pickup games ───────────────────────────────────────────────
   // ── end Ambassadors ───────────────────────────────────────────────────────
 
   // ── Reported pages ────────────────────────────────────────────────────────
