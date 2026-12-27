@@ -4991,8 +4991,23 @@ function loadAmbBadges(){
   }).catch(function(){});
 }
 loadAmbBadges();
+// The host's strongest hosting badge, such as Host 5. The worker answers for adults only.
+const hostBadgeNames = {};
+function loadHostBadges(){
+  fetch(NOTIFY_WORKER + '/pickup/badges/hosts').then(function(r){ return r.json(); }).then(function(j){
+    if(!j || j.ok !== true || !j.hosts || !Object.keys(j.hosts).length) return;
+    Object.assign(hostBadgeNames, j.hosts);
+    if(view === 'invite-detail' && activeInvite && (D.invites || {})[activeInvite]) renderInviteDetail();
+  }).catch(function(){});
+}
+loadHostBadges();
+// One badge beside a host's name: the ambassador's gold one first, else the hosting one.
 function ambBadge(accountId){
-  if(!accountId || !ambBadgeIds.has(accountId)) return '';
+  if(!accountId) return '';
+  if(!ambBadgeIds.has(accountId)){
+    if(!Object.prototype.hasOwnProperty.call(hostBadgeNames, accountId)) return '';
+    return ' <span style="display:inline-block;background:#217F7F;color:#fff;font-family:\'Bebas Neue\';font-size:14px;letter-spacing:1px;line-height:1;padding:4px 7px 3px;border-radius:4px;vertical-align:middle;white-space:nowrap;">' + escapeHTML(String(hostBadgeNames[accountId])) + '</span>';
+  }
   return ' <span style="display:inline-block;background:#F2B22E;color:#082A4F;font-family:\'Bebas Neue\';font-size:12px;letter-spacing:1px;line-height:1;padding:4px 7px 3px;border-radius:4px;vertical-align:middle;white-space:nowrap;">Founding Ambassador</span>';
 }
 

@@ -89,6 +89,26 @@
     return { ok: true };
   });
 
+  // ── her badges, as the worker's /pickup/badges/mine answers for 14 games played and 6 hosted ──
+  demo.route('POST', /\/pickup\/badges\/mine$/, function(){
+    return {
+      ok: true, shown: true, founding: false, coach: [],
+      earned: [
+        { id: 'host5', name: 'Host 5', why: 'Hosted 5 games' },
+        { id: 'host1', name: 'First Host', why: 'Hosted a game' },
+        { id: 'regular10', name: 'Regular 10', why: 'Played 10 games' },
+        { id: 'rated', name: 'Rated', why: 'Played 5 rated games' },
+        { id: 'game1', name: 'First Game', why: 'Played a pickup game' }
+      ],
+      next: [
+        { id: 'regular25', name: 'Regular 25', have: 14, need: 25, unit: 'games' },
+        { id: 'host10', name: 'Host 10', have: 6, need: 10, unit: 'games hosted' },
+        { id: 'weekly', name: 'Weekly Host', have: 2, need: 4, unit: 'weeks in a row' },
+        { id: 'faces', name: 'New Faces', have: 3, need: 5, unit: 'new players' }
+      ]
+    };
+  });
+
   // ── phone alerts on this device: on, and nothing is ever sent ──
   var pushOn = true;
   window.CourtSensePush = {
