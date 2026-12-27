@@ -4980,6 +4980,22 @@ function clubBadgeColor(orgId){
   return CLUB_BADGE_BLUE;
 }
 
+// The Founding Ambassador badge next to a host's name. The worker answers with account ids
+// only, once per page load; no answer means no badge.
+const ambBadgeIds = new Set();
+function loadAmbBadges(){
+  fetch(NOTIFY_WORKER + '/ambassador/badges').then(function(r){ return r.json(); }).then(function(j){
+    if(!j || j.ok !== true || !Array.isArray(j.ids) || !j.ids.length) return;
+    j.ids.forEach(function(id){ ambBadgeIds.add(id); });
+    if(view === 'invite-detail' && activeInvite && (D.invites || {})[activeInvite]) renderInviteDetail();
+  }).catch(function(){});
+}
+loadAmbBadges();
+function ambBadge(accountId){
+  if(!accountId || !ambBadgeIds.has(accountId)) return '';
+  return ' <span style="display:inline-block;background:#F2B22E;color:#082A4F;font-family:\'Bebas Neue\';font-size:12px;letter-spacing:1px;line-height:1;padding:4px 7px 3px;border-radius:4px;vertical-align:middle;white-space:nowrap;">Founding Ambassador</span>';
+}
+
 // Club badge for a player row in the partner finder. Reads the memberships
 // object from the public account profiles cache, matched by accountId first,
 // then by display-name key. Returns '' when no cache entry or no club.
@@ -11142,7 +11158,7 @@ function renderInviteDetail(){
     </div>
     ${i.description?`<div style="font-size:14px;color:var(--black);line-height:1.5;margin-top:10px;padding:10px 12px;background:var(--sand);border-radius:8px;">${escapeHTML(i.description)}</div>`:''}
     <div style="font-size:12px;color:var(--gray);margin-top:10px;">
-      ${eligDesc} · Hosted by ${escapeHTML(shownName(i.hostName||'Anonymous', i.hostId))}${i.rsvpDeadline?' · RSVP by '+fmtDateTime(i.rsvpDeadline):''}
+      ${eligDesc} · Hosted by ${escapeHTML(shownName(i.hostName||'Anonymous', i.hostId))}${ambBadge(i.hostId)}${i.rsvpDeadline?' · RSVP by '+fmtDateTime(i.rsvpDeadline):''}
     </div>${callOffLine(i)}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-p btn-sm" onclick="openInvitedModal()">Who's invited</button>
