@@ -271,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.293';
+const APP_VERSION='1.1.294';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2413,7 +2413,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
 
   <!-- ====== ROSTER ====== -->
     <div class="tab-content" id="tab-settings">
-${SC.tiersEnabled?'':'<div id="hs-badges-card"></div>'}
+${SC.tiersEnabled?'<div id="club-badges-card"></div>':'<div id="hs-badges-card"></div>'}
 <div class="card"><div class="card-title"><span class="bar"></span> Player Roster</div>
       <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">${ncIndoor()?'Tap a name to set a squad and positions.':'Assign pair levels.'} Changes sync in real time.</p>${SC.tiersEnabled?'':'<a href="javascript:void(0)" onclick="_goHsImportTab()" style="display:inline-block;padding:10px 0;margin:-10px 0 4px;font-size:13px;font-weight:600;color:var(--blue);">+ Add Player</a>'}<div id="roster-list"></div></div>
   <!-- Exec Access (per-exec logins): rendered by renderExecManagement, which
@@ -2632,7 +2632,7 @@ ${SC.tiersEnabled?'':'<div id="hs-badges-card"></div>'}
 
   <!-- ══ MY STATS PANEL ══ -->
   <div class="pp-panel active" id="pp-panel-stats">
-    ${SC.tiersEnabled?'<!-- Dues (club): this member\'s own status for the current semester --><div id="pp-dues"></div>':''}
+    ${SC.tiersEnabled?'<!-- Dues (club): this member\'s own status for the current semester --><div id="pp-dues"></div><!-- Badges given and earned (club) --><div id="pp-cbadges"></div>':''}
 
     <!-- Athlete Card is a recruiting surface for the HS pillar. Its college-profile sections render as
          COMING SOON placeholders whenever demoMode is false, which is every club config, so the club
@@ -2883,7 +2883,7 @@ ${SC.tiersEnabled?'':'<div id="hs-badges-card"></div>'}
       <button onclick="coachClosePlayer()" style="background:rgba(var(--on-red-rgb),0.2);border:none;color:var(--on-red);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px;">✕</button>
     </div>
     <div style="padding:16px 20px;display:flex;flex-direction:column;gap:20px;">
-      ${!SC.tiersEnabled?'<div id="cpm-badges"></div>':''}
+      ${!SC.tiersEnabled?'<div id="cpm-badges"></div>':'<div id="cpm-cbadges"></div>'}
       <div${isNewClub()?' hidden':''} style="border-top:1px solid var(--gray-lighter);padding-top:16px;"><div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">📊 Team Rankings</div><div id="cpm-rankings"></div></div>
       ${SC.tiersEnabled?`<div id="cpm-standing-block" style="border-top:1px solid var(--gray-lighter);padding-top:16px;"></div>`:''}
       <div${isNewClub()?' hidden':''} id="cpm-identity" style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
@@ -7607,6 +7607,7 @@ function rosterEmptyAddPlayer(){
   if(f){ f.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>{ try{ f.focus(); }catch(e){} },300); }
 }
 function renderRoster(){
+  if(SC.tiersEnabled&&typeof clubBadgesSync==='function') clubBadgesSync();
   if(!SC.tiersEnabled&&typeof hsBadgesCard==='function'){ hsBadgesCard(); hsBadgesLoad(false); }
   { const _al=document.querySelector&&document.querySelector('#tab-settings a[onclick="_goHsImportTab()"]'); if(_al&&_al.style) _al.style.display=(!D.players||!D.players.length)?'none':''; }
   if(!SC.demoMode && (!D.players || !D.players.length)){
@@ -8584,6 +8585,7 @@ function logout(){
   const _wasHsPlayer=HS_ACCOUNT_SIGNIN&&currentRole==='player';
   currentRole=null;currentPlayerId=null;pinEntry='';
   if(!SC.tiersEnabled&&typeof hsBadgesClear==='function')hsBadgesClear(); // nor do badges
+  if(SC.tiersEnabled&&typeof clubBadgesClear==='function')clubBadgesClear();
   if(typeof hsPlansClear==='function')hsPlansClear(); // practice plans hold nothing for the next person
   if(typeof rcClear==='function')rcClear(); // recruiting panels hold nothing for the next person
   if(typeof grassSync==='function')grassSync(); // FSU Grass: private reads end with the sign-in
@@ -10937,6 +10939,7 @@ function renderPlayerPortal(){
   renderPlayerBroadcasts();
   if(!SC.tiersEnabled&&typeof hsPlayerPlansLoad==='function'){ hsPlayerPlansRender(); hsPlayerPlansLoad(false); }
   if(!SC.tiersEnabled&&typeof hsPlayerBadgesLoad==='function'){ hsPlayerBadgesRender(); hsPlayerBadgesLoad(false); }
+  if(SC.tiersEnabled&&typeof clubBadgesSync==='function')clubBadgesSync();
   if(SC.tiersEnabled&&typeof renderPlayerPinned==='function')renderPlayerPinned();
   if(SC.tiersEnabled&&typeof ptpSync==='function')ptpSync();
   if(SC.tiersEnabled)ppRenderRating();
@@ -11760,6 +11763,7 @@ function coachOpenPlayer(pid){
   coachRenderNoteHistory(pid);
   coachRenderRankings(pid);
   if(!SC.tiersEnabled&&typeof hsBadgesModal==='function') hsBadgesModal(pid);
+  if(SC.tiersEnabled&&typeof clubBadgesModal==='function') clubBadgesModal(pid);
   // Store current pid
   overlay.dataset.pid=pid;
   overlay.classList.add('active');
@@ -17390,6 +17394,261 @@ function pvBadgesHtml(c,first){
   return '<div class="pv-card" id="pv-badges"><div class="pv-label">Badges from the coach</div>'+hsBadgeCaseHtml(_bdgList(c.badges),String(c.seasonId||''))+'</div>';
 }
 // ===== HS BADGES END =====
+
+// ===== CLUB BADGES START =====
+// Every club (FSU Grass, new clubs, the club demo), never a city. Two kinds in one badge case:
+//   given   by an exec or the faculty advisor, with an optional note only the member and those who
+//           give badges see;
+//   earned  counted by the worker from practice check-ins, finished Kings Nights and finished club
+//           tournaments. A member sees their own and execs see everyone's; other members never do.
+// All of it goes through POST /club/badges (worker club-badges.ts), stored where no browser can read.
+// Execs give from the member's card on the Roster tab. The faculty advisor, and an exec signed in as a
+// member, give from My Info. The worker decides who may give. The demo keeps badges in memory only.
+// The keys, names and levels are the worker's BADGES and EARNED; its check holds the lists equal.
+var CLUB_BADGES=[
+  { key:'server', name:'Tough Server', why:'Serving that put the other side in trouble', d:'<circle cx="12" cy="7" r="4"/><path d="M12 21v-7M8 17l4-4 4 4"/>' },
+  { key:'wall', name:'The Wall', why:'Blocking that changed a match', d:'<path d="M3 6h18M3 12h18M3 18h18M8 6v6M16 6v6M12 12v6"/>' },
+  { key:'dig', name:'Dig Machine', why:'Balls kept alive on defense', d:'<path d="M4 14c2 5 14 5 16 0"/><circle cx="12" cy="7" r="3"/>' },
+  { key:'standout', name:'Player of the Day', why:'The standout at a practice or a tournament', d:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.5 6.2L12 16.7 6.3 20l1.5-6.2L3 9.6 9.3 9z"/>' },
+  { key:'voice', name:'Court Voice', why:'Talking and leading on the court', d:'<path d="M4 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1.5 2 1.5 4 0 6"/>' },
+  { key:'teammate', name:'Great Teammate', why:'Lifting a partner or the squad', d:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-6 10-6 10 0M13 15c3-3 8-1 8 4"/>' },
+  { key:'levelup', name:'Level Up', why:'Clear progress on something they worked on', d:'<path d="M4 18l6-6 4 4 7-9M15 7h6v6"/>' },
+  { key:'builder', name:'Club Builder', why:'Setting up, running an event or welcoming new members', d:'<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>' }
+];
+var CLUB_EARNED=[
+  { key:'practice', name:'Practice Regular', at:[5,15,30], one:'practice', many:'practices', d:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>' },
+  { key:'kings', name:'Kings Night', at:[1,5,10], one:'Kings Night', many:'Kings Nights', d:'<path d="M4 18h16M4 15L3 7l5 4 4-6 4 6 5-4-1 8z"/>' },
+  { key:'tourney', name:'Tournament Player', at:[1,3,6], one:'club tournament', many:'club tournaments', d:'<path d="M4 5h5v5H4M4 14h5v5H4M9 7.5h5v9H9M14 12h6"/>' },
+  { key:'champ', name:'Tournament Champion', at:[], one:'win', many:'wins', d:'<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 4 2 5 4 5M16 6h4c0 4-2 5-4 5M12 14v4M8 20h8"/>' }
+];
+var CLUB_BADGE_NOTE_MAX=200, CLUB_BADGE_STALE_MS=60000, CLUB_BADGE_AGAIN_MS=7*86400000;
+var _cb=cbFresh(''), _cbDemo=null;
+function cbFresh(key){ return { key:key, res:null, at:0, busy:false, fail:'', pid:'', pick:'', note:'', msg:'', saving:false }; }
+function clubBadgesOn(){ return !!SC.tiersEnabled&&!isCity()&&!!(SC.demoMode||cbSlug()); }
+function cbSlug(){ return isNewClub()?ncSlug():(DUES_SLUG[DB_ROOT]||''); }
+function cbKey(){ return currentRole==='coach'?'exec':currentRole==='player'&&currentPlayerId?'m:'+currentPlayerId:''; }
+function cbOf(list,k){ return list.find(function(b){ return b.key===k; })||null; }
+function cbName(p){ return ((p.firstName||'')+' '+(p.lastName||'')).trim(); }
+function cbTerm(t){ var m=/^(\d{4})-(spring|fall)$/.exec(String(t||'')); return m?(m[2]==='spring'?'Spring ':'Fall ')+m[1]:'this semester'; }
+// Given badges take the club's color, earned ones gold; a badge not reached yet is gray.
+function cbIcon(b,size,look){
+  var ring=look==='earned'?'#C98A00':look==='next'?'#B8C2CC':'var(--red)', bg=look==='earned'?'#FFF6DF':'#fff', ink=look==='earned'?'#7A5300':look==='next'?'#8794A1':'var(--red)';
+  return '<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:'+size+'px;height:'+size+'px;border-radius:50%;border:3px '+(look==='next'?'dashed':'solid')+' '+ring+';background:'+bg+';box-sizing:border-box;flex:none;">'
+    +'<svg viewBox="0 0 24 24" width="'+Math.round(size*.52)+'" height="'+Math.round(size*.52)+'" fill="none" style="stroke:'+ink+';" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+b.d+'</svg></span>';
+}
+// The worker's answer, down to what a screen may draw.
+function cbAwards(v){
+  return (Array.isArray(v)?v:[]).filter(function(a){ return a&&typeof a==='object'&&cbOf(CLUB_BADGES,a.badge)&&typeof a.at==='number'; })
+    .map(function(a){ return { id:String(a.id||''), badge:a.badge, note:typeof a.note==='string'?a.note.slice(0,CLUB_BADGE_NOTE_MAX):'', at:a.at, term:String(a.term||''), from:a.from==='advisor'?'advisor':'exec', canTake:a.canTake===true }; })
+    .sort(function(a,b){ return b.at-a.at; });
+}
+function cbEarned(v){
+  return (Array.isArray(v)?v:[]).filter(function(e){ return e&&typeof e==='object'&&cbOf(CLUB_EARNED,e.badge); })
+    .map(function(e){ return { badge:e.badge, count:+e.count||0, level:+e.level||0, next:typeof e.next==='number'?e.next:null }; });
+}
+function cbMap(o,f){ var out={}; Object.keys(o&&typeof o==='object'?o:{}).forEach(function(k){ out[k]=f(o[k]); }); return out; }
+// Writes a box only when it changed, so a live update never takes the cursor out of the note.
+function cbPut(id,html){
+  var el=document.getElementById(id); if(!el||el._cbHtml===html&&(html===''||el.innerHTML!=='')) return;
+  var open=el.querySelectorAll?Array.prototype.map.call(el.querySelectorAll('details[data-k]'),function(d){ return d.open?d.getAttribute('data-k'):''; }):[];
+  el._cbHtml=html; el.innerHTML=html;
+  if(el.querySelectorAll) Array.prototype.forEach.call(el.querySelectorAll('details[data-k]'),function(d){ if(open.indexOf(d.getAttribute('data-k'))>=0) d.open=true; });
+}
+
+// ---- demo ----
+function cbDemoAll(){
+  if(!_cbDemo){
+    var ago=function(n){ return Date.now()-n*86400000; }, t=knCurrentSemester().key;
+    _cbDemo={
+      gc02:[{ id:'bgdemo101', badge:'server', note:'Six aces on the windy side. Nobody wanted to pass you.', at:ago(3), term:t, from:'exec' },{ id:'bgdemo102', badge:'builder', note:'Thanks for setting up all four nets on your own.', at:ago(10), term:t, from:'advisor' }],
+      gc05:[{ id:'bgdemo103', badge:'dig', note:'', at:ago(4), term:t, from:'exec' }],
+      gc11:[{ id:'bgdemo104', badge:'standout', note:'Best player on the grass today.', at:ago(6), term:t, from:'exec' },{ id:'bgdemo105', badge:'voice', note:'', at:ago(13), term:t, from:'advisor' }],
+      gc14:[{ id:'bgdemo106', badge:'teammate', note:'', at:ago(5), term:t, from:'exec' }],
+      gc17:[{ id:'bgdemo107', badge:'wall', note:'', at:ago(8), term:t, from:'exec' }]
+    };
+  }
+  return _cbDemo;
+}
+function cbDemoEarned(pid){
+  var A=D.tryoutAttendance||{}, S=D.tryoutSessions||{}, N=D.practiceTournaments||{}, n=+String(pid).replace(/\D/g,'')||0;
+  var c={ practice:3+n%4*4, kings:n%3, tourney:n%4===2?3:n%2, champ:n%4===2?1:0 };
+  Object.keys(S).forEach(function(sid){ if(tsSessionType(S[sid])==='practice'&&A[sid]&&A[sid][pid]&&A[sid][pid].present) c.practice++; });
+  Object.keys(N).forEach(function(k){ var t=N[k]; if(t&&t.meta&&t.meta.status==='final'&&Object.keys(t.results||{}).some(function(g){ return (t.results[g].t1||[]).concat(t.results[g].t2||[]).indexOf(pid)>=0; })) c.kings++; });
+  return CLUB_EARNED.map(function(b){
+    var lv=b.at.filter(function(x){ return c[b.key]>=x; }).length;
+    return b.at.length?{ badge:b.key, count:c[b.key], level:lv, next:b.at[lv]===undefined?null:b.at[lv] }:{ badge:b.key, count:c[b.key], level:c[b.key]?1:0, next:null };
+  }).filter(function(e){ return cbOf(CLUB_EARNED,e.badge).at.length||e.count; });
+}
+function cbDemoPost(body){
+  var all=cbDemoAll(), ok=function(j){ return Promise.resolve({ ok:true, kind:'ok', j:Object.assign({ ok:true },csCopy(j)) }); };
+  var me=currentRole==='player'?currentPlayerId:'', p=me?gP(me):null, term=knCurrentSemester().key;
+  var role=!me||(p&&p.leadership==='exec')?'exec':p&&p.leadership==='faculty'?'advisor':'member';
+  if(body.op==='give'){ var a={ id:body.id, badge:body.badge, note:body.note||'', at:Date.now(), term:term, from:role, canTake:true }; (all[body.memberId]=all[body.memberId]||[]).unshift(a); return ok({ award:a }); }
+  if(body.op==='take'){ all[body.memberId]=(all[body.memberId]||[]).filter(function(x){ return x.id!==body.id; }); return ok({}); }
+  var j={ term:term, role:role, me:me, canGive:role!=='member', mine:all[me]||[], earned:me?cbDemoEarned(me):[] };
+  j.mates=(D.players||[]).filter(function(q){ return q.id!==me&&(all[q.id]||[]).length; }).map(function(q){
+    return { name:(q.firstName||'')+' '+String(q.lastName||'').charAt(0)+'.', badges:CLUB_BADGES.map(function(b){ return { badge:b.key, count:all[q.id].filter(function(x){ return x.badge===b.key; }).length }; }).filter(function(x){ return x.count; }) };
+  });
+  if(j.canGive){
+    j.given=cbMap(all,function(l){ return l.map(function(x){ return Object.assign({},x,{ canTake:role==='exec'||x.from==='advisor' }); }); });
+    j.earnedBy={}; (D.players||[]).forEach(function(q){ if(q.status!=='prospect') j.earnedBy[q.id]=cbDemoEarned(q.id).filter(function(e){ return e.level; }); });
+  }
+  return ok(j);
+}
+
+// ---- both sides ----
+function cbCall(body){
+  if(SC.demoMode) return cbDemoPost(body);
+  return csWorkerPost('/club/badges',Object.assign({ slug:cbSlug() },currentRole==='coach'?{ token:tnScToken() }:{ sessionToken:tnPlayerSessionToken() },body));
+}
+// Asks at most once a minute, or five for a member, and never for someone who has left.
+function clubBadgesLoad(force){
+  var key=cbKey(); if(!clubBadgesOn()||!key) return Promise.resolve(false);
+  if(_cb.key!==key) _cb=cbFresh(key);
+  var s=_cb;
+  if(!SC.demoMode&&!(currentRole==='coach'?tnScToken():tnPlayerSessionToken())) return Promise.resolve(false);
+  if(s.busy||(!force&&s.at&&Date.now()-s.at<CLUB_BADGE_STALE_MS*(key==='exec'?1:5))) return Promise.resolve(false);
+  s.busy=true; s.at=Date.now();
+  return cbCall({ op:'read' }).then(function(r){
+    s.busy=false;
+    if(_cb!==s||cbKey()!==key) return false;
+    if(r.ok) s.res={ term:String(r.j.term||''), role:String(r.j.role||''), canGive:r.j.canGive===true, mine:cbAwards(r.j.mine), earned:cbEarned(r.j.earned), mates:Array.isArray(r.j.mates)?r.j.mates:[], given:cbMap(r.j.given,cbAwards), earnedBy:cbMap(r.j.earnedBy,cbEarned) };
+    s.fail=r.ok?'':r.kind==='signin'||r.kind==='expired'?'Your sign-in ended. Sign in again to see badges.':'Badges could not load.';
+    clubBadgesPaint();
+    return !!r.ok;
+  });
+}
+function clubBadgesClear(){ _cb=cbFresh(''); ['club-badges-card','cpm-cbadges','pp-cbadges'].forEach(function(id){ cbPut(id,''); }); }
+function clubBadgesSync(){ if(_cb.key!==cbKey()) _cb=cbFresh(cbKey()); clubBadgesPaint(); clubBadgesLoad(false); }
+function cbFailHtml(){ return '<div style="font-size:14px;color:var(--gray);">'+(_cb.fail?csEsc(_cb.fail)+' <button type="button" class="btn btn-secondary btn-small" onclick="clubBadgesLoad(true)">Try again</button>':'Loading badges...')+'</div>'; }
+function clubBadgesPaint(){
+  var t=document.getElementById('cb-note'), on=clubBadgesOn(); if(t) _cb.note=t.value;
+  cbPut('club-badges-card',on&&currentRole==='coach'?cbExecCard():'');
+  cbPut('cpm-cbadges',on&&currentRole==='coach'&&_cb.pid&&gP(_cb.pid)?'<div style="font-family:\'Bebas Neue\';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">🏅 Badges</div>'+(_cb.res?cbGiver(_cb.pid):cbFailHtml()):'');
+  cbPut('pp-cbadges',on&&currentRole==='player'?cbMemberCard():'');
+  t=document.getElementById('cb-note'); if(t&&t.value!==_cb.note) t.value=_cb.note;
+}
+function cbRoster(){
+  var me=currentRole==='player'?currentPlayerId:'';
+  return (D.players||[]).filter(function(p){ return p&&p.id&&p.id!==me&&p.active!==false&&p.status!=='removed'; }).sort(function(a,b){ return String(a.lastName||'').localeCompare(String(b.lastName||''))||String(a.firstName||'').localeCompare(String(b.firstName||'')); });
+}
+function cbSelect(act,sel){
+  return '<label for="cb-member" style="display:block;font-size:14px;font-weight:700;color:var(--charcoal);margin-bottom:6px;">Give a badge to</label>'
+    +'<select id="cb-member" class="form-select" style="width:100%;min-height:44px;margin-bottom:12px;" onchange="'+act+'"><option value="">Choose a member</option>'
+    +cbRoster().map(function(p){ return '<option value="'+csEsc(p.id)+'"'+(p.id===sel?' selected':'')+'>'+csEsc(cbName(p))+'</option>'; }).join('')+'</select>';
+}
+// The Roster tab: give one, and what the semester looks like.
+function cbExecCard(){
+  var h='<div class="card"><div class="card-title"><span class="bar"></span> 🏅 Badges</div>';
+  if(!_cb.res) return h+cbFailHtml()+'</div>';
+  var team=cbRoster(), n=0, who=0;
+  team.forEach(function(p){ var k=(_cb.res.given[p.id]||[]).filter(function(a){ return a.term===_cb.res.term; }).length; n+=k; if(k) who++; });
+  return h+'<p style="font-size:14px;color:var(--gray);line-height:1.5;margin-bottom:10px;">Recognize a member for how they play or what they do for the club. They see it on My Info. Badges for '+cbEarnedWords()+' are added on their own.</p>'
+    +cbSelect('if(this.value){ var v=this.value; this.value=\'\'; clubBadgesOpen(v); }','')
+    +'<div style="font-size:14px;color:var(--charcoal);"><b>'+n+'</b> given in '+cbTerm(_cb.res.term)+', to '+who+(who===1?' member.':' members.')+'</div></div>';
+}
+function cbEarnedWords(){ return cbKings()?'practices, Kings Nights and club tournaments':'practices and club tournaments'; }
+function cbKings(){ return !isNewClub()||newClubFeat('kingsNight'); }
+function clubBadgesOpen(pid){ coachOpenPlayer(pid); var m=document.getElementById('coach-player-modal'); if(m) m.scrollTop=0; }
+function cbChoose(pid){
+  if(_cb.saving) return;
+  if(_cb.pid!==pid){ var t=document.getElementById('cb-note'); if(t) t.value=''; _cb.pid=pid; _cb.pick=''; _cb.note=''; }   // the last member's note goes with them
+  _cb.msg=''; clubBadgesPaint();
+}
+function clubBadgesModal(pid){ if(!clubBadgesOn()||currentRole!=='coach') return; if(_cb.key!==cbKey()) _cb=cbFresh(cbKey()); cbChoose(pid); clubBadgesLoad(false); }
+function cbWhen(a){ return csEsc(_bdgDay(a.at))+', from '+(a.from==='advisor'?'the faculty advisor':'the exec team'); }
+// One member for someone who may give: what they have, then the eight to pick from.
+function cbGiver(pid){
+  var p=gP(pid), first=csEsc(p.firstName||'This member'), pick=cbOf(CLUB_BADGES,_cb.pick), off=_cb.saving?' disabled':'';
+  var mine=(_cb.res.given[pid]||[]).filter(function(a){ return a.term===_cb.res.term; }), got=(_cb.res.earnedBy[pid]||[]);
+  var h=mine.length?mine.map(function(a){
+    var b=cbOf(CLUB_BADGES,a.badge);
+    return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-lighter);">'+cbIcon(b,36)
+      +'<div style="flex:1;min-width:0;font-size:14px;color:var(--charcoal);overflow-wrap:anywhere;"><b>'+csEsc(b.name)+'</b> <span style="color:var(--gray);font-size:13px;">'+cbWhen(a)+'</span>'+(a.note?'<div>'+csEsc(a.note)+'</div>':'')+'</div>'
+      +(a.canTake?'<button type="button" class="btn btn-secondary btn-small" style="min-height:40px;" onclick="clubBadgeTake(\''+csEsc(a.id)+'\')"'+off+'>Take back</button>':'')+'</div>';
+  }).join(''):'<div style="font-size:14px;color:var(--gray);">'+first+' has no badge from the club yet this semester.</div>';
+  if(got.length) h+='<div style="font-size:14px;color:var(--charcoal);margin-top:8px;"><b>Earned:</b> '+got.map(function(e){ var b=cbOf(CLUB_EARNED,e.badge); return csEsc(b.name)+' ('+e.count+' '+(e.count===1?b.one:b.many)+')'; }).join(', ')+'</div>';
+  if(p.status==='removed'||p.active===false) return h;
+  h+='<div style="font-size:14px;font-weight:700;color:var(--charcoal);margin:14px 0 8px;">Give '+first+' a badge</div>'
+    +'<div role="group" aria-label="Badges" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;align-items:start;">'+CLUB_BADGES.map(function(b){
+      var on=b.key===_cb.pick;
+      return '<button type="button" id="cb-'+b.key+'" aria-pressed="'+on+'" onclick="clubBadgePick(\''+b.key+'\')" style="background:'+(on?'#FFF6DF':'transparent')+';border:2px solid '+(on?'#C98A00':'transparent')+';border-radius:10px;padding:8px 2px;cursor:pointer;text-align:center;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.25;color:#13243A;min-height:44px;">'+cbIcon(b,44)+'<div style="margin-top:5px;">'+csEsc(b.name)+'</div></button>';
+    }).join('')+'</div>';
+  if(pick) h+='<div style="font-size:14px;color:var(--charcoal);margin:10px 0 8px;"><b>'+csEsc(pick.name)+':</b> '+csEsc(pick.why)+'.</div>'
+    +'<label for="cb-note" style="display:block;font-size:14px;font-weight:700;color:var(--charcoal);margin-bottom:4px;">Add a note (optional)</label>'
+    +'<textarea id="cb-note" class="form-input" rows="2" maxlength="'+CLUB_BADGE_NOTE_MAX+'" placeholder="What did '+first+' do well?" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;"></textarea>'
+    +'<div style="font-size:13px;color:var(--gray);line-height:1.5;margin:4px 0 10px;">'+first+', the execs and the faculty advisor see the note. Other members see the badge only. Leave out health and injuries.</div>'
+    +'<button type="button" class="btn btn-primary" style="width:100%;min-height:46px;" onclick="clubBadgeGive()"'+off+'>'+(_cb.saving?'Saving...':'Give the badge')+'</button>';
+  return h+'<div role="status" aria-live="polite" style="font-size:14px;font-weight:600;color:var(--charcoal);margin-top:8px;">'+csEsc(_cb.msg)+'</div>';
+}
+function clubBadgePick(k){ if(_cb.saving) return; _cb.pick=_cb.pick===k?'':k; _cb.msg=''; clubBadgesPaint(); var b=document.getElementById('cb-'+k); if(b&&b.focus) b.focus(); }
+function cbSignin(what){ return { onSignin:function(){ csBarShow(what+': your sign-in ended. Sign in again.',false); } }; }
+function clubBadgeGive(){
+  var s=_cb, pid=s.pid, b=cbOf(CLUB_BADGES,s.pick), p=gP(pid); if(!b||!p||s.saving||!s.res) return Promise.resolve(false);
+  var t=document.getElementById('cb-note'), note=((t?t.value:s.note)||'').trim().slice(0,CLUB_BADGE_NOTE_MAX);
+  if((s.res.given[pid]||[]).some(function(a){ return a.badge===b.key&&Date.now()-a.at<CLUB_BADGE_AGAIN_MS; })){
+    s.msg=(p.firstName||'This member')+' got '+b.name+' in the last 7 days. Pick a different one.'; clubBadgesPaint(); return Promise.resolve(false);
+  }
+  var id=gi('bg').toLowerCase().replace(/[^a-z0-9]/g,'');   // one id for every retry, so a badge is given once
+  s.saving=true; s.msg=''; clubBadgesPaint();
+  return csSave(function(){ return cbCall({ op:'give', memberId:pid, id:id, badge:b.key, note:note }); },cbSignin('Badge not given')).then(function(r){
+    s.saving=false;
+    if(_cb!==s) return !!r.ok;
+    if(r.ok){
+      s.res.given[pid]=cbAwards([r.j.award].concat((s.res.given[pid]||[]).filter(function(a){ return a.id!==id; })));
+      if(s.pid===pid){ var el=document.getElementById('cb-note'); if(el) el.value=''; s.pick=''; s.note=''; s.msg=b.name+' given to '+(p.firstName||'the member')+'.'; }
+    }
+    clubBadgesPaint();
+    return !!r.ok;
+  });
+}
+function clubBadgeTake(id){
+  var s=_cb, pid=s.pid, a=s.res&&(s.res.given[pid]||[]).find(function(x){ return x.id===id; }); if(!a||s.saving) return Promise.resolve(false);
+  if(!window.confirm('Take back '+cbOf(CLUB_BADGES,a.badge).name+'? It disappears for the member too.')) return Promise.resolve(false);
+  s.saving=true; s.msg=''; clubBadgesPaint();
+  return csSave(function(){ return cbCall({ op:'take', memberId:pid, id:id }); },cbSignin('Badge not taken back')).then(function(r){
+    s.saving=false;
+    if(_cb!==s) return !!r.ok;
+    if(r.ok){ s.res.given[pid]=(s.res.given[pid]||[]).filter(function(x){ return x.id!==id; }); if(s.pid===pid) s.msg='Badge taken back.'; }
+    clubBadgesPaint();
+    return !!r.ok;
+  });
+}
+
+// ---- member ----
+function cbTile(b,look,text){ return '<div style="text-align:center;font-size:13px;font-weight:600;line-height:1.25;color:#13243A;">'+cbIcon(b,54,look)+'<div style="margin-top:5px;">'+csEsc(b.name)+'</div>'+(text?'<div style="font-size:12px;font-weight:500;color:#5C6B7A;">'+csEsc(text)+'</div>':'')+'</div>'; }
+function cbTiles(h){ return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 6px;margin:8px 0;">'+h+'</div>'; }
+function cbHead(t){ return '<div style="font-size:14px;font-weight:700;color:var(--charcoal);margin-top:10px;">'+t+'</div>'; }
+function cbGivenTiles(l){ return cbTiles(CLUB_BADGES.map(function(b){ var n=l.filter(function(a){ return a.badge===b.key; }).length; return n?cbTile(b,'',n>1?n+' times':''):''; }).join('')); }
+function cbMemberCard(){
+  var h='<div class="card"><div class="card-title"><span class="bar"></span> 🏅 My Badges</div>';
+  if(!_cb.res) return _cb.fail?h+cbFailHtml()+'</div>':'';
+  var r=_cb.res, now=r.mine.filter(function(a){ return a.term===r.term; }), old=r.mine.filter(function(a){ return a.term!==r.term; });
+  var got=r.earned.filter(function(e){ return e.level>0; }), next=r.earned.filter(function(e){ return e.next!==null; });
+  h+=cbHead('From the club')+(now.length?cbGivenTiles(now):'<div style="font-size:14px;color:#5C6B7A;margin-top:4px;">None yet this semester. Execs and the faculty advisor give these.</div>')
+    +now.filter(function(a){ return a.note; }).map(function(a){
+      return '<div style="padding:8px 0;border-top:1px solid #E6EBF0;font-size:14px;line-height:1.45;color:#13243A;overflow-wrap:anywhere;"><b>'+csEsc(cbOf(CLUB_BADGES,a.badge).name)+'</b> <span style="color:#5C6B7A;font-size:13px;">'+cbWhen(a)+'</span><br>'+csEsc(a.note)+'</div>';
+    }).join('')
+    +cbHead('Earned')+(got.length?cbTiles(got.map(function(e){ var b=cbOf(CLUB_EARNED,e.badge); return cbTile(b,'earned',b.at.length?'Level '+e.level+' of '+b.at.length:e.count>1?e.count+' times':''); }).join('')):'<div style="font-size:14px;color:#5C6B7A;margin-top:4px;">Come to '+cbEarnedWords()+' to earn these.</div>')
+    +next.map(function(e){
+      var b=cbOf(CLUB_EARNED,e.badge), left=e.next-e.count, pct=Math.min(100,Math.round(e.count/e.next*100));
+      return '<div style="margin-top:8px;font-size:13px;color:#13243A;"><div style="display:flex;justify-content:space-between;gap:8px;"><span>'+left+' more '+(left===1?b.one:b.many)+' for '+csEsc(b.name)+(e.level?' level '+(e.level+1):'')+'</span><span style="color:#5C6B7A;">'+e.count+' of '+e.next+'</span></div>'
+        +'<div aria-hidden="true" style="height:6px;border-radius:3px;background:#E6EBF0;margin-top:4px;"><div style="height:6px;border-radius:3px;background:#C98A00;width:'+pct+'%;"></div></div></div>';
+    }).join('')
+    +'<div style="font-size:13px;color:#5C6B7A;line-height:1.5;margin-top:10px;">Only you and the club leaders see your notes and earned badges.</div>'
+    +(old.length?'<details data-k="old" style="margin-top:8px;"><summary style="cursor:pointer;font-size:14px;font-weight:600;color:#13243A;min-height:32px;">Past semesters</summary>'+cbGivenTiles(old)+'</details>':'');
+  var mates=r.mates.map(function(t){
+    var bs=(t&&Array.isArray(t.badges)?t.badges:[]).map(function(x){ var b=x&&cbOf(CLUB_BADGES,x.badge); return b?csEsc(b.name)+(x.count>1?' x'+(+x.count):''):''; }).filter(Boolean);
+    return bs.length?'<div style="padding:7px 0;border-top:1px solid var(--gray-lighter);font-size:14px;color:var(--charcoal);overflow-wrap:anywhere;"><b>'+csEsc(t.name)+'</b> '+bs.join(', ')+'</div>':'';
+  }).join('');
+  if(mates) h+='<details data-k="mates" style="margin-top:8px;"><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--charcoal);min-height:32px;">Around the club this semester</summary>'+mates+'</details>';
+  h+='</div>';
+  if(!r.canGive) return h;
+  var to=_cb.pid&&_cb.pid!==currentPlayerId&&gP(_cb.pid)?_cb.pid:'';
+  return h+'<div class="card"><div class="card-title"><span class="bar"></span> 🏅 Give a Badge</div><p style="font-size:14px;color:var(--gray);line-height:1.5;margin-bottom:10px;">You can give badges as '+(r.role==='advisor'?'the faculty advisor':'an exec')+'.</p>'
+    +cbSelect('cbChoose(this.value)',to)+(to?cbGiver(to):'')+'</div>';
+}
+// ===== CLUB BADGES END =====
 
 // Average ONLY assessed (>0) scores per skill. A 0 means unassessed and is
 // never counted. A skill with zero assessed players gets avg null and is
@@ -31638,6 +31897,7 @@ function ncModerationHtml(){
 
 // ── Roster ───────────────────────────────────────────────────
 var _ncRosterFilter='all';
+var ncSetAdvisor=function(){};   // who the faculty advisor is (new clubs; set in the layer below)
 function ncSquadOf(p){ return p&&p.tier&&clubSquadKeys().indexOf(p.tier)>=0?p.tier:'unassigned'; }
 function ncSetRosterFilter(f){ _ncRosterFilter=f; renderRoster(); }
 function ncStatusTag(p){
@@ -31647,6 +31907,7 @@ function ncStatusTag(p){
   return '';
 }
 function ncRenderRoster(){
+  clubBadgesSync();
   var rl=document.getElementById('roster-list'); if(!rl) return;
   var all=Array.isArray(D.players)?D.players.filter(Boolean):[];
   if(!all.length){
@@ -31965,6 +32226,13 @@ var _ncOrig={};
       renderRoster(); if(typeof renderRecruiting==='function') renderRecruiting();
     });
   };
+  ncSetAdvisor=function(pid,on){
+    var p=gP(pid); if(!p) return;
+    ncExec('/club/exec/roster',{memberId:pid,set:{advisor:!!on}}).then(function(r){
+      if(r.ok){ if(on) p.advisor=true; else delete p.advisor; toast(on?'Faculty advisor set. They can give badges from My Info.':'Faculty advisor removed'); return; }
+      var c=document.getElementById('cpm-advisor'); if(c) c.checked=!on;
+    });
+  };
   rcPlaceProspect=function(pid,tier){ if(!gP(pid)||clubSquadKeys().indexOf(tier)<0) return; coachSetTier(pid,tier); };
   rcSetProspectActive=function(pid,active){
     var p=gP(pid); if(!p) return;
@@ -31987,6 +32255,7 @@ var _ncOrig={};
         +[['unassigned','Unassigned']].concat(clubSquads().map(function(s){ return [s.key,s.label]; })).map(function(x){ return '<option value="'+ncQ(x[0])+'"'+(x[0]===cur?' selected':'')+'>'+ncEsc(x[1])+'</option>'; }).join('')
         +'</select>';
     }
+    if(currentRole==='coach'&&p.status!=='removed') h+=' <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:32px;cursor:pointer;"><input type="checkbox" id="cpm-advisor" style="width:18px;height:18px;"'+(p.advisor===true?' checked':'')+' onchange="ncSetAdvisor(\''+ncQ(pid)+'\',this.checked)"> Faculty advisor (can give badges)</label>';
     if(ncIndoor()&&currentRole==='coach'&&p.status!=='removed') h+=ncPosPicks(p,'cpm','ncSetMemberPositions(\''+ncQ(pid)+'\')','tier-select');
     if(req&&req.tier) h+=' <span class="tier-badge tier-'+ncQ(req.tier)+'" id="cpm-tier-req" title="Member requested this squad">Requested: '+ncEsc(clubSquadLabel(req.tier))+'</span>';
     meta.innerHTML=h;
