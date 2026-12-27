@@ -271,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.291';
+const APP_VERSION='1.1.292';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2460,7 +2460,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <form id="add-player-form" autocomplete="off" onsubmit="return false;" oninput="_addpClearMark(event)">
       <div class="form-row" style="margin-bottom:8px;"><input type="text" class="form-input" id="new-first" placeholder="First Name" ${_noFill('first')}><input type="text" class="form-input" id="new-last" placeholder="Last Name" ${_noFill('last')}></div>
       <label class="cs-addp-check"><input type="checkbox" id="new-under13" onchange="_addpUnder13()"><span>This player is under 13</span></label>
-      <div id="new-under13-note" class="cs-addp-note" hidden>Under 13, everything goes through a parent or guardian. The player has no login, email or texts, and shows as a first name and last initial everywhere.</div>
+      <div id="new-under13-note" class="cs-addp-note" hidden>Under 13, everything goes through a parent or guardian. The player has no login, email or texts, and shows as a first name and last initial everywhere. They stay off your fan page until a parent or guardian says yes.</div>
       <div id="new-own-contacts"><div class="form-row" style="margin-bottom:4px;">
         <input type="email" class="form-input" id="new-email" placeholder="Player Email" inputmode="email" autocapitalize="none" spellcheck="false" ${_noFill('pe')}>
         <input type="tel" class="form-input" id="new-phone" placeholder="Player Cell" inputmode="tel" ${_noFill('pc')}></div>
@@ -2490,7 +2490,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <div class="form-row" style="margin-bottom:12px;">
         <input type="email" class="form-input" id="new-p2-email" placeholder="Parent or Guardian 2 Email (optional)" inputmode="email" autocapitalize="none" spellcheck="false" ${_noFill('g2e')}>
         <input type="tel" class="form-input" id="new-p2-phone" placeholder="Parent or Guardian 2 Phone (optional)" inputmode="tel" ${_noFill('g2p')}></div>
-      <label class="cs-addp-check"><input type="checkbox" id="new-email-parents" checked><span>Email each parent or guardian a link to confirm and open their parent view</span></label>
+      <label class="cs-addp-check"><input type="checkbox" id="new-email-parents" checked><span id="new-email-parents-text">Email each parent or guardian a link to confirm and open their parent view</span></label>
       <div id="addp-msg" class="cs-needed-hint" style="margin-bottom:8px;"></div>
       <button type="button" class="btn btn-secondary" id="add-player">Add Player</button>
       <button type="button" class="btn btn-secondary" id="add-player-anyway" style="margin-top:8px;" hidden onclick="hsRosterAdd(true)">Add anyway</button>
@@ -6334,6 +6334,9 @@ let _hsContactsPending=false;
 // with the contacts, so it is known only once the worker has answered.
 const _hsUnder13={};
 function hsIsUnder13(pid){ return _hsUnder13[pid]===true; }
+// Under 13 and no parent or guardian has said yes yet: the worker keeps them off the fan page.
+const _hsWaitingOk={};
+function hsWaitingOnParent(pid){ return hsIsUnder13(pid)&&_hsWaitingOk[pid]===true; }
 // "Lopez" and "l" both become "L.". The worker does the same (src/hs-roster-add.ts).
 function hsLastInitial(s){ const m=/\p{L}/u.exec(String(s==null?'':s)); return m?m[0].toUpperCase()+'.':''; }
 async function _hsContactsFetch(ids){
@@ -6347,6 +6350,8 @@ async function _hsContactsFetch(ids){
     Object.keys(j.contacts).forEach(pid=>{
       out[pid]=_hsFlatContacts(j.contacts[pid]);
       if(j.contacts[pid].under13===true)_hsUnder13[pid]=true;else delete _hsUnder13[pid];
+      const _g=j.contacts[pid].guardian;
+      _hsWaitingOk[pid]=j.contacts[pid].under13===true&&!(_g&&['parent1','parent2'].some(k=>_g[k]&&_g[k].status==='confirmed'));
       if(typeof glSeedRoster==='function')glSeedRoster(pid,j.contacts[pid].guardian);
     });
     return out;
@@ -7647,6 +7652,9 @@ function hsClaimCell(p){
   if(p.accountId){
     return '<span title="This player has claimed their record" style="font-size:10px;font-weight:700;color:var(--win,#059669);white-space:nowrap;padding:0 4px;">Claimed</span>';
   }
+  if(hsWaitingOnParent(p.id)){
+    return '<span title="Under 13, waiting on a parent or guardian to say yes. Until then they are not on your fan page." style="font-size:10px;font-weight:700;color:#8A5A00;white-space:nowrap;padding:0 4px;">Under 13, waiting on parent</span>';
+  }
   if(hsIsUnder13(p.id)){
     return '<span title="Under 13: no login. Everything goes through a parent or guardian." style="font-size:10px;font-weight:700;color:var(--gray);white-space:nowrap;padding:0 4px;">Under 13</span>';
   }
@@ -8035,6 +8043,10 @@ function _addpUnder13(){
   const own=document.getElementById('new-own-contacts'),note=document.getElementById('new-under13-note'),last=document.getElementById('new-last'),cls=document.getElementById('new-class');
   if(own)own.hidden=on;
   if(note)note.hidden=!on;
+  // Under 13 the parent is always asked, so the box is on and stays on.
+  const em=document.getElementById('new-email-parents'),emt=document.getElementById('new-email-parents-text');
+  if(em){ if(on){if(!em.disabled)em.dataset.was=em.checked?'1':'0';em.checked=true;em.disabled=true;} else if(em.disabled){em.disabled=false;em.checked=em.dataset.was!=='0';} }
+  if(emt)emt.textContent=on?'We email each parent or guardian to ask if this is OK. They can say yes or no.':'Email each parent or guardian a link to confirm and open their parent view';
   if(on)['new-email','new-phone'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('cs-needed');}});
   if(last){
     last.placeholder=on?'Last Initial':'Last Name';
@@ -8055,7 +8067,7 @@ function _addpBody(){
   const parent=n=>({name:v('new-p'+n+'-name'),email:v('new-p'+n+'-email').toLowerCase(),phone:v('new-p'+n+'-phone')});
   const contacts={parent1:parent(1),parent2:parent(2)};
   if(!under13){contacts.playerEmail=v('new-email').toLowerCase();contacts.playerPhone=v('new-phone');}
-  return {under13,emailParents:!!document.getElementById('new-email-parents')?.checked,contacts,
+  return {under13,emailParents:under13||!!document.getElementById('new-email-parents')?.checked,contacts,
     player:{firstName:v('new-first'),lastName:under13?hsLastInitial(v('new-last')):v('new-last'),classYear:v('new-class'),court:whole('new-court'),jersey:whole('new-jersey'),gradYear:whole('new-gradyear'),
       height:v('new-height'),reach:v('new-reach'),position:v('new-role'),preferredSide:v('new-side'),dominantHand:v('new-hand'),truvolley:whole('new-truvolley')}};
 }
@@ -8103,7 +8115,7 @@ async function hsRosterAdd(anyway){
     _addpClear();
     if(u){u.checked=false;_addpUnder13();}
     if(done){
-      done.textContent=(nm+' is on the roster. '+(j.joinedSignup?'They had already signed up, so we joined the two. ':'')+_addpParentsLine(j.parents)).trim();
+      done.textContent=(nm+' is on the roster. '+(j.joinedSignup?'They had already signed up, so we joined the two. ':'')+_addpParentsLine(j.parents)+(j.under13?' They stay off your fan page until a parent says yes.':'')).replace(/ {2,}/g,' ').trim();
       done.hidden=false;
     }
     toast('Player added!');
@@ -11910,9 +11922,12 @@ function _cpmUnder13(pid){
   const on=hsIsUnder13(pid);
   box.hidden=!on;own.style.display=on?'none':'';
   if(!on){box.textContent='';delete box.dataset.pid;return;}
-  if(box.dataset.pid===pid)return;   // already drawn: keep what the coach is typing
+  const wait=hsWaitingOnParent(pid)?'Waiting on a parent or guardian to say yes. Until then this player is not on your fan page. You can send the link again from this card.':'';
+  const was=document.getElementById('cpm-u13-wait');
+  if(box.dataset.pid===pid){if(was){was.textContent=wait;was.hidden=!wait;}return;}   // already drawn: keep what the coach is typing
   box.dataset.pid=pid;box.textContent='';
   box.appendChild(document.createTextNode('Under 13. This player has no login, email or texts. Everything goes through a parent or guardian.'));
+  const wl=document.createElement('div');wl.id='cpm-u13-wait';wl.style.cssText='font-weight:700;margin-top:6px;';wl.textContent=wait;wl.hidden=!wait;box.appendChild(wl);
   const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:8px;';
   const inp=document.createElement('input');inp.type='text';inp.className='form-input';inp.id='cpm-t13-last';inp.placeholder='Full last name';inp.setAttribute('aria-label','Full last name');inp.maxLength=40;inp.autocomplete='off';inp.style.cssText='flex:1;min-width:0;';inp.hidden=true;
   const btn=document.createElement('button');btn.type='button';btn.className='btn btn-small btn-secondary';btn.id='cpm-t13-btn';btn.textContent='They turned 13';

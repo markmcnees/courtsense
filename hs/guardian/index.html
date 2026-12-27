@@ -43,6 +43,7 @@ input:focus{outline:2px solid var(--navy);outline-offset:1px;}
 .btn:disabled{opacity:.55;cursor:default;}
 a.btn{text-align:center;text-decoration:none;font-weight:400;overflow-wrap:anywhere;}
 .btn.alt{background:#fff;color:var(--navy);border:2px solid var(--navy);padding:10px;}
+.btn.no{background:#fff;color:var(--red);border:2px solid var(--red);padding:10px;}
 .link-btn{background:none;border:none;color:var(--navy);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;padding:0;}
 .msg{font-size:15px;margin-top:10px;min-height:1.2em;}
 .msg.err{color:var(--red);font-weight:600;}
@@ -86,6 +87,13 @@ footer a{margin:0 6px;text-decoration:none;}
       <label class="check" for="a-13"><input type="checkbox" id="a-13"> <span id="a-13-text">My player is 13 or older</span></label>
     </section>
 
+    <section class="card hidden" id="young-card">
+      <h2>What saying yes means</h2>
+      <p id="young-fans"></p>
+      <p id="young-keep"></p>
+      <p><a href="/privacy/">How CourtSense handles your player's information</a></p>
+    </section>
+
     <section class="card hidden" id="signin-card">
       <h2>Sign in to confirm</h2>
       <p>You already have a CourtSense account for <span class="hint" id="hint-a"></span>. Sign in to it to confirm.</p>
@@ -107,6 +115,26 @@ footer a{margin:0 6px;text-decoration:none;}
       <button type="button" class="btn" id="create-btn">Create account and confirm</button>
       <p class="msg" id="create-msg" role="status" aria-live="polite"></p>
     </section>
+
+    <section class="card hidden" id="no-card">
+      <h2>Not OK with this?</h2>
+      <p>You can say no. You don't need an account.</p>
+      <button type="button" class="btn no" id="no-btn">No, remove my player</button>
+    </section>
+  </div>
+
+  <div id="remove" class="card hidden">
+    <h2 id="remove-title"></h2>
+    <p id="remove-text"></p>
+    <button type="button" class="btn" id="remove-btn">Yes, remove my player</button>
+    <button type="button" class="btn alt" id="remove-back">Go back</button>
+    <p class="msg" id="remove-msg" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="removed" class="card hidden">
+    <h2 id="removed-title"></h2>
+    <p id="removed-text"></p>
+    <a class="btn" href="https://courtsense.app/">Home</a>
   </div>
 
   <div id="done" class="card hidden">
@@ -148,7 +176,8 @@ footer a{margin:0 6px;text-decoration:none;}
     REFUSED:{
       invalid:['This link isn\'t working','This link isn\'t valid. Ask your player\'s coach for a new sign-up link.'],
       expired:['This link has expired','Links last 7 days. We can email you a fresh one.'],
-      used:['Already confirmed','This link was already used, so you are all set. Thank you.']
+      used:['Already confirmed','This link was already used, so you are all set. Thank you.'],
+      declined:['Player removed','This player was removed from the team at a parent or guardian\'s request. There is nothing more to do.']
     },
     title:function(info){ return 'Confirm '+info.playerFirstName+' for '+(info.schoolName||'your school')+' beach volleyball'; },
     gradLine:function(info){ return info.gradYear?'Graduation year '+info.gradYear:''; },
@@ -163,6 +192,15 @@ footer a{margin:0 6px;text-decoration:none;}
     ageLabel:function(info){ return info&&info.under13===true
       ?'My player is under 13. I agree to them being on this team\'s roster. They will not have a login, and messages come to me.'
       :'My player is 13 or older'; },
+    // Under 13 only: what fans will see, what is kept, and the no that takes the player off.
+    wantsNo:function(search){ return /[?&]no=1(&|$)/.test(String(search||'')); },
+    youngFans:function(info){ return 'Until you say yes, '+info.playerFirstName+' does not show on any public page. After you say yes, fans see a first name and last initial only.'; },
+    youngKeep:function(info){ return 'We keep '+info.playerFirstName+'\'s first name, last initial and playing details, and your name, email and phone.'; },
+    removeTitle:function(info){ return 'Remove '+info.playerFirstName+' from the team?'; },
+    removeText:function(info){ return info.playerFirstName+' comes off the '+(info.schoolName||'school')+' roster on CourtSense. We delete the player\'s name and playing details, and your contact details, and we let the coach know. Only the coach can add your player again.'; },
+    removedTitle:function(first){ return first+' has been removed'; },
+    REMOVED_TEXT:'We deleted your player\'s details and yours from the team, and we told the coach. We sent you a short email to confirm.',
+    declineBody:function(link){ return { t:link.t, s:link.s, remove:true }; },
     confirmBody:function(link,extra,under13){
       var b={ t:link.t, s:link.s, attestGuardian:true };
       b[under13===true?'attestUnder13':'attest13']=true;
@@ -176,6 +214,7 @@ footer a{margin:0 6px;text-decoration:none;}
       if(code==='wrong_account') return 'You are signed in with a different account. Sign out, then sign in with the account for this email.';
       if(code==='signin_required') return 'Sign in again to confirm.';
       if(code==='has_account') return 'You already have a CourtSense account. Sign in to confirm instead.';
+      if(code==='not_under_13') return 'Ask the coach to remove this player.';
       if(code==='attest_required') return 'Check both boxes first.';
       if(code==='turnstile') return 'We could not confirm you are a person. Try the check again.';
       if(code==='weak_password') return 'Your password needs 8 or more characters.';
@@ -240,7 +279,7 @@ footer a{margin:0 6px;text-decoration:none;}
   }
   function busy(){ hide('loading'); hide('main'); hide('refused'); $('busy-retry').disabled=false; show('busy'); }
 
-  var link=K.readLink(location.search);
+  var link=K.readLink(location.search), startAtNo=K.wantsNo(location.search);
   // The token stays in memory only; the address bar and history keep the bare page.
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
   if(!link){ refused('invalid'); return; }
@@ -259,7 +298,7 @@ footer a{margin:0 6px;text-decoration:none;}
     $(btnId).disabled=false;
     if(res.j&&res.j.ok===true){ finish(); return true; }
     var code=res.j&&res.j.code;
-    if(code==='invalid'||code==='expired'||code==='used'){ refused(code); return false; }
+    if(code==='invalid'||code==='expired'||code==='used'||code==='declined'){ refused(code); return false; }
     $(msgId).className='msg err'; $(msgId).textContent=K.errorText(res.j,res.status);
     if(code==='wrong_account') show('signout-row');
     // Name already used: the boxes and the rest of the form stay as they are; the parent
@@ -267,6 +306,22 @@ footer a{margin:0 6px;text-decoration:none;}
     if(code==='name_taken'&&$('c-first')){ $('c-first').setAttribute('aria-invalid','true'); $('c-last').setAttribute('aria-invalid','true'); $('c-first').focus(); }
     return false;
   }
+
+  // No, remove my player: a second screen first, so one stray tap never removes anyone.
+  function askRemove(){ hide('main'); $('remove-msg').textContent=''; $('remove-title').textContent=K.removeTitle(info); $('remove-text').textContent=K.removeText(info); show('remove'); window.scrollTo(0,0); }
+  $('no-btn').addEventListener('click',askRemove);
+  $('remove-back').addEventListener('click',function(){ hide('remove'); show('main'); window.scrollTo(0,0); });
+  $('remove-btn').addEventListener('click',function(){
+    var b=$('remove-btn'); if(b.disabled) return;
+    b.disabled=true; $('remove-back').disabled=true; $('remove-msg').className='msg'; $('remove-msg').textContent='Removing...';
+    var again=function(text){ b.disabled=false; $('remove-back').disabled=false; $('remove-msg').className='msg err'; $('remove-msg').textContent=text; };
+    post('/hs/guardian/decline',K.declineBody(link)).then(function(res){
+      var j=res.j, code=j&&j.code;
+      if(j&&j.ok===true){ hide('remove'); $('removed-title').textContent=K.removedTitle(info.playerFirstName); $('removed-text').textContent=K.REMOVED_TEXT; show('removed'); window.scrollTo(0,0); return; }
+      if(code==='invalid'||code==='expired'||code==='used'||code==='declined'){ hide('remove'); refused(code); return; }
+      again(K.errorText(j,res.status));
+    }).catch(function(){ again('Could not reach CourtSense. Check your connection and try again.'); });
+  });
 
   // Sign in with the existing auth.js overlay, staying on this page.
   function sessionToken(){ return (window.CourtSenseAuth&&CourtSenseAuth.getSessionToken&&CourtSenseAuth.getSessionToken())||''; }
@@ -326,6 +381,7 @@ footer a{margin:0 6px;text-decoration:none;}
       $('grad').textContent=K.gradLine(j);
       $('hint-a').textContent=j.emailHint||'';
       $('hint-b').textContent=j.emailHint||'';
+      if(j.under13===true){ $('young-fans').textContent=K.youngFans(j); $('young-keep').textContent=K.youngKeep(j); show('young-card'); show('no-card'); }
       hide('loading'); show('main');
       if(j.hasAccount){
         show('signin-card');
@@ -337,6 +393,7 @@ footer a{margin:0 6px;text-decoration:none;}
       }else{
         show('create-card'); loadTurnstile();
       }
+      if(startAtNo&&j.under13===true){ startAtNo=false; askRemove(); }
     }).catch(couldNotLoad);
   }
   $('busy-retry').addEventListener('click',function(){ $('busy-retry').disabled=true; lookup(); });
