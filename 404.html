@@ -212,8 +212,14 @@
       installAsSchool(cfg,slug);
       if(boot && boot.parentNode) boot.parentNode.removeChild(boot);
       var s=document.createElement('script');
-      s.src='/app.js?v=1.1.294';
+      s.src='/app.js?v=1.1.295';
       document.body.appendChild(s);
+      // The shared menu, after app.js so the menu's button finds its places in the app.
+      s.onload=function(){
+        var n=document.createElement('script');
+        n.src='/nav.js';
+        document.body.appendChild(n);
+      };
     }).catch(function(){ notFound(); });
   }catch(e){ notFound(); }
 })();

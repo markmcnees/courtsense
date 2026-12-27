@@ -81,11 +81,12 @@ footer{text-align:center;font-size:14px;color:var(--slate);padding:20px 16px 32p
 footer a{margin:0 6px;text-decoration:none;}
 footer .season{display:block;font-size:16px;margin:0 0 10px;}
 @media (max-width:420px){.row{flex-direction:column;gap:0;}}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 </style>
 </head>
 <body>
 
-<div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a></div>
+<div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a><span id="cs-nav" style="color:#fff;"></span></div>
 
 <main>
   <div id="loading" class="card"><p>Loading...</p></div>
@@ -730,5 +731,6 @@ footer .season{display:block;font-size:16px;margin:0 0 10px;}
   }catch(e){ signedOut(); }
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

@@ -46,6 +46,7 @@ a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .help a{color:#006485}
 footer{text-align:center;color:var(--slate);font-size:15px;padding:20px 20px 40px}
 footer a{display:inline-flex;align-items:center;min-height:44px;margin:0 8px}
+header{position:relative}
 details{background:#fff;border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px;scroll-margin-top:82px}
 details:target{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
 summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:12px 18px;cursor:pointer;list-style:none;border-radius:14px}
@@ -126,7 +127,7 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
    "name": "How do I decide what to work on in practice?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Team Analysis lists your skill averages weakest first. Build a practice plan from ready-made drills, or let AI draft one for you. Save it, pick a day, and share it with your players."
+    "text": "Team Analysis lists your skill averages weakest first. Build a practice plan from ready-made drills, or let AI draft one for you."
    }
   },
   {
@@ -143,14 +144,6 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "Set your lineup in the Planner, then score every court live from your phone. Closing the dual saves the result, and fans see live scores while you play."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Can my players keep score?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes. Pick a scorer and a backup for each court when you build the lineup, and they get a button for their court in the app. Any other player on the roster can score a court too, and you see who scored each match."
    }
   },
   {
@@ -214,7 +207,7 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
    "name": "How does CourtSense protect my player's information?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Players sign up at 13 or older, and a parent confirms. Only a coach can add a younger player, who stays off public pages until a parent says yes. Only the school's coaches, the player and their parent see a player's phone and email."
+    "text": "Players must be 13 or older, and a parent confirms every sign-up. Only the school's coaches, the player and their parent can see a player's phone and email."
    }
   },
   {
@@ -430,7 +423,7 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
 </script>
 </head>
 <body>
-<header><div class="wrap">
+<header><span data-cs-nav="corner" style="color:#fff;"></span><div class="wrap">
   <a class="brand" href="/">CourtSense</a>
   <h1>Questions and answers</h1>
   <p>Pick who you are, tap a question, and watch how it works.</p>
@@ -476,7 +469,7 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
     <p class="go"><a href="/coach/help/?src=faq#families">More on messages</a></p>
   </div></details>
   <details id="coach-practice"><summary><h3>How do I decide what to work on in practice?</h3></summary><div class="a">
-    <p>Team Analysis lists your skill averages weakest first. Build a practice plan from ready-made drills, or let AI draft one for you. Save it, pick a day, and share it with your players.</p>
+    <p>Team Analysis lists your skill averages weakest first. Build a practice plan from ready-made drills, or let AI draft one for you.</p>
     <a class="yt" href="https://youtu.be/0TXIMjd9u6Q" data-yt="0TXIMjd9u6Q" data-title="How do I decide what to work on in practice?" target="_blank" rel="noopener"><span class="yt-b" aria-hidden="true"></span><span><span class="yt-t">Watch the video</span><span class="yt-s">1:24, plays from YouTube</span></span></a>
     <p class="go"><a href="/coach/help/?src=faq#practice">More on practice</a></p>
   </div></details>
@@ -488,10 +481,6 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
   <details id="coach-match-day"><summary><h3>How do I score a dual on match day?</h3></summary><div class="a">
     <p>Set your lineup in the Planner, then score every court live from your phone. Closing the dual saves the result, and fans see live scores while you play.</p>
     <a class="yt" href="https://youtu.be/SW9I4ZWMuKs" data-yt="SW9I4ZWMuKs" data-title="How do I score a dual on match day?" target="_blank" rel="noopener"><span class="yt-b" aria-hidden="true"></span><span><span class="yt-t">Watch the video</span><span class="yt-s">1:14, plays from YouTube</span></span></a>
-    <p class="go"><a href="/coach/help/?src=faq#gameday">More on game day</a></p>
-  </div></details>
-  <details id="coach-player-scorers"><summary><h3>Can my players keep score?</h3></summary><div class="a">
-    <p>Yes. Pick a scorer and a backup for each court when you build the lineup, and they get a button for their court in the app. Any other player on the roster can score a court too, and you see who scored each match.</p>
     <p class="go"><a href="/coach/help/?src=faq#gameday">More on game day</a></p>
   </div></details>
   <details id="coach-scorers"><summary><h3>Can a parent or helper keep score for me?</h3></summary><div class="a">
@@ -534,7 +523,7 @@ h3{font-family:'Barlow',Arial,sans-serif;font-weight:700;font-size:19px;line-hei
     <p class="go"><a href="/demo/">Open the sample team</a></p>
   </div></details>
   <details id="parent-privacy"><summary><h3>How does CourtSense protect my player's information?</h3></summary><div class="a">
-    <p>Players sign up at 13 or older, and a parent confirms. Only a coach can add a younger player, who stays off public pages until a parent says yes. Only the school's coaches, the player and their parent see a player's phone and email.</p>
+    <p>Players must be 13 or older, and a parent confirms every sign-up. Only the school's coaches, the player and their parent can see a player's phone and email.</p>
     <p class="go"><a href="/coach/help/?src=faq#privacy">More on privacy</a></p>
   </div></details>
 </section>
@@ -718,5 +707,6 @@ function openAsked(){
 window.addEventListener('hashchange', openAsked);
 openAsked();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

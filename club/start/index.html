@@ -44,11 +44,12 @@
   .logo{ display:flex; align-items:center; gap:12px; } .logo img{ width:56px; height:56px; object-fit:contain; border:1px solid var(--line); border-radius:8px; background:#fff; }
   .logo input[type=file]{ font-family:inherit; font-size:14px; max-width:100%; }
   .foot{ text-align:center; font-size:12px; color:var(--gray); margin-top:18px; } .foot a{ color:var(--gray); }
+  .hero{position:relative;padding-top:58px;}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hero">
+  <div class="hero"><span data-cs-nav="corner" style="color:#fff;"></span>
     <p class="eyebrow">CourtSense for clubs</p>
     <h1>Start your club on CourtSense</h1>
     <p>Free for 2027. Players never pay.</p>
@@ -266,5 +267,6 @@ function csPickLogo(input){
 }
 csPaintSquads(['Club']);
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="generator" content="courtsense-tournament-pages">
-<meta name="cs-content-hash" content="a941d11bcec8bbb69c4c">
+<meta name="cs-content-hash" content="26d36b3ec212dda8b7eb">
 <meta name="theme-color" content="#082A4F">
 <title>SSOVA Luau at Upham Beach, Sep 11-12, 2027 | CourtSense</title>
 <meta name="description" content="2v2 beach volleyball tournament at Upham Beach in St. Pete Beach, FL, September 11 to 12, 2027. Run by SSOVA. Find a partner on CourtSense.">
@@ -73,6 +73,8 @@ body{font-family:'Barlow',-apple-system,sans-serif;font-size:16px;line-height:1.
 .brand{display:flex;align-items:center;gap:10px;color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2.5px;text-decoration:none;min-height:44px;}
 .brand img{height:30px;width:auto;}
 .hdr-link{color:#fff;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1.5px;text-decoration:none;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.12);min-height:44px;display:inline-flex;align-items:center;}
+.hdr-link{margin-left:auto;white-space:nowrap;}
+@media (max-width:479px){.hdr-link{display:none;}}
 main{max-width:760px;margin:0 auto;padding:24px 16px 48px;}
 h1{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:1.5px;line-height:1.05;color:var(--navy);}
 .lead{font-size:16px;color:var(--ink);margin:8px 0 20px;}
@@ -110,6 +112,7 @@ footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;dis
   <div class="hdr-inner">
     <a href="/" class="brand"><img src="/logo.png" alt="" width="30" height="30"><span>CourtSense</span></a>
     <a class="hdr-link" href="/partners/">Find a partner</a>
+    <span id="cs-nav" style="color:#fff;"></span>
   </div>
 </div>
 
@@ -146,5 +149,6 @@ footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;dis
 <footer>
   <a href="/">Home</a><a href="/tournaments/">Tournaments</a><a href="/partners/">Partners</a><a href="/privacy/">Privacy</a>
 </footer>
+<script src="/nav.js"></script>
 </body>
 </html>

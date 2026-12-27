@@ -39,10 +39,12 @@ h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:28px;letter-spa
 footer{text-align:center;font-size:15px;color:var(--slate);padding:20px 16px 32px;border-top:1px solid var(--line);}
 footer a{display:inline-block;padding:10px 8px;}
 @media (min-width:640px){h1{font-size:60px;}}
+.hdr-in{max-width:760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.brand{margin:0;}
 </style>
 </head>
 <body>
-<div class="hdr"><a href="/" class="brand"><img src="/logo.png" alt=""><span>CourtSense</span></a></div>
+<div class="hdr"><div class="hdr-in"><a href="/" class="brand"><img src="/logo.png" alt=""><span>CourtSense</span></a><span id="cs-nav" style="color:#fff;"></span></div></div>
 <main>
   <h1>Beach tryout scoring sheet</h1>
   <p class="lead">Two pages for coaches, free to print and share. Score every player on the same eight skills, with what to watch for and a two-hour plan on the back.</p>
@@ -57,5 +59,6 @@ footer a{display:inline-block;padding:10px 8px;}
   </section>
 </main>
 <footer>CourtSense, LLC<br><a href="/">Home</a><a href="/coaches/">For coaches</a><a href="/privacy/">Privacy</a></footer>
+<script src="/nav.js"></script>
 </body>
 </html>

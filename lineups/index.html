@@ -63,11 +63,12 @@ td.none{color:var(--slate);font-style:italic;}
 footer{text-align:center;font-size:14px;color:var(--slate);padding:16px 16px 32px;border-top:1px solid var(--line);margin-top:12px;}
 footer a{margin:0 6px;text-decoration:none;}
 @media (max-width:480px){.row{flex-direction:column;gap:0;}h1{font-size:30px;}}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 </style>
 </head>
 <body>
 
-<div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a></div>
+<div class="hdr"><a href="https://courtsense.app/" id="brand-home"><img src="/logo.png" alt="" width="32" height="32"><span>CourtSense</span></a><span id="cs-nav" style="color:#fff;"></span></div>
 
 <main>
   <p class="preview-banner hidden" id="preview-banner">Test preview: not public</p>
@@ -282,5 +283,6 @@ footer a{margin:0 6px;text-decoration:none;}
   window.__lineupsReady=PREVIEW?loadPreview(readQuery(location.search)):load(readQuery(location.search));
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

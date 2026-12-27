@@ -1,264 +1,83 @@
-/* CourtSense shared site nav
+/* CourtSense shared menu
  *
- * One small dependency-free script, loaded by absolute path the same way
- * /auth.js, /identity.js and /ratings.js are. Renders a consistent set of
- * site links (Home, Pickup, Profile) plus an auth control (Log In / Log Out),
- * and mounts into an existing page header so it never stacks a second bar.
+ * One dependency-free script, loaded as <script src="/nav.js"></script>. It puts the same
+ * Menu button on a page and opens the same menu everywhere. Edit SECTIONS below to change
+ * the menu. The tag carries no ?v= stamp on purpose: a change here reaches every page within
+ * the site's 10 minute browser cache, with no page to edit and no "Last updated" date moved
+ * on the generated tournament and city pages.
+ *
+ * Where the button goes: every element with id "cs-nav" or the attribute data-cs-nav.
+ *   <span id="cs-nav" style="color:#fff"></span>    in a header row; the button takes the
+ *                                                   text color, so set it to suit the header
+ *   data-cs-nav="corner"                            top right corner of the nearest positioned
+ *                                                   parent, for a page with no header row
+ *   data-cs-nav="icon"                              the three lines only, for a crowded header
+ *   data-cs-nav="wide"                              the word is dropped below 380px
+ * A page that has no such element gets the button in its top right corner.
  *
  * Page config (set BEFORE the nav.js script tag, all optional):
  *   window.COURTSENSE_NAV = {
- *     variant: 'full' | 'home-only',  // default 'full'
- *     authControl: true | false,      // default true; ignored by 'home-only'
- *     tournaments: true | false,      // default false; adds the Tournaments link
- *     render: true | false            // default true; false loads only the helpers below
+ *     signIn: function(){}   // the page's own sign-in, used instead of the profile page
  *   }
  *
- * Signed-in hint (for pages that do not load auth.js, such as the homepage):
- *   CourtSenseNav.isSignedInHint()     true when this device holds an unexpired
- *                                      auth.js session ('courtsenseAuth'). Read only:
- *                                      never verifies, writes or clears anything.
- *   CourtSenseNav.applyAccountLink(el) when the hint is true, turns el into a
- *                                      "Profile" link to /community/profile/ and
- *                                      returns true; otherwise leaves el as it is.
+ * CourtSenseNav.mount(root)          put the button in any new slot under root (for an app
+ *                                    that draws its header later). Safe to call again.
+ * CourtSenseNav.open(), .close()
+ * CourtSenseNav.isSignedInHint()     true when this device holds an unexpired auth.js session
+ *                                    ('courtsenseAuth'). Read only: never verifies or clears it.
+ * CourtSenseNav.applyAccountLink(el) when the hint is true, turns el into a "Profile" link to
+ *                                    /community/profile/ and returns true.
  *
- * Mount priority:
- *   1. an element with id "cs-nav" (explicit page-chosen placement)
- *   2. the first .hdr-inner, else the first .hdr (append into the page header)
- *   3. fallback: a minimal bar injected at the top of <body>
+ * Your teams and leagues: a team app, club app or league opened on this device is remembered
+ * here (localStorage 'csMenuPlaces', path and name only, never sent anywhere), so its players
+ * get back to it from any page. Demos are never remembered.
  *
- * Auth control:
- *   - CourtSenseAuth present AND currentPlayer() truthy -> "Log Out"
- *       (calls the page's doLogout() if defined, else CourtSenseAuth.logout())
- *   - CourtSenseAuth present, logged out -> "Log In" (CourtSenseAuth.showLogin())
- *   - no CourtSenseAuth on the page -> "Log In" linking to /community/profile/
- *   Refresh with window.CourtSenseNav.refresh() (pages can call it from their
- *   onLogin/onLogout). Also re-checks on window focus as a best-effort fallback.
- *
- * Feature-detecting and null-safe: must never throw on a page without auth.js.
+ * The button and the menu live in shadow roots, so page styles cannot change them and theirs
+ * cannot leak out. Null-safe throughout: this script must never break a page.
  */
 (function(global){
   if(global.CourtSenseNav) return;
+  var doc = global.document;
 
   var PROFILE = '/community/profile/';
-  var LINKS = [
-    { key: 'home',    label: 'Home',    href: '/' },
-    { key: 'pickup',  label: 'Pickup',  href: '/pickup/' },
-    { key: 'profile', label: 'Profile', href: PROFILE }
+  var SIGNUP = '/community/signup/';
+  var SECTIONS = [
+    { title: 'Play', cls: '', links: [
+      ['Find a pickup game', '/pickup/'],
+      ['Tournaments', '/pickup/?view=tournaments'],
+      ['Find a tournament partner', '/partners/'],
+      ['Where to play', '/volleyball/'],
+      ['Tallahassee city league', '/league/tallahassee/']
+    ] },
+    { title: 'Run a program', cls: 'two', links: [
+      ['High school coaches', '/coaches/'],
+      ['Athletic directors', '/athletic-directors/'],
+      ['College clubs', '/clubs/'],
+      ['City leagues', '/city-leagues/'],
+      ['Pickup ambassadors', '/ambassadors/']
+    ] },
+    { title: 'Help', cls: 'two', links: [
+      ['How-to videos', '/videos/'],
+      ['FAQ', '/faq/'],
+      ['Coach help', '/coach/help/'],
+      ['Email us', 'mailto:mark@courtsense.app']
+    ] }
   ];
-
-  // Opt-in extra, NOT part of the shared set. The tournament directory lives
-  // inside the pickup app rather than at a path of its own, so this link carries
-  // a query the pickup page reads on load. It is only useful on pickup surfaces,
-  // and on a pre-account page (signup, reset, activate) it is pure noise, so
-  // pages request it explicitly with COURTSENSE_NAV.tournaments = true.
-  var TOURNAMENTS_LINK = { key: 'tournaments', label: 'Tournaments', href: '/pickup/?view=tournaments' };
-
-  // Every link isCurrent may need to reason about, including the opt-in one.
-  // isCurrent has to know about the query-bearing sibling even on a page that
-  // does not render it, or a plain /pickup/ link could wrongly highlight.
-  var ALL_LINKS = LINKS.concat([TOURNAMENTS_LINK]);
-
-  var STYLE = ''
-    + '.cs-nav-wrap{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;color:inherit;}'
-    + '.cs-nav-link{color:inherit;text-decoration:none;font-family:inherit;font-size:13px;'
-    +   'letter-spacing:1px;opacity:.85;cursor:pointer;background:none;border:none;padding:0;'
-    +   'line-height:1.2;}'
-    + '.cs-nav-link:hover{opacity:1;text-decoration:underline;}'
-    + '.cs-nav-link.cs-nav-current{opacity:1;font-weight:600;}'
-    + '.cs-nav-bar{display:flex;justify-content:center;gap:14px;padding:8px 16px;'
-    +   'background:#0f2347;color:#fff;}';
-
-  function injectStyle(){
-    if(document.getElementById('cs-nav-style')) return;
-    var s = document.createElement('style');
-    s.id = 'cs-nav-style';
-    s.textContent = STYLE;
-    (document.head || document.documentElement).appendChild(s);
-  }
-
-  function cfg(){
-    var c = global.COURTSENSE_NAV || {};
-    return {
-      variant: c.variant === 'home-only' ? 'home-only' : 'full',
-      // authControl defaults to true; explicit false suppresses the Log In/Out
-      // control (e.g. pickup, which already provides its own Log Out button).
-      authControl: c.authControl !== false,
-      // tournaments defaults to FALSE: opt in, never opt out. Honoured by both
-      // variants, because pickup/join is home-only and still wants the link.
-      tournaments: c.tournaments === true,
-      // render defaults to true; false skips the nav and keeps only the helpers.
-      render: c.render !== false
-    };
-  }
-
-  function isCurrent(href){
-    try {
-      var path = location.pathname;
-      var q = location.search || '';
-      var qs = href.indexOf('?');
-      // A link that carries a query is current only when that query is actually
-      // present. Without this, two links sharing a pathname (/pickup/ and
-      // /pickup/?view=tournaments) would both resolve as current.
-      if(qs !== -1){
-        var base = href.slice(0, qs);
-        var want = href.slice(qs + 1);
-        return path.indexOf(base) === 0 && q.indexOf(want) !== -1;
-      }
-      // Every path starts with '/', so Home is current only on the homepage itself.
-      if(href === '/') return path === '/' || path === '/index.html';
-      // A plain link loses to its own query-bearing sibling: on
-      // /pickup/?view=tournaments the current tab is Tournaments, not Pickup.
-      if(path.indexOf(href) === 0 && q){
-        for(var i = 0; i < ALL_LINKS.length; i++){
-          var o = ALL_LINKS[i].href;
-          var oq = o.indexOf('?');
-          if(oq === -1 || o.slice(0, oq) !== href) continue;
-          if(q.indexOf(o.slice(oq + 1)) !== -1) return false;
-        }
-      }
-      return path.indexOf(href) === 0;
-    } catch(e){ return false; }
-  }
-
-  // Resolve what the auth control should show right now. Pure read; no side effects.
-  function authState(){
-    if(global.CourtSenseAuth){
-      var p = null;
-      try { p = global.CourtSenseAuth.currentPlayer && global.CourtSenseAuth.currentPlayer(); }
-      catch(e){ p = null; }
-      if(p) return { label: 'Log Out', kind: 'logout' };
-      return { label: 'Log In', kind: 'showlogin' };
-    }
-    return { label: 'Log In', kind: 'link', href: PROFILE };
-  }
-
-  function doAuthAction(kind, href){
-    try {
-      if(kind === 'logout'){
-        if(typeof global.doLogout === 'function') global.doLogout();
-        else if(global.CourtSenseAuth && global.CourtSenseAuth.logout) global.CourtSenseAuth.logout();
-      } else if(kind === 'showlogin'){
-        if(global.CourtSenseAuth && global.CourtSenseAuth.showLogin) global.CourtSenseAuth.showLogin();
-      } else if(kind === 'link'){
-        location.href = href || PROFILE;
-      }
-    } catch(e){ /* never let the nav throw */ }
-  }
-
-  var _authBtn = null; // the live auth control element, so refresh can update it
-
-  function buildAuthControl(){
-    var st = authState();
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'cs-nav-link cs-nav-auth';
-    b.textContent = st.label;
-    b.dataset.kind = st.kind;
-    if(st.href) b.dataset.href = st.href;
-    b.addEventListener('click', function(){
-      doAuthAction(b.dataset.kind, b.dataset.href);
-    });
-    return b;
-  }
-
-  // Re-evaluate only the auth control (label + behavior). Safe to call anytime.
-  function refresh(){
-    if(!_authBtn) return;
-    var st = authState();
-    _authBtn.textContent = st.label;
-    _authBtn.dataset.kind = st.kind;
-    if(st.href) _authBtn.dataset.href = st.href; else delete _authBtn.dataset.href;
-  }
-
-  function findMount(){
-    var byId = document.getElementById('cs-nav');
-    if(byId) return byId;
-    var inner = document.querySelector('.hdr-inner');
-    if(inner) return inner;
-    var hdr = document.querySelector('.hdr');
-    if(hdr) return hdr;
-    return null; // caller injects a fallback bar
-  }
-
-  function render(){
-    var c = cfg();
-    injectStyle();
-
-    var wrap = document.createElement('nav');
-    wrap.className = 'cs-nav-wrap';
-
-    // The rendered set: the shared links for this variant, plus Tournaments when
-    // the page asked for it. Built here rather than baked into LINKS so the
-    // shared set stays the same on every page.
-    var links;
-    if(c.variant === 'home-only'){
-      // Minimal: a single Home link, no Pickup/Profile, no auth control.
-      links = [LINKS[0]];
-      if(c.tournaments) links.push(TOURNAMENTS_LINK);
-    } else {
-      links = LINKS.slice();
-      // Sits after Pickup, before Profile: it is a pickup surface, not an account one.
-      if(c.tournaments) links.splice(2, 0, TOURNAMENTS_LINK);
-    }
-
-    if(c.variant === 'home-only'){
-      links.forEach(function(l){
-        var a0 = document.createElement('a');
-        a0.className = 'cs-nav-link' + (isCurrent(l.href) ? ' cs-nav-current' : '');
-        a0.href = l.href;
-        a0.textContent = l.label;
-        wrap.appendChild(a0);
-      });
-    } else {
-      links.forEach(function(l){
-        var a = document.createElement('a');
-        a.className = 'cs-nav-link' + (isCurrent(l.href) ? ' cs-nav-current' : '');
-        a.href = l.href;
-        a.textContent = l.label;
-        wrap.appendChild(a);
-      });
-      if(c.authControl){
-        _authBtn = buildAuthControl();
-        wrap.appendChild(_authBtn);
-      }
-    }
-
-    var mount = findMount();
-    if(mount){
-      // Adapt link color to the header we mounted into: copy the mount's
-      // effective text color onto the wrapper so links stay legible on a dark
-      // header (pickup) and a light header (community) alike, with no hardcoded
-      // color. color:inherit alone proved unreliable for the injected structure,
-      // so we pin the resolved color explicitly and let the links inherit it.
-      try {
-        var mc = global.getComputedStyle ? getComputedStyle(mount).color : '';
-        if(mc) wrap.style.color = mc;
-      } catch(e){}
-      mount.appendChild(wrap);
-    } else {
-      // No header on this page: inject a minimal top bar so the page is not a
-      // dead end. Neutral dark bar; pages with their own header never reach here.
-      var bar = document.createElement('div');
-      bar.className = 'cs-nav-bar';
-      bar.appendChild(wrap);
-      if(document.body) document.body.insertBefore(bar, document.body.firstChild);
-    }
-  }
 
   // ── signed-in hint ──
   // A label hint only. It reads the same key auth.js writes, localStorage first (keep
   // me signed in), then sessionStorage. The page the link opens does the real check.
   var AUTH_KEY = 'courtsenseAuth';
-  function readAuthKey(which){
+  function readKey(which, key){
     try {
       var store = global[which];
-      var raw = store ? store.getItem(AUTH_KEY) : null;
+      var raw = store ? store.getItem(key) : null;
       return raw ? JSON.parse(raw) : null;
     } catch(e){ return null; }
   }
   function isSignedInHint(){
     var now = Date.now();
-    var all = [readAuthKey('localStorage'), readAuthKey('sessionStorage')];
+    var all = [readKey('localStorage', AUTH_KEY), readKey('sessionStorage', AUTH_KEY)];
     for(var i = 0; i < all.length; i++){
       var p = all[i];
       if(!p || typeof p !== 'object' || typeof p.playerId !== 'string' || !p.playerId) continue;
@@ -275,19 +94,261 @@
     return true;
   }
 
+  // ── your teams and leagues ──
+  var PLACES_KEY = 'csMenuPlaces';
+  var PLACES_MAX = 4;
+  var PLACE_PATH = /^\/[a-z0-9][a-z0-9_-]{0,39}\/$/;
+  var LEAGUES = { '/kotb/': 'Tally KotB', '/4v4/': 'Tally 4v4' };
+  function places(){
+    var v = readKey('localStorage', PLACES_KEY);
+    if(!Array.isArray(v)) return [];
+    return v.filter(function(p){
+      return p && typeof p.href === 'string' && PLACE_PATH.test(p.href) && typeof p.name === 'string' && p.name;
+    }).slice(0, PLACES_MAX);
+  }
+  function rememberPlace(){
+    try {
+      var path = location.pathname.replace(/index\.html$/, '');
+      if(!PLACE_PATH.test(path)) return;
+      var sc = global.SCHOOL_CONFIG;
+      var name = LEAGUES[path];
+      if(!name && sc && !sc.demoMode) name = sc.displayName || sc.schoolName;
+      if(!name) return;
+      var list = places().filter(function(p){ return p.href !== path; });
+      list.unshift({ href: path, name: String(name).slice(0, 60) });
+      global.localStorage.setItem(PLACES_KEY, JSON.stringify(list.slice(0, PLACES_MAX)));
+    } catch(e){ /* storage off or full: the menu works without it */ }
+  }
+
+  // Two links can share a path (/pickup/ and /pickup/?view=tournaments). The one with the
+  // query is current only when the page has it, and then the plain one is not.
+  function isCurrent(href){
+    try {
+      var path = location.pathname.replace(/index\.html$/, '');
+      var onTournaments = path === '/pickup/' && /[?&]view=tournaments(&|$)/.test(location.search || '');
+      if(href === '/pickup/?view=tournaments') return onTournaments;
+      if(href === '/pickup/') return path === href && !onTournaments;
+      if(href === '/volleyball/') return path.indexOf(href) === 0;
+      return path === href;
+    } catch(e){ return false; }
+  }
+
+  // ── drawing ──
+  function el(tag, cls, text){
+    var n = doc.createElement(tag);
+    if(cls) n.className = cls;
+    if(text != null) n.textContent = text;
+    return n;
+  }
+  var FONT = "font-family:'Barlow',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;";
+  var BTN_CSS = ''
+    + ':host{display:inline-flex;flex:0 0 auto;vertical-align:middle;}'
+    + ':host([data-cs-nav="corner"]){position:absolute;top:10px;right:12px;z-index:60;}'
+    + 'button{' + FONT + 'display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;'
+    +   'min-width:44px;height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;'
+    +   'background:rgba(128,140,155,.24);color:inherit;font-size:15px;font-weight:700;letter-spacing:.2px;line-height:1;'
+    +   'text-transform:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}'
+    + 'button:hover{background:rgba(128,140,155,.38);}'
+    + 'button:focus-visible{outline:3px solid #F2B22E;outline-offset:2px;}'
+    + 'svg{display:block;flex:0 0 auto;}'
+    + ':host([data-cs-nav="icon"]) span{display:none;}'
+    + '@media (max-width:359px){span{display:none;}}'
+    + '@media (max-width:379px){:host([data-cs-nav="wide"]) span{display:none;}}'
+    + '@media print{:host{display:none !important;}}';
+  var MENU_CSS = ''
+    + '*{box-sizing:border-box;}'
+    + 'dialog{' + FONT + 'position:fixed;inset:0 0 0 auto;width:min(360px,calc(100vw - 32px));max-width:none;'
+    +   'height:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#FBF7F0;color:#13243A;'
+    +   'overflow-y:auto;overscroll-behavior:contain;box-shadow:-8px 0 40px rgba(8,42,79,.35);font-size:16px;line-height:1.3;text-align:left;}'
+    + 'dialog::backdrop{background:rgba(8,26,48,.55);}'
+    + '.top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;'
+    +   'padding:8px 8px 8px 16px;padding-top:max(8px,env(safe-area-inset-top));background:#082A4F;color:#fff;}'
+    + '.home{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:#F2B22E;text-decoration:none;'
+    +   "font-family:'Bebas Neue','Barlow',sans-serif;font-size:24px;letter-spacing:2px;}"
+    + '.home img{width:32px;height:32px;border-radius:6px;display:block;}'
+    + '.x{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;}'
+    + '.x:hover{background:rgba(255,255,255,.14);}'
+    + '.acct{display:flex;gap:8px;padding:14px 16px 2px;}'
+    + '.acct a,.acct button{' + FONT + 'flex:1 1 0;min-height:46px;display:flex;align-items:center;justify-content:center;'
+    +   'padding:6px 10px;border-radius:10px;border:2px solid #082A4F;font-size:15px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;}'
+    + '.main{background:#082A4F;color:#fff;}'
+    + '.ghost{background:transparent;color:#082A4F;}'
+    + 'section{padding:12px 16px 0;}'
+    + 'section + section{margin-top:10px;border-top:1px solid #E4DDCF;}'
+    + 'section:last-child{padding-bottom:max(18px,env(safe-area-inset-bottom));}'
+    + 'h2{margin:0;padding:0 0 2px;font-size:13px;font-weight:700;color:#5C6B7A;}'
+    + 'ul{list-style:none;margin:0 -10px;padding:0;}'
+    + 'li a{display:flex;align-items:center;min-height:44px;padding:4px 10px;border-radius:8px;color:#082A4F;font-size:17px;font-weight:600;text-decoration:none;overflow-wrap:anywhere;}'
+    // The two groups a player rarely needs sit in two columns, so the whole menu fits a phone.
+    + '.two ul{display:grid;grid-template-columns:1fr 1fr;}'
+    + '.two li a{font-size:15px;color:#13243A;}'
+    + 'li a:hover{background:rgba(8,42,79,.07);}'
+    + 'li a[aria-current]{background:#E3F1F1;color:#175F5F;font-weight:700;}'
+    + 'a:focus-visible,button:focus-visible{outline:3px solid #F2B22E;outline-offset:-3px;}'
+    + '@media (prefers-reduced-motion:no-preference){dialog[open]{animation:in .18s ease-out;}@keyframes in{from{transform:translateX(40px);opacity:.4;}}}';
+
+  var LINES = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/></svg>';
+  var CROSS = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg>';
+
+  function shadow(host, css){
+    var root = host.attachShadow({ mode: 'open' });
+    root.appendChild(el('style', '', css));
+    return root;
+  }
+
+  var _dialog = null, _body = null, _opener = null, _overflow = '';
+
+  function link(text, href, cls){
+    var a = el('a', cls, text);
+    a.href = href;
+    if(isCurrent(href)) a.setAttribute('aria-current', 'page');
+    // The same page with only a #place never reloads, so the menu closes itself.
+    a.addEventListener('click', close);
+    return a;
+  }
+  function section(title, cls, links){
+    var s = el('section', cls);
+    s.appendChild(el('h2', '', title));
+    var ul = el('ul');
+    links.forEach(function(l){
+      var li = el('li');
+      li.appendChild(link(l[0], l[1]));
+      ul.appendChild(li);
+    });
+    s.appendChild(ul);
+    return s;
+  }
+  function player(){
+    try { return global.CourtSenseAuth && global.CourtSenseAuth.currentPlayer && global.CourtSenseAuth.currentPlayer(); }
+    catch(e){ return null; }
+  }
+  function actButton(text, cls, fn){
+    var b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', function(){ close(); try { fn(); } catch(e){} });
+    return b;
+  }
+  function account(){
+    var box = el('div', 'acct');
+    var signedIn = player();
+    if(signedIn || isSignedInHint()){
+      box.appendChild(link('My profile', PROFILE, 'main'));
+      // Log out needs auth.js to end the session properly, so it shows only where that is loaded.
+      if(signedIn && (typeof global.doLogout === 'function' || global.CourtSenseAuth.logout)){
+        box.appendChild(actButton('Log out', 'ghost', function(){
+          if(typeof global.doLogout === 'function') global.doLogout();
+          else global.CourtSenseAuth.logout();
+        }));
+      }
+    } else {
+      var cfg = global.COURTSENSE_NAV || {};
+      box.appendChild(typeof cfg.signIn === 'function' ? actButton('Sign in', 'ghost', cfg.signIn) : link('Sign in', PROFILE, 'ghost'));
+      box.appendChild(link('Create free account', SIGNUP, 'main'));
+    }
+    return box;
+  }
+
+  function build(){
+    var host = el('div');
+    host.id = 'cs-menu';
+    var root = shadow(host, MENU_CSS);
+    var d = el('dialog');
+    d.setAttribute('aria-label', 'CourtSense menu');
+    var top = el('div', 'top');
+    var home = link('', '/', 'home');
+    var img = el('img');
+    img.src = '/logo.png'; img.alt = '';
+    home.appendChild(img);
+    home.appendChild(el('span', '', 'CourtSense'));
+    home.setAttribute('aria-label', 'CourtSense home');
+    var x = el('button', 'x');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close menu');
+    x.innerHTML = CROSS;
+    x.addEventListener('click', close);
+    top.appendChild(home);
+    top.appendChild(x);
+    d.appendChild(top);
+    _body = el('nav');
+    _body.setAttribute('aria-label', 'CourtSense');
+    d.appendChild(_body);
+    // A tap on the dimmed page lands on the dialog itself, outside its box.
+    d.addEventListener('click', function(e){
+      if(e.target !== d) return;
+      var r = d.getBoundingClientRect();
+      if(e.clientX < r.left) close();
+    });
+    d.addEventListener('close', closed);
+    root.appendChild(d);
+    doc.body.appendChild(host);
+    _dialog = d;
+  }
+
+  // Filled at every opening, so a sign-in or a new team since the last one shows.
+  function fill(){
+    _body.textContent = '';
+    _body.appendChild(account());
+    var mine = places().map(function(p){ return [p.name, p.href]; });
+    if(mine.length) _body.appendChild(section('Your teams and leagues', '', mine));
+    SECTIONS.forEach(function(s){ _body.appendChild(section(s.title, s.cls, s.links)); });
+  }
+
+  function open(ev){
+    try {
+      if(!_dialog) build();
+      if(_dialog.open) return;
+      fill();
+      _opener = ev && ev.currentTarget && ev.currentTarget.setAttribute ? ev.currentTarget : null;
+      if(_opener) _opener.setAttribute('aria-expanded', 'true');
+      _overflow = doc.documentElement.style.overflow;
+      doc.documentElement.style.overflow = 'hidden';
+      if(_dialog.showModal) _dialog.showModal(); else _dialog.setAttribute('open', '');
+      _dialog.scrollTop = 0;
+    } catch(e){ closed(); }
+  }
+  function close(){
+    if(!_dialog || !_dialog.hasAttribute('open')) return;
+    if(_dialog.close) _dialog.close(); else { _dialog.removeAttribute('open'); closed(); }
+  }
+  function closed(){
+    doc.documentElement.style.overflow = _overflow;
+    if(_opener){ _opener.setAttribute('aria-expanded', 'false'); _opener = null; }
+  }
+
+  function mountOne(host){
+    if(host.shadowRoot) return;
+    var root = shadow(host, BTN_CSS);
+    var b = el('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Menu');
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = LINES;
+    b.appendChild(el('span', '', 'Menu'));
+    b.addEventListener('click', open);
+    root.appendChild(b);
+  }
+  function mount(root){
+    try {
+      var slots = (root || doc).querySelectorAll('#cs-nav,[data-cs-nav]');
+      for(var i = 0; i < slots.length; i++) mountOne(slots[i]);
+      return slots.length;
+    } catch(e){ return 0; }
+  }
+
   function start(){
-    if(cfg().render === false) return;
-    try { render(); } catch(e){ /* nav is best-effort; never break the page */ }
-    // Best-effort refresh: pages that wire onLogin/onLogout can call refresh()
-    // directly; window focus catches the common tab-switch login case otherwise.
-    try { global.addEventListener('focus', refresh); } catch(e){}
+    rememberPlace();
+    if(mount()) return;
+    try {
+      var s = el('span');
+      s.setAttribute('data-cs-nav', 'corner');
+      doc.body.appendChild(s);
+      mountOne(s);
+    } catch(e){ /* best effort: never break the page */ }
   }
 
-  global.CourtSenseNav = { render: render, refresh: refresh, isSignedInHint: isSignedInHint, applyAccountLink: applyAccountLink };
+  global.CourtSenseNav = { mount: mount, open: open, close: close, isSignedInHint: isSignedInHint, applyAccountLink: applyAccountLink };
 
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', start);
-  } else {
-    start();
-  }
-})(typeof window !== 'undefined' ? window : this);
+  if(doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start);
+  else start();
+})(window);

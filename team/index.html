@@ -82,10 +82,11 @@ h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:22px;letter-spa
 .send:disabled{opacity:.55;cursor:default;}
 .bar .err{max-width:720px;margin:6px auto 0;color:var(--err);font-size:14px;}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px;}
+.hdr{position:relative;}
 </style>
 </head>
 <body>
-<header class="hdr">
+<header class="hdr"><span data-cs-nav="corner" style="color:#fff;"></span>
   <div class="wrap">
     <div class="eyebrow" id="eyebrow">Your team</div>
     <h1 id="team-name">Loading your team...</h1>
@@ -329,5 +330,6 @@ h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:22px;letter-spa
   poll().then(function(ok){ if(ok) schedule(); });
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

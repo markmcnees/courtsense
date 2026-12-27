@@ -46,11 +46,12 @@ details[open] summary::after{content:"\2212"}
 #none{display:none;background:#fff;border-radius:12px;padding:16px;border:1.5px dashed var(--line)}
 footer{text-align:center;color:var(--slate);font-size:14px;padding:24px 20px 40px}
 mark{background:#FDF0D2;color:inherit;padding:0}
+header{position:relative}
 </style>
 <script src="/signup-source.js?v=ceb113de"></script>
 </head>
 <body>
-<header><div class="wrap">
+<header><span data-cs-nav="corner" style="color:#fff;"></span><div class="wrap">
  <a class="brand" href="/?src=coach-help">CourtSense</a>
  <h1>Coach help</h1>
  <p>Quick answers for running your high school beach season. Type a word like <b>lineup</b>, <b>PIN</b> or <b>parent</b>.</p>
@@ -297,5 +298,6 @@ mark{background:#FDF0D2;color:inherit;padding:0}
   var h=(location.hash||'').slice(1); if(h){var b=chips.querySelector('[data-s="'+h+'"]'); if(b)b.click();}
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

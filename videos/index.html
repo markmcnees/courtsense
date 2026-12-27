@@ -54,6 +54,7 @@ a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .help a{color:#006485}
 footer{text-align:center;color:var(--slate);font-size:15px;padding:20px 20px 40px}
 footer a{display:inline-flex;align-items:center;min-height:44px;margin:0 8px}
+header{position:relative}
 </style>
 <script src="/feature-video.js?v=5eb8087a"></script>
 <script type="application/ld+json">
@@ -639,7 +640,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px;margin:0 8px}
 </script>
 </head>
 <body>
-<header><div class="wrap">
+<header><span data-cs-nav="corner" style="color:#fff;"></span><div class="wrap">
   <a class="brand" href="/">CourtSense</a>
   <h1>How-to videos</h1>
   <p>Start with a step-by-step lesson, or take a quick look at any feature.</p>
@@ -1016,5 +1017,6 @@ document.addEventListener('click', function(ev){
   f.focus();
 });
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

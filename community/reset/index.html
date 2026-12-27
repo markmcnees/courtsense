@@ -13,8 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <!-- Shared site nav: home-only escape hatch for this mid-flow page. nav.js needs no auth.js. -->
-<script>window.COURTSENSE_NAV = { variant: 'home-only' };</script>
-<script src="/nav.js?v=478a7a31"></script>
+<script src="/nav.js"></script>
 <script src="/signup-success.js?v=eeddcc76"></script>
 
 <style>
@@ -76,6 +75,7 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 60px;}
 .state{display:none;}
 .state.on{display:block;}
 .muted{font-size:14px;color:var(--ink);line-height:1.55;}
+@media (max-width:479px){.page-title{font-size:15px;letter-spacing:1px;white-space:nowrap;}}
 </style>
 </head>
 <body>

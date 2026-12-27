@@ -131,6 +131,7 @@ details[open] .chev .closed, details:not([open]) .chev .open{display:none;}
 footer{text-align:center;font-size:14px;color:var(--slate);padding:24px 16px 32px;border-top:1px solid var(--line);}
 footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;display:inline-block;min-height:44px;line-height:44px;}
 @media (min-width:600px){h1{font-size:48px;}}
+.hdr-link{margin-left:auto;white-space:nowrap;}
 </style>
 <script src="/feature-video.js?v=5eb8087a"></script>
 </head>
@@ -140,6 +141,7 @@ footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;dis
   <div class="hdr-inner">
     <a href="/" class="brand"><img src="/logo.png" alt="" onerror="this.style.display='none'"><span>CourtSense</span></a>
     <a class="hdr-link" id="hdr-account" href="/pickup/?view=tournaments">Sign in</a>
+    <span id="cs-nav" style="color:#fff;"></span>
   </div>
 </div>
 
@@ -1047,8 +1049,7 @@ footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;dis
 // Back from signing up (the sign-in box on /pickup/ set the flag): the success card, once.
 if(window.csSignupSuccess) csSignupSuccess.showOnce(document.getElementById('cs-ss-partners'), 'partners', 'unknown');
 </script>
-<script>window.COURTSENSE_NAV = { render: false };</script>
-<script src="/nav.js?v=478a7a31"></script>
+<script src="/nav.js"></script>
 <script>
 // Signed-in label only: the profile page does the real sign-in check.
 try { CourtSenseNav.applyAccountLink(document.getElementById('hdr-account')); } catch(e){}

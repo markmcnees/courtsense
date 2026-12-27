@@ -129,11 +129,12 @@
   .places b{color:var(--garnet);display:inline-block;min-width:44px;}
   .foot{text-align:center;padding:4px 16px 36px;font-size:14px;color:var(--slate);}
   .foot a{color:var(--garnet);font-weight:700;text-decoration:none;}
+  .hero{padding-top:58px;}
 </style>
 </head>
 <body>
 
-<header class="hero">
+<header class="hero"><span data-cs-nav="corner" style="color:#fff;"></span>
   <div class="eyebrow">FSU Grass Club</div>
   <h1 id="t-name">Tournament</h1>
   <div class="when" id="t-when"></div>
@@ -1937,5 +1938,6 @@ function startLive(){
   setInterval(renderLive, 30000);
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

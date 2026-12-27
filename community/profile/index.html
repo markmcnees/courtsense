@@ -27,8 +27,7 @@
 <script src="/league-pass.js?v=83b49e54"></script>
 <script src="/push.js?v=fcbf37e8"></script>
 <!-- Shared site nav: three links only; page keeps its own Log Out (authControl:false). -->
-<script>window.COURTSENSE_NAV = { variant: 'full', authControl: false };</script>
-<script src="/nav.js?v=478a7a31"></script>
+<script src="/nav.js"></script>
 
 <style>
 :root{
@@ -188,6 +187,8 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .site-foot{text-align:center;font-size:13px;color:var(--gray);padding:8px 16px 32px;}
 .site-foot a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;}
 .site-foot a:hover{text-decoration:underline;}
+#logout-btn{margin-left:auto;min-height:44px;}
+@media (max-width:479px){.page-title{display:none;}}
 </style>
 </head>
 <body>
@@ -199,8 +200,8 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
       <span>CourtSense</span>
     </a>
     <span class="page-title">My Profile</span>
-    <span id="cs-nav" style="color:#fff;"></span>
     <button class="hdr-btn" id="logout-btn" onclick="doLogout()" style="display:none;">Log Out</button>
+    <span id="cs-nav" style="color:#fff;"></span>
   </div>
 </div>
 

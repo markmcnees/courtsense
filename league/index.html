@@ -529,6 +529,10 @@ footer{
 @media (max-width:420px){
   .hdr-wordmark{display:none;}
 }
+.btn-find{margin-left:auto;margin-right:0;}
+@media (max-width:900px){.hdr-wordmark{display:none;}}
+@media (max-width:599px){.hdr-inner{padding:10px 12px;gap:8px;}.hdr-logo img{height:48px;}.btn-find,.btn-admin{padding:10px 9px;font-size:13px;letter-spacing:.5px;}}
+@media (max-width:389px){.hdr-logo img{height:36px;}.hdr-inner{gap:5px;}}
 </style>
 </head>
 <body>
@@ -541,6 +545,7 @@ footer{
     </a>
     <button class="btn-find" onclick="openLeagueFinder()">&#128269; Find your league</button>
     <button class="btn-admin" onclick="openAdminLogin()">Admin Login</button>
+    <span id="cs-nav" style="color:#082A4F;"></span>
   </div>
 </header>
 
@@ -1074,5 +1079,6 @@ function sendLead(){
 initFB();
 </script>
 
+<script src="/nav.js"></script>
 </body>
 </html>

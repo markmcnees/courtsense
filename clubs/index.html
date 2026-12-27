@@ -76,6 +76,8 @@ footer a:hover{text-decoration:underline;}
   h1{font-size:60px;}
   h2{font-size:34px;}
 }
+.hdr-link{margin-left:auto;}
+@media (max-width:479px){.hdr-link{display:none;}}
 </style>
 </head>
 <body>
@@ -84,6 +86,7 @@ footer a:hover{text-decoration:underline;}
   <div class="hdr-inner">
     <a href="/" class="brand"><img src="/logo.png" alt="" onerror="this.style.display='none'"><span>CourtSense</span></a>
     <a href="/videos/#college-club" class="hdr-link">How-to videos</a>
+    <span id="cs-nav" style="color:#fff;"></span>
   </div>
 </div>
 
@@ -164,5 +167,6 @@ footer a:hover{text-decoration:underline;}
 })();
 </script>
 
+<script src="/nav.js"></script>
 </body>
 </html>
