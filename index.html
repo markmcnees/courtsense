@@ -162,7 +162,7 @@ main{
 }
 
 /* ── PAGE HEADING ── */
-.pagetitle .nw{white-space:nowrap;}
+.pagetitle .nw,.beta-notice .nw{white-space:nowrap;}
 .pagetitle{
   font-family:'Bebas Neue',sans-serif;
   font-size:clamp(30px, 6.4vw, 54px);
@@ -189,6 +189,55 @@ main{
 }
 .intro p + p{margin-top:clamp(8px, 1.2vw, 14px);}
 .intro .nd-tip{display:block;font-size:.88em;margin-top:2px;}
+
+/* ── BETA NOTICE: programs only, until the end of January 15, 2027 Eastern ── */
+.beta-notice[hidden]{display:none;}
+.beta-notice{
+  width:100%;
+  max-width:960px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:14px 28px;
+  margin:0 auto clamp(18px, 2.6vw, 30px);
+  padding:20px 26px;
+  background:#fdf6e6;
+  border:2px solid var(--gold);
+  border-radius:var(--radius);
+  animation:fadeUp 0.8s 0.15s ease-out backwards;
+}
+.beta-notice h2{
+  font-family:'Bebas Neue',sans-serif;
+  font-weight:400;
+  font-size:clamp(25px, 3.2vw, 32px);
+  letter-spacing:1px;
+  line-height:1.05;
+  color:var(--navy-head);
+}
+.beta-notice p{font-size:16px;line-height:1.45;color:var(--ink);margin-top:6px;}
+.beta-notice .bn-players{font-size:14px;color:var(--ink-soft);}
+.bn-links{display:flex;flex-direction:column;gap:8px;min-width:170px;}
+.bn-links a{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:0 18px;
+  border-radius:22px;
+  background:var(--navy-head);
+  color:#ffffff;
+  font-weight:600;
+  font-size:15px;
+  text-decoration:none;
+  text-align:center;
+}
+.bn-links a:hover{background:#0b3766;}
+.bn-links a:focus-visible{outline:3px solid var(--gold);outline-offset:3px;}
+@media (max-width:640px){
+  .beta-notice{grid-template-columns:minmax(0, 1fr);padding:16px;text-align:center;}
+  .bn-links{flex-direction:row;min-width:0;}
+  .bn-links a{flex:1 1 0;padding:0 6px;line-height:1.15;}
+}
 
 /* ── PARTNER CTA: the one full-width call to action, directly below the tiles ── */
 .partner-cta{
@@ -374,6 +423,25 @@ footer a:hover{text-decoration:underline;}
   <img src="logo.png" alt="" class="logo">
 
   <h1 class="pagetitle">Beach and <span class="nw">Grass Volleyball,</span> <span class="nw">Organized.</span></h1>
+
+  <section class="beta-notice" id="beta-notice" aria-labelledby="bn-title" hidden>
+    <div>
+      <h2 id="bn-title">Free for all of 2027. <span class="nw">Join by January 15.</span></h2>
+      <p>High schools, clubs and cities: Friday, <span class="nw">January 15</span> is the last day to join the CourtSense beta. The only fee is your feedback.</p>
+      <p class="bn-players">Just here to play? Players and pickup are always free, with no deadline.</p>
+    </div>
+    <div class="bn-links">
+      <a href="/coaches/?src=home-beta">High schools</a>
+      <a href="/clubs/?src=home-beta">Clubs</a>
+      <a href="/city-leagues/?src=home-beta">Cities</a>
+    </div>
+  </section>
+  <script>
+  // Hidden unless today, in Eastern time, is January 15, 2027 or earlier. It goes away by itself.
+  try {
+    if(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) <= '2027-01-15') document.getElementById('beta-notice').hidden = false;
+  } catch(e){}
+  </script>
 
   <div class="intro">
     <p>Live scores, schedules, standings and ratings for high school and college teams, city leagues and pickup. One profile follows every player to every court.</p>
