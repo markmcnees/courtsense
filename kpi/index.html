@@ -704,6 +704,10 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
       if(!r.hasAccount) row.appendChild(el('div', 'note', 'Approve opens once they make a CourtSense account with ' + (r.email || 'this email') + '.'));
       const no = btn('Decline', 'b-link', () => { if(confirm('Decline ' + (r.name || 'this application') + '? This cannot be undone here.')) ambAct('decline', r.accountId); }); no.disabled = busy; acts.appendChild(no);
     }
+    if(r.status === 'declined'){ const re = btn('Reopen', 'b-link', () => ambAct('reopen', r.accountId)); re.disabled = busy; acts.appendChild(re); }
+    if(r.status === 'approved'){
+      const end = btn('End', 'b-link', () => { if(confirm('End ' + (r.name || 'this ambassador') + '? Their badge comes off and the spot opens again. No email is sent.')) ambAct('end', r.accountId); }); end.disabled = busy; acts.appendChild(end);
+    }
     if(r.status === 'approved' && r.qualifiedAt){
       const sh = btn('Mark ball shipped', 'b-gold', () => ambAct('shipped', r.accountId)); sh.disabled = busy; acts.appendChild(sh);
     }
