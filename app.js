@@ -271,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.292';
+const APP_VERSION='1.1.293';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -2413,6 +2413,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
 
   <!-- ====== ROSTER ====== -->
     <div class="tab-content" id="tab-settings">
+${SC.tiersEnabled?'':'<div id="hs-badges-card"></div>'}
 <div class="card"><div class="card-title"><span class="bar"></span> Player Roster</div>
       <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">${ncIndoor()?'Tap a name to set a squad and positions.':'Assign pair levels.'} Changes sync in real time.</p>${SC.tiersEnabled?'':'<a href="javascript:void(0)" onclick="_goHsImportTab()" style="display:inline-block;padding:10px 0;margin:-10px 0 4px;font-size:13px;font-weight:600;color:var(--blue);">+ Add Player</a>'}<div id="roster-list"></div></div>
   <!-- Exec Access (per-exec logins): rendered by renderExecManagement, which
@@ -2647,6 +2648,8 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <div id="pp-summary"></div>
     </div>`:''}
 
+    ${!SC.tiersEnabled?'<!-- Badges from the coach (high schools) --><div id="pp-badges"></div>':''}
+
     <!-- Goals (moved here) -->
     <div class="card"${isNewClub()?' hidden':''}><div class="card-title" style="color:var(--gold);"><span class="bar" style="background:var(--gold);"></span> My Goals &amp; Development Plan</div>
       <div id="pp-goals-list"></div>
@@ -2880,6 +2883,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <button onclick="coachClosePlayer()" style="background:rgba(var(--on-red-rgb),0.2);border:none;color:var(--on-red);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px;">✕</button>
     </div>
     <div style="padding:16px 20px;display:flex;flex-direction:column;gap:20px;">
+      ${!SC.tiersEnabled?'<div id="cpm-badges"></div>':''}
       <div${isNewClub()?' hidden':''} style="border-top:1px solid var(--gray-lighter);padding-top:16px;"><div style="font-family:'Bebas Neue';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">📊 Team Rankings</div><div id="cpm-rankings"></div></div>
       ${SC.tiersEnabled?`<div id="cpm-standing-block" style="border-top:1px solid var(--gray-lighter);padding-top:16px;"></div>`:''}
       <div${isNewClub()?' hidden':''} id="cpm-identity" style="border-top:1px solid var(--gray-lighter);padding-top:16px;">
@@ -5535,7 +5539,7 @@ function hsPlayerSplitStop(){
   // L3: signing out leaves no school listener (the sign-in screen needs none).
 }
 // ===== PRIVACY CARD (HS data lockdown P2.4) =====
-// Coaches turn switches 1 to 6 on and off under Manage, Communicate. Read and written through
+// Coaches turn switches 1 to 7 on and off under Manage, Communicate. Read and written through
 // POST /hs/coach/privacy; nothing shows as changed until the worker confirms (Not saved with
 // Retry otherwise). The last 10 changes show under the switches. The HS demo works in memory
 // only; the club and the club demo have no card.
@@ -5545,11 +5549,12 @@ var HS_PRIV_ROWS=[
   ['playersSeeRank','Players see their team rank','Each player sees their own place on the team for each skill, never a teammate\'s numbers. Turn off to hide rankings from players.'],
   ['fansSeeSets','Fans see set scores','Your fan page shows set-by-set scores for each court, with each player\'s kills, aces and blocks. Errors are never shown. Fans only ever see first name, last initial and jersey.'],
   ['scoutsFullNames','Save opponents\' full names in scouting','Off: new scouting saves keep first name and last initial. You\'ll be asked whether to shorten names already saved. Shortening can\'t be undone.'],
-  ['allowRecruitingPages','Allow recruiting pages','A player can ask a parent or guardian to approve a page to share with college coaches. Turn off to hide the page of every player on this roster until you turn it back on. Players who have left the roster are not affected.']
+  ['allowRecruitingPages','Allow recruiting pages','A player can ask a parent or guardian to approve a page to share with college coaches. Turn off to hide the page of every player on this roster until you turn it back on. Players who have left the roster are not affected.'],
+  ['teammatesSeeBadges','Teammates can see each other\'s badges','Players see which badges a teammate has, by first name and last initial. They never see the note you wrote. Turn off so each player sees only their own.']
 ];
 // 2026-11-15: scouting hidden from players and full scouting names off by default (a missing
 // setting means off), matching the worker's SWITCH_DEFAULTS and the read lock rules.
-var HS_PRIV_DEFAULTS={ playersSeeScouting:false, teammatesSeeSkills:false, playersSeeRank:true, fansSeeSets:true, scoutsFullNames:false, allowRecruitingPages:true };
+var HS_PRIV_DEFAULTS={ playersSeeScouting:false, teammatesSeeSkills:false, playersSeeRank:true, fansSeeSets:true, scoutsFullNames:false, allowRecruitingPages:true, teammatesSeeBadges:true };
 var _hsPriv={ sw:null, history:[], busy:false, demo:null };
 // ===== SCOUTING DEFAULT NOTE (2026-11-15) =====
 // A coach at a live high school sees this once, while scouting is hidden from their players,
@@ -7602,6 +7607,7 @@ function rosterEmptyAddPlayer(){
   if(f){ f.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>{ try{ f.focus(); }catch(e){} },300); }
 }
 function renderRoster(){
+  if(!SC.tiersEnabled&&typeof hsBadgesCard==='function'){ hsBadgesCard(); hsBadgesLoad(false); }
   { const _al=document.querySelector&&document.querySelector('#tab-settings a[onclick="_goHsImportTab()"]'); if(_al&&_al.style) _al.style.display=(!D.players||!D.players.length)?'none':''; }
   if(!SC.demoMode && (!D.players || !D.players.length)){
     const rl=document.getElementById('roster-list');
@@ -8577,6 +8583,7 @@ function logout(){
   if(HS_ACCOUNT_SIGNIN){ if(typeof hsListenDrop==='function')hsListenDrop(); if(typeof hsLoadingHide==='function')hsLoadingHide(); _hsRetry=null; _hsReadBar=false; _hsPlayerRec=null; } // signed out: no school listener (L3 prep)
   const _wasHsPlayer=HS_ACCOUNT_SIGNIN&&currentRole==='player';
   currentRole=null;currentPlayerId=null;pinEntry='';
+  if(!SC.tiersEnabled&&typeof hsBadgesClear==='function')hsBadgesClear(); // nor do badges
   if(typeof hsPlansClear==='function')hsPlansClear(); // practice plans hold nothing for the next person
   if(typeof rcClear==='function')rcClear(); // recruiting panels hold nothing for the next person
   if(typeof grassSync==='function')grassSync(); // FSU Grass: private reads end with the sign-in
@@ -9086,6 +9093,7 @@ function pvDemoPost(path,body){
     var child=_pvDemoWorker.childView({ pid:PV_DEMO_CHILD, roster:pl, seasonId:'2026', today:pvToday(), players:byId,
       gamedays:D.gamedays, scrimmages:D.scrimmages, matches:D.matches, assignments:D.assignments, showSkills:true,
       skills:(pf.skills||{})[PV_DEMO_CHILD], jumpTests:pf.jumpTests, starDrills:pf.starDrills });
+    child.badges=hsBadgesDemoFor(PV_DEMO_CHILD);
     return ok({ ok:true, dbRoot:DB_ROOT, childKey:PV_DEMO_CHILD, child:child });
   }
   if(path==='/hs/parent/prefs'){
@@ -10261,6 +10269,7 @@ function pvChildHtml(s,a){
     h+='<div class="pv-card"><div class="pv-label">Next assignment</div><div class="pv-big">Court '+pvNum(up.court)+(pvStr(up.partnerFirstName,40)?' with '+pvEsc(pvStr(up.partnerFirstName,40)):'')+'</div>'
       +'<div>'+pvEsc(pvDate(up.date))+(pvStr(up.opponent,80)?' · vs '+pvEsc(pvStr(up.opponent,80)):'')+'</div></div>';
   }
+  h+=pvBadgesHtml(c,first);
   h+='<div class="pv-card"><div class="pv-label">'+first+'\'s matches</div>';
   if(!lines.length) h+='<div class="pv-muted">No matches yet this season.</div>';
   lines.forEach(function(m){
@@ -10274,7 +10283,7 @@ function pvChildHtml(s,a){
   h+='</div>';
   if(c.showSkills===true) h+=pvSkillsHtml(c,first);
   h+=rcMount(rcState('parent',DB_ROOT,a.childKey,s.token,a.firstName));
-  h+='<p class="pv-foot">You see '+first+'\'s own numbers. Team rankings and coach notes stay with the coaches.</p>';
+  h+='<p class="pv-foot">You see '+first+'\'s own numbers. Team rankings and the coaches\' own notes stay with the coaches.</p>';
   return h;
 }
 function pvSkillsHtml(c,first){
@@ -10927,6 +10936,7 @@ function renderPlayerPortal(){
   processPendingTryout(); // record a pending door check-in once the member is logged in
   renderPlayerBroadcasts();
   if(!SC.tiersEnabled&&typeof hsPlayerPlansLoad==='function'){ hsPlayerPlansRender(); hsPlayerPlansLoad(false); }
+  if(!SC.tiersEnabled&&typeof hsPlayerBadgesLoad==='function'){ hsPlayerBadgesRender(); hsPlayerBadgesLoad(false); }
   if(SC.tiersEnabled&&typeof renderPlayerPinned==='function')renderPlayerPinned();
   if(SC.tiersEnabled&&typeof ptpSync==='function')ptpSync();
   if(SC.tiersEnabled)ppRenderRating();
@@ -11749,6 +11759,7 @@ function coachOpenPlayer(pid){
   coachRenderVertHistory(pid);
   coachRenderNoteHistory(pid);
   coachRenderRankings(pid);
+  if(!SC.tiersEnabled&&typeof hsBadgesModal==='function') hsBadgesModal(pid);
   // Store current pid
   overlay.dataset.pid=pid;
   overlay.classList.add('active');
@@ -17151,6 +17162,234 @@ function hsPlayerPlansRender(){
     +(past.length?'<div style="font-size:13px;font-weight:700;color:var(--gray);margin-top:10px;">Last two weeks</div>'+past.map(function(p){ return one(p,false); }).join(''):'')+'</div>';
 }
 // ===== HS PRACTICE PLANS END =====
+
+// ===== HS BADGES START =====
+// High schools only (and their demo). A coach gives a player one of eight badges with an optional
+// note. Live schools go through the worker (/hs/coach/badges, /hs/player/badges, stored where no
+// browser can read); a parent gets their own player's with /hs/parent/child. The note is for the
+// player and their confirmed parents; teammates see the badge only, while the coach's switch
+// teammatesSeeBadges is on. The demo keeps badges in memory only.
+// The keys and names are the worker's BADGES (hs-badges.ts); its check holds the two lists equal.
+var HS_BADGES=[
+  { key:'server', name:'Tough Server', why:'Serving that put the other pair in trouble', d:'<circle cx="12" cy="7" r="4"/><path d="M12 21v-7M8 17l4-4 4 4"/>' },
+  { key:'wall', name:'The Wall', why:'Blocking that changed a match', d:'<path d="M3 6h18M3 12h18M3 18h18M8 6v6M16 6v6M12 12v6"/>' },
+  { key:'dig', name:'Dig Machine', why:'Balls kept alive on defense', d:'<path d="M4 14c2 5 14 5 16 0"/><circle cx="12" cy="7" r="3"/>' },
+  { key:'dual', name:'Player of the Dual', why:'The standout on a match day', d:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.5 6.2L12 16.7 6.3 20l1.5-6.2L3 9.6 9.3 9z"/>' },
+  { key:'voice', name:'Court Voice', why:'Talking and leading on the court', d:'<path d="M4 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1.5 2 1.5 4 0 6"/>' },
+  { key:'teammate', name:'Great Teammate', why:'Lifting a partner or the team', d:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-6 10-6 10 0M13 15c3-3 8-1 8 4"/>' },
+  { key:'levelup', name:'Level Up', why:'Clear progress on something they worked on', d:'<path d="M4 18l6-6 4 4 7-9M15 7h6v6"/>' },
+  { key:'bounce', name:'Bounce Back', why:'A strong reply after a tough set or loss', d:'<path d="M5 12a7 7 0 1 0 3-6M8 2v4h4"/>' }
+];
+var HS_BADGE_NOTE_MAX=200, HS_BADGE_STALE_MS=60000, HS_BADGE_AGAIN_MS=7*86400000;
+var _bdg={ all:null, season:'', at:0, busy:false, fail:'', pid:'', pick:'', note:'', msg:'', saving:false };   // coach
+var _bdgP={ pid:'', mine:null, team:null, season:'', at:0, busy:false, fail:false };                            // player
+var _bdgDemo=null;
+function hsBadgesOn(){ return !SC.tiersEnabled; }
+function hsBadgeOf(k){ return HS_BADGES.find(function(b){ return b.key===k; })||null; }
+function _bdgIcon(b,size){
+  return '<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:'+size+'px;height:'+size+'px;border-radius:50%;border:3px solid #0b4a8a;background:#e9f1f9;box-sizing:border-box;flex:none;">'
+    +'<svg viewBox="0 0 24 24" width="'+Math.round(size*.52)+'" height="'+Math.round(size*.52)+'" fill="none" stroke="#0b4a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+b.d+'</svg></span>';
+}
+function _bdgDay(at){ var d=new Date(at); return isNaN(d.getTime())?'':d.toLocaleDateString([],{ month:'short', day:'numeric' }); }
+function _bdgShort(p){ return csEsc((p.firstName||'')+(p.lastName?' '+String(p.lastName).charAt(0).toUpperCase()+'.':'')); }
+// The answer of any badge route, down to what a screen may draw.
+function _bdgList(v){
+  return (Array.isArray(v)?v:[]).filter(function(a){ return a&&typeof a==='object'&&hsBadgeOf(a.badge)&&typeof a.at==='number'; })
+    .map(function(a){ return { id:String(a.id||''), badge:a.badge, note:typeof a.note==='string'?a.note.slice(0,HS_BADGE_NOTE_MAX):'', at:a.at, season:String(a.season||'') }; })
+    .sort(function(a,b){ return b.at-a.at; });
+}
+// One player's badge case: this season's badges with a count, then every note, then past seasons.
+function hsBadgeCaseHtml(list,season){
+  var now=list.filter(function(a){ return a.season===season; }), old=list.filter(function(a){ return a.season!==season; });
+  var tiles=function(l){
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px 6px;margin:6px 0;">'+HS_BADGES.map(function(b){
+      var n=l.filter(function(a){ return a.badge===b.key; }).length;
+      return n?'<div style="text-align:center;font-size:13px;font-weight:600;line-height:1.25;color:#13243A;">'+_bdgIcon(b,54)+'<div style="margin-top:5px;">'+csEsc(b.name)+(n>1?' x'+n:'')+'</div></div>':'';
+    }).join('')+'</div>';
+  };
+  var notes=now.filter(function(a){ return a.note; });
+  return (now.length?tiles(now):'<div style="font-size:14px;color:#5C6B7A;">No badges yet this season.</div>')
+    +(notes.length?'<div style="margin-top:8px;">'+notes.map(function(a){
+      return '<div style="padding:8px 0;border-top:1px solid #E6EBF0;font-size:14px;line-height:1.45;color:#13243A;overflow-wrap:anywhere;"><b>'+csEsc(hsBadgeOf(a.badge).name)+'</b> <span style="color:#5C6B7A;font-size:13px;">'+csEsc(_bdgDay(a.at))+'</span><br>'+csEsc(a.note)+'</div>';
+    }).join('')+'</div>':'')
+    +(old.length?'<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:14px;font-weight:600;color:#13243A;min-height:32px;">Past seasons</summary>'+tiles(old)+'</details>':'');
+}
+
+// ---- demo ----
+function _bdgDemoAll(){
+  if(!_bdgDemo){
+    var ago=function(n){ return Date.now()-n*86400000; }, s='2026';
+    _bdgDemo={
+      sd01:[{ id:'bgdemo001', badge:'server', note:'Four aces in the first set. That serve set up the whole dual.', at:ago(2), season:s },{ id:'bgdemo002', badge:'voice', note:'You called every ball in the third set. Keep it up.', at:ago(9), season:s },{ id:'bgdemo003', badge:'server', note:'', at:ago(16), season:s }],
+      sd02:[{ id:'bgdemo004', badge:'dig', note:'Nothing hit the sand on your side today.', at:ago(2), season:s },{ id:'bgdemo005', badge:'teammate', note:'', at:ago(12), season:s }],
+      sd03:[{ id:'bgdemo006', badge:'wall', note:'', at:ago(9), season:s }],
+      sd05:[{ id:'bgdemo007', badge:'levelup', note:'Your passing is a different level from January.', at:ago(5), season:s }],
+      sd09:[{ id:'bgdemo008', badge:'bounce', note:'Lost the first set by ten and won the match.', at:ago(9), season:s }]
+    };
+  }
+  return _bdgDemo;
+}
+// The demo's answer to a parent: Suzie's own badges, notes included.
+function hsBadgesDemoFor(pid){ return csCopy(_bdgDemoAll()[pid]||[]); }
+function _bdgDemoPost(path,body){
+  var all=_bdgDemoAll(), ok=function(j){ return Promise.resolve({ ok:true, kind:'ok', j:Object.assign({ ok:true },csCopy(j)) }); };
+  if(path==='/hs/player/badges'){
+    var on=!(_hsPriv.demo&&_hsPriv.demo.sw&&_hsPriv.demo.sw.teammatesSeeBadges===false);
+    var team=(D.players||[]).filter(function(p){ return p.id!==body.pid&&(all[p.id]||[]).length; }).map(function(p){
+      return { name:(p.firstName||'')+' '+String(p.lastName||'').charAt(0)+'.', badges:HS_BADGES.map(function(b){ return { badge:b.key, count:all[p.id].filter(function(a){ return a.badge===b.key; }).length }; }).filter(function(x){ return x.count; }) };
+    });
+    return ok({ season:'2026', mine:all[body.pid]||[], team:on?team:null });
+  }
+  if(body.op==='give'){
+    var a={ id:body.id, badge:body.badge, note:body.note||'', at:Date.now(), season:'2026' };
+    (all[body.pid]=all[body.pid]||[]).unshift(a); return ok({ award:a });
+  }
+  if(body.op==='take'){ all[body.pid]=(all[body.pid]||[]).filter(function(x){ return x.id!==body.id; }); return ok({}); }
+  return ok({ season:'2026', badges:all });
+}
+
+// ---- coach ----
+function hsBadgesCall(body){
+  return SC.demoMode?_bdgDemoPost('/hs/coach/badges',body):csWorkerPost('/hs/coach/badges',Object.assign({ dbRoot:DB_ROOT, coach:_hsCoachToken() },body));
+}
+function hsBadgesLoad(force){
+  if(!hsBadgesOn()||currentRole!=='coach'||_bdg.busy) return Promise.resolve(false);
+  if(!force&&_bdg.at&&Date.now()-_bdg.at<HS_BADGE_STALE_MS) return Promise.resolve(false);
+  _bdg.busy=true; _bdg.at=Date.now();
+  return hsBadgesCall({ op:'list' }).then(function(res){
+    _bdg.busy=false;
+    if(currentRole!=='coach') return false;
+    if(res.ok){
+      _bdg.all={}; _bdg.season=String(res.j.season||''); _bdg.fail='';
+      Object.keys(res.j.badges||{}).forEach(function(pid){ _bdg.all[pid]=_bdgList(res.j.badges[pid]); });
+    } else _bdg.fail=res.kind==='signin'?'Your coach sign-in ended. Sign in again to see badges.':'Badges could not load.';
+    hsBadgesCard(); hsBadgesPaint();
+    return !!res.ok;
+  });
+}
+function hsBadgesClear(){
+  _bdg={ all:null, season:'', at:0, busy:false, fail:'', pid:'', pick:'', note:'', msg:'', saving:false };
+  _bdgP={ pid:'', mine:null, team:null, season:'', at:0, busy:false, fail:false };
+  ['hs-badges-card','cpm-badges','pp-badges'].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML=''; });
+}
+function _bdgMine(pid,all){ return ((_bdg.all||{})[pid]||[]).filter(function(a){ return all||a.season===_bdg.season; }); }
+// The roster page: how many are out, and who has none yet. Only a coach ever sees this.
+function hsBadgesCard(){
+  var el=document.getElementById('hs-badges-card'); if(!el) return;
+  if(!hsBadgesOn()||currentRole!=='coach'||!(D.players||[]).length){ el.innerHTML=''; return; }
+  var open='<div class="card"><div class="card-title"><span class="bar"></span> 🏅 Badges</div>';
+  if(!_bdg.all){ el.innerHTML=open+'<div style="font-size:14px;color:var(--gray);">'+(_bdg.fail?csEsc(_bdg.fail)+' <button type="button" class="btn btn-secondary btn-small" onclick="hsBadgesLoad(true)">Try again</button>':'Loading badges...')+'</div></div>'; return; }
+  var team=D.players.filter(function(p){ return p&&p.id&&p.active!==false; }).slice().sort(_cmpLast), given=0;
+  var none=team.filter(function(p){ var n=_bdgMine(p.id).length; given+=n; return !n; });
+  el.innerHTML=open+'<p style="font-size:14px;color:var(--gray);line-height:1.5;margin-bottom:10px;">Recognize a player for a skill or for how they compete. They see it in the app, and so do their parents.</p>'
+    +'<label for="hs-badge-player" style="display:block;font-size:14px;font-weight:700;color:var(--charcoal);margin-bottom:6px;">Give a badge to</label>'
+    +'<select id="hs-badge-player" class="form-select" style="width:100%;min-height:44px;margin-bottom:12px;" onchange="if(this.value){ var v=this.value; this.value=\'\'; hsBadgesOpen(v); }"><option value="">Choose a player</option>'
+    +team.map(function(p){ return '<option value="'+csEsc(p.id)+'">'+csEsc((p.firstName||'')+' '+(p.lastName||''))+'</option>'; }).join('')+'</select>'
+    +'<div style="font-size:14px;color:var(--charcoal);"><b>'+given+'</b> given this season. '+(none.length?none.length+(none.length===1?' player has':' players have')+' no badge yet:':'Every player has at least one.')+'</div>'
+    +(none.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">'+none.map(function(p){ return '<button type="button" class="btn btn-secondary btn-small" style="min-height:40px;" onclick="hsBadgesOpen(\''+csEsc(p.id)+'\')">'+_bdgShort(p)+'</button>'; }).join('')+'</div><div style="font-size:13px;color:var(--gray);margin-top:6px;">Only coaches see this list.</div>':'')+'</div>';
+}
+function hsBadgesOpen(pid){ coachOpenPlayer(pid); var m=document.getElementById('coach-player-modal'); if(m) m.scrollTop=0; }
+// The player card: what they have, then the eight to pick from.
+function hsBadgesModal(pid){
+  if(!hsBadgesOn()) return;
+  if(_bdg.pid!==pid){ _bdg.pid=pid; _bdg.pick=''; _bdg.note=''; var el=document.getElementById('cpm-badges'); if(el) el.innerHTML=''; }   // the last player's note goes with them
+  _bdg.msg='';
+  hsBadgesPaint(); hsBadgesLoad(false);
+}
+function hsBadgesPaint(){
+  var el=document.getElementById('cpm-badges'), pid=_bdg.pid, p=pid?gP(pid):null; if(!el) return;
+  if(!hsBadgesOn()||currentRole!=='coach'||!p){ el.innerHTML=''; return; }
+  var typed=document.getElementById('bdg-note'); if(typed) _bdg.note=typed.value;
+  var h='<div style="font-family:\'Bebas Neue\';font-size:16px;letter-spacing:1px;color:var(--gray);margin-bottom:8px;">🏅 Badges</div>';
+  if(!_bdg.all){ el.innerHTML=h+'<div style="font-size:14px;color:var(--gray);">'+(_bdg.fail?csEsc(_bdg.fail)+' <button type="button" class="btn btn-secondary btn-small" onclick="hsBadgesLoad(true)">Try again</button>':'Loading badges...')+'</div>'; return; }
+  var mine=_bdgMine(pid), first=csEsc(p.firstName||'This player'), pick=hsBadgeOf(_bdg.pick);
+  h+=mine.length?mine.map(function(a){
+    var b=hsBadgeOf(a.badge);
+    return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-lighter);">'+_bdgIcon(b,36)
+      +'<div style="flex:1;min-width:0;font-size:14px;color:var(--charcoal);overflow-wrap:anywhere;"><b>'+csEsc(b.name)+'</b> <span style="color:var(--gray);font-size:13px;">'+csEsc(_bdgDay(a.at))+'</span>'+(a.note?'<div>'+csEsc(a.note)+'</div>':'')+'</div>'
+      +'<button type="button" class="btn btn-secondary btn-small" style="min-height:40px;" onclick="hsBadgeTake(\''+csEsc(a.id)+'\')"'+(_bdg.saving?' disabled':'')+'>Take back</button></div>';
+  }).join(''):'<div style="font-size:14px;color:var(--gray);">'+first+' has no badge yet this season.</div>';
+  h+='<div style="font-size:14px;font-weight:700;color:var(--charcoal);margin:14px 0 8px;">Give '+first+' a badge</div>'
+    +'<div role="group" aria-label="Badges" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;align-items:start;">'+HS_BADGES.map(function(b){
+      var on=b.key===_bdg.pick;
+      return '<button type="button" id="bdg-'+b.key+'" aria-pressed="'+on+'" onclick="hsBadgePick(\''+b.key+'\')" style="background:'+(on?'#FFF6DF':'transparent')+';border:2px solid '+(on?'#C98A00':'transparent')+';border-radius:10px;padding:8px 2px;cursor:pointer;text-align:center;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.2;color:#13243A;">'+_bdgIcon(b,46)+'<span style="display:block;margin-top:5px;">'+csEsc(b.name)+'</span></button>';
+    }).join('')+'</div>';
+  if(pick) h+='<div style="font-size:14px;color:var(--charcoal);margin:10px 0 8px;"><b>'+csEsc(pick.name)+':</b> '+csEsc(pick.why)+'.</div>'
+    +'<label for="bdg-note" style="display:block;font-size:14px;font-weight:700;color:var(--charcoal);margin-bottom:4px;">Add a note (optional)</label>'
+    +'<textarea id="bdg-note" class="form-input" rows="2" maxlength="'+HS_BADGE_NOTE_MAX+'" placeholder="What did '+first+' do well?" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;">'+csEsc(_bdg.note)+'</textarea>'
+    +'<div style="font-size:13px;color:var(--gray);line-height:1.5;margin:4px 0 10px;">'+(hsIsUnder13(pid)?'Their confirmed parents see the badge and the note.':first+' and their confirmed parents see the badge and the note.')+' Teammates never see the note. Leave out health and injuries.</div>'
+    +'<button type="button" class="btn btn-primary" style="width:100%;min-height:46px;" onclick="hsBadgeGive()"'+(_bdg.saving?' disabled':'')+'>'+(_bdg.saving?'Saving...':'Give the badge')+'</button>';
+  h+='<div id="bdg-msg" role="status" aria-live="polite" style="font-size:14px;font-weight:600;color:var(--charcoal);margin-top:8px;">'+csEsc(_bdg.msg)+'</div>';
+  el.innerHTML=h;
+}
+function hsBadgePick(k){ if(_bdg.saving) return; _bdg.pick=_bdg.pick===k?'':k; _bdg.msg=''; hsBadgesPaint(); var b=document.getElementById('bdg-'+k); if(b&&b.focus) b.focus(); }
+function hsBadgeGive(){
+  var pid=_bdg.pid, b=hsBadgeOf(_bdg.pick), p=gP(pid); if(!b||!p||_bdg.saving||!_bdg.all) return Promise.resolve(false);
+  var t=document.getElementById('bdg-note'), note=((t?t.value:_bdg.note)||'').trim().slice(0,HS_BADGE_NOTE_MAX);
+  if(_bdgMine(pid,true).some(function(a){ return a.badge===b.key&&Date.now()-a.at<HS_BADGE_AGAIN_MS; })){
+    _bdg.msg=(p.firstName||'This player')+' got '+b.name+' in the last 7 days. Pick a different one.'; hsBadgesPaint(); return Promise.resolve(false);
+  }
+  var id=gi('bg').toLowerCase().replace(/[^a-z0-9]/g,'');   // one id for every retry, so a badge is given once
+  _bdg.saving=true; _bdg.note=note; _bdg.msg=''; hsBadgesPaint();
+  var s=_bdg;
+  return csSave(function(){ return hsBadgesCall({ op:'give', pid:pid, id:id, badge:b.key, note:note }); },{ onSignin:function(){ csBarShow('Badge not given: your coach sign-in ended. Sign in again.',false); } }).then(function(res){
+    s.saving=false;
+    if(_bdg!==s) return !!res.ok;
+    if(!res.ok){ hsBadgesPaint(); return false; }
+    s.all[pid]=_bdgList([res.j.award].concat((s.all[pid]||[]).filter(function(a){ return a.id!==id; })));
+    if(s.pid===pid){ s.pick=''; s.note=''; var el=document.getElementById('bdg-note'); if(el) el.value=''; s.msg=b.name+' given to '+(p.firstName||'the player')+'.'; }
+    hsBadgesPaint(); hsBadgesCard();
+    return true;
+  });
+}
+function hsBadgeTake(id){
+  var pid=_bdg.pid, a=_bdgMine(pid,true).find(function(x){ return x.id===id; }); if(!a||_bdg.saving) return Promise.resolve(false);
+  if(!window.confirm('Take back '+hsBadgeOf(a.badge).name+'? It disappears for the player and their parents too.')) return Promise.resolve(false);
+  var s=_bdg; s.saving=true; s.msg=''; hsBadgesPaint();
+  return csSave(function(){ return hsBadgesCall({ op:'take', pid:pid, id:id }); },{ onSignin:function(){ csBarShow('Badge not taken back: your coach sign-in ended. Sign in again.',false); } }).then(function(res){
+    s.saving=false;
+    if(_bdg!==s) return !!res.ok;
+    if(res.ok){ s.all[pid]=(s.all[pid]||[]).filter(function(x){ return x.id!==id; }); if(s.pid===pid) s.msg='Badge taken back.'; }
+    hsBadgesPaint(); hsBadgesCard();
+    return !!res.ok;
+  });
+}
+
+// ---- player ----
+function hsPlayerBadgesLoad(force){
+  if(!hsBadgesOn()||currentRole!=='player'||!currentPlayerId) return Promise.resolve(false);
+  var pid=currentPlayerId;
+  if(_bdgP.pid!==pid) _bdgP={ pid:pid, mine:null, team:null, season:'', at:0, busy:false, fail:false };
+  var s=_bdgP;
+  if(s.busy||(!force&&s.at&&Date.now()-s.at<5*60000)) return Promise.resolve(false);
+  s.busy=true; s.at=Date.now();
+  return (SC.demoMode?_bdgDemoPost('/hs/player/badges',{ pid:pid }):csWorkerPost('/hs/player/badges',{ dbRoot:DB_ROOT, token:hsPlayerToken(), pid:pid })).then(function(res){
+    s.busy=false;
+    if(_bdgP!==s||currentRole!=='player') return false;
+    if(res.ok){ s.mine=_bdgList(res.j.mine); s.team=Array.isArray(res.j.team)?res.j.team:null; s.season=String(res.j.season||''); s.fail=false; } else s.fail=true;
+    hsPlayerBadgesRender(); return !!res.ok;
+  });
+}
+function hsPlayerBadgesRender(){
+  var el=document.getElementById('pp-badges'); if(!el) return;
+  if(!hsBadgesOn()||currentRole!=='player'||_bdgP.pid!==currentPlayerId){ el.innerHTML=''; return; }
+  var open='<div class="card"><div class="card-title"><span class="bar"></span> 🏅 My Badges</div>';
+  if(!_bdgP.mine){ el.innerHTML=_bdgP.fail?open+'<div style="font-size:14px;color:var(--gray);">Your badges could not load. <button type="button" class="btn btn-secondary btn-small" onclick="hsPlayerBadgesLoad(true)">Try again</button></div></div>':''; return; }
+  var team=(_bdgP.team||[]).map(function(t){
+    var bs=(Array.isArray(t.badges)?t.badges:[]).map(function(x){ var b=x&&hsBadgeOf(x.badge); return b?csEsc(b.name)+(x.count>1?' x'+(+x.count):''):''; }).filter(Boolean);
+    return bs.length?'<div style="padding:7px 0;border-top:1px solid var(--gray-lighter);font-size:14px;color:var(--charcoal);overflow-wrap:anywhere;"><b>'+csEsc(t.name)+'</b> '+bs.join(', ')+'</div>':'';
+  }).join('');
+  el.innerHTML=open+(_bdgP.mine.length?'<div style="font-size:13px;color:var(--gray);">From your coach. Only you, your parents and your coaches see the notes.</div>':'')
+    +hsBadgeCaseHtml(_bdgP.mine,_bdgP.season)
+    +(team?'<details style="margin-top:8px;"'+(el.querySelector&&el.querySelector('details[data-team][open]')?' open':'')+' data-team="1"><summary style="cursor:pointer;font-size:14px;font-weight:600;color:var(--charcoal);min-height:32px;">Teammates\' badges this season</summary>'+team+'</details>':'')+'</div>';
+}
+
+// ---- parent ----
+function pvBadgesHtml(c,first){
+  if(!Array.isArray(c.badges)) return '';   // a worker that does not send them yet
+  return '<div class="pv-card" id="pv-badges"><div class="pv-label">Badges from the coach</div>'+hsBadgeCaseHtml(_bdgList(c.badges),String(c.seasonId||''))+'</div>';
+}
+// ===== HS BADGES END =====
 
 // Average ONLY assessed (>0) scores per skill. A 0 means unassessed and is
 // never counted. A skill with zero assessed players gets avg null and is
