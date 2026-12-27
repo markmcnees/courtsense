@@ -144,6 +144,14 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .ev-meta{font-size:12px;color:var(--gray);margin-top:3px;}
 .badge{font-family:'Bebas Neue';font-size:10px;letter-spacing:1px;padding:3px 8px;border-radius:4px;white-space:nowrap;}
 .amb-badge{display:inline-block;font-family:'Bebas Neue';font-size:14px;letter-spacing:1px;line-height:1;padding:5px 9px 4px;border-radius:4px;background:#F2B22E;color:#082A4F;white-space:nowrap;margin:4px 0;}
+.bdg-row{display:flex;flex-wrap:wrap;gap:14px 6px;margin-top:10px;}
+.bdg{width:calc(33.333% - 4px);text-align:center;}
+.bdg-pic{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;border:3px solid #217F7F;background:#E3F1F0;color:#176060;display:flex;align-items:center;justify-content:center;}
+.bdg-pic svg{width:28px;height:28px;}
+.bdg-pic.coach{border-color:#0E4A84;background:#E8F0F8;color:#0E4A84;}
+.bdg-pic.gold{border-color:#C48A0A;background:#FDF3DA;color:#7A5200;}
+.bdg-name{font-size:14px;font-weight:700;line-height:1.25;color:var(--ink);}
+.bdg-why{font-size:13px;line-height:1.3;color:#4b5563;margin-top:2px;}
 .badge-in{background:var(--win-bg);color:var(--win);}
 .badge-wait{background:var(--wait-bg);color:var(--wait);}
 .game{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--sand-border);}
@@ -307,6 +315,16 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
         <div id="amb-games-list"></div>
         <div class="err" id="amb-checkin-err"></div>
       </div>
+    </section>
+
+    <!-- BADGES: pickup badges CourtSense counts, badges a high school coach gave (names and
+         counts, never a note), and the Founding Ambassador badge. All of it comes from the
+         worker's /pickup/badges/mine and is set as text. -->
+    <section class="section" id="bdg-card" style="display:none;">
+      <h3>Your badges</h3>
+      <div id="bdg-earned" class="bdg-row"></div>
+      <div id="bdg-next"></div>
+      <p class="help" id="bdg-who" style="font-size:14px;margin-top:12px;"></p>
     </section>
 
     <!-- 1) RATING CARD -->
@@ -2062,8 +2080,62 @@ async function onLogin(player){
   // user. Read-only; defensive (unrated players hit the empty state, not an error).
   loadOverview();
   loadAmbassador();
+  loadBadges();
   maybeShowWelcome(player);
   maybeOpenTab();
+}
+
+// ── Badges ───────────────────────────────────────────────────────────────────
+// The worker counts the games and decides what is earned; this page only draws its answer.
+// With no answer the card stays hidden.
+const BDG_ICONS = {
+  game: '<circle cx="12" cy="12" r="9"/><path d="M12 3c3 3 4 6 4 9M21 12c-4 1-8 0-11-3M5 18c1-4 4-7 8-8"/>',
+  regular: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  rated: '<path d="M4 20V13M10 20V9M16 20V4M21 20H3"/>',
+  host: '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/>',
+  weekly: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"/>',
+  faces: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M18 8v6M15 11h6"/>',
+  star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"/>'
+};
+function bdgIcon(id){
+  if(/^host/.test(id)) return BDG_ICONS.host;
+  if(/^regular/.test(id)) return BDG_ICONS.regular;
+  if(id === 'game1') return BDG_ICONS.game;
+  return Object.prototype.hasOwnProperty.call(BDG_ICONS, id) ? BDG_ICONS[id] : BDG_ICONS.star;
+}
+function bdgEl(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; }
+function bdgTile(kind, id, name, why){
+  const t = bdgEl('div', 'bdg'), pic = bdgEl('div', 'bdg-pic' + (kind ? ' ' + kind : ''));
+  pic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + bdgIcon(id) + '</svg>';
+  t.appendChild(pic);
+  t.appendChild(bdgEl('div', 'bdg-name', name));
+  t.appendChild(bdgEl('div', 'bdg-why', why));
+  return t;
+}
+function bdgShow(j){
+  const row = $('bdg-earned'), next = $('bdg-next'), coach = j.coach || [];
+  row.textContent = ''; next.textContent = '';
+  if(j.founding) row.appendChild(bdgTile('gold', 'star', 'Founding Ambassador', 'Brings new players to CourtSense'));
+  j.earned.forEach(function(b){ row.appendChild(bdgTile('', b.id, b.name, b.why)); });
+  coach.forEach(function(b){ row.appendChild(bdgTile('coach', 'star', b.name + (b.count > 1 ? ' x' + b.count : ''), 'From your coach')); });
+  row.style.display = row.children.length ? '' : 'none';
+  j.next.forEach(function(n){
+    const l = bdgEl('div', 'amb-bar-lbl');
+    l.appendChild(bdgEl('span', '', 'Next: ' + n.name));
+    l.appendChild(bdgEl('strong', '', n.have + ' of ' + n.need + ' ' + n.unit));
+    const tr = bdgEl('div', 'amb-track'), f = bdgEl('div', 'amb-fill');
+    f.style.width = Math.round(100 * Math.min(n.have, n.need) / n.need) + '%';
+    tr.appendChild(f); next.appendChild(l); next.appendChild(tr);
+  });
+  $('bdg-who').textContent = (j.shown ? 'Your top hosting badge shows beside your name on games you host.' : 'Only you see these pickup badges.')
+    + ' A pickup game counts a few hours after it starts, with 4 or more confirmed players who have a CourtSense account.';
+  $('bdg-card').style.display = '';
+}
+async function loadBadges(){
+  const token = ambToken();
+  if(!token) return;
+  const res = await ambPost('/pickup/badges/mine', { sessionToken: token });
+  if(res.status === 200 && res.j.ok && Array.isArray(res.j.earned) && Array.isArray(res.j.next)) bdgShow(res.j);
 }
 
 // ── Pickup Ambassador ────────────────────────────────────────────────────────

@@ -262,6 +262,8 @@
     return demo.pollView(ME.id, now);
   });
   R('POST', /^\/pickup\/poll\/mine$/, function(){ return { ok: true, polls: [demo.pollMineRow(ME.id, Date.now())] }; });
+  // Hosting badges beside a host's name.
+  R('GET', /^\/pickup\/badges\/hosts$/, function(){ return { ok: true, hosts: { demo_abby: 'Host 10', demo_carlos: 'Weekly Host', demo_dana: 'First Host', demo_gabe: 'Host 5', demo_jamie: 'Host 5' } }; });
   R('GET', /^\/pickup\/forecast$/, function(){ return { ok: false, code: 'demo_mode' }; });
   // A game joined or left, sign-ups and the like: nothing is sent, the page carries on.
   R('POST', /^\/pickup\/(game\/joined|game\/left|game\/cancel|series\/joined|spot-filled-notify|offer-notify|ask-notify|ask-answered-notify|invite-notify|series-changed|partner-accept-notify|game-area)$/, function(){ return { ok: true, demo: true }; });
