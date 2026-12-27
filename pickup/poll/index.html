@@ -121,10 +121,12 @@
   #ts-box{margin:6px 0 12px;min-height:65px;}
   footer{text-align:center;color:var(--slate);font-size:13px;padding:0 16px 28px;}
   footer a{color:var(--link);}
+  .cs-back{margin-left:auto;}
+  .cs-brandbar{padding-top:6px;padding-bottom:6px;}
 </style>
 </head>
 <body>
-<div class="cs-brandbar"><a class="cs-wordmark" id="brand-home" href="https://courtsense.app/">CourtSense</a><a class="cs-back" id="back-pickup" href="/pickup/">Back to Pickup</a></div>
+<div class="cs-brandbar"><a class="cs-wordmark" id="brand-home" href="https://courtsense.app/">CourtSense</a><a class="cs-back" id="back-pickup" href="/pickup/">Back to Pickup</a><span id="cs-nav" style="color:#fff;"></span></div>
 <div class="hero">
   <h1 id="hero-title">Pickup poll</h1>
   <p id="hero-sub">Pick every time that works for you.</p>
@@ -1522,5 +1524,6 @@ window.csPollDirections=function(loc){
   });
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

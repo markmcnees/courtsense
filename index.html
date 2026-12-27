@@ -337,6 +337,8 @@ footer a:hover{text-decoration:underline;}
   .intro p{font-size:13px;line-height:1.5;}
   .oneprofile{order:5;font-size:13px;line-height:1.5;margin-top:18px;}
 }
+.acct-link#acct-link{right:104px;}
+@media (max-width:359px){.acct-link#acct-link{right:58px;}}
 </style>
 <script type="application/ld+json">
 {
@@ -364,6 +366,7 @@ footer a:hover{text-decoration:underline;}
 </head>
 <body>
 
+<span data-cs-nav="corner" style="color:#082A4F;"></span>
 <nav class="help-links" aria-label="Help"><a href="/videos/" class="acct-link">How-to videos</a><a href="/faq/" class="acct-link">FAQ</a></nav>
 <a href="/community/profile/" class="acct-link" id="acct-link">Sign in</a>
 
@@ -421,8 +424,7 @@ footer a:hover{text-decoration:underline;}
 </footer>
 
 <script src="/signup-source.js?v=ceb113de"></script>
-<script>window.COURTSENSE_NAV = { render: false };</script>
-<script src="/nav.js?v=478a7a31"></script>
+<script src="/nav.js"></script>
 <script>
 // Signed-in label only: the profile page does the real sign-in check.
 try { CourtSenseNav.applyAccountLink(document.getElementById('acct-link')); } catch(e){}

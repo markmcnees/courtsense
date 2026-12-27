@@ -116,7 +116,7 @@ header{background:#111;padding:11px 16px;display:flex;align-items:center;gap:10p
 <header>
   <div><div class="logo"><a href="/" style="color:inherit;text-decoration:none;cursor:pointer;" aria-label="CourtSense home">Court<span>Sense</span> IQ</a></div><div class="logo-sub">Beach Volleyball · Level 1</div></div>
   <div class="hdr-spc"></div>
-  <div class="score-badge"><div class="snum" id="score-display">0</div><div class="slbl">pts</div></div>
+  <div class="score-badge"><div class="snum" id="score-display">0</div><div class="slbl">pts</div></div><span id="cs-nav" data-cs-nav="icon" style="color:#fff;"></span>
 </header>
 <div class="level-strip"><div class="lpip"></div>LEVEL 1: FUNDAMENTALS<div class="lpip off" style="margin-left:6px"></div><div class="lpip off"></div></div>
 <div class="prog-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
@@ -1040,5 +1040,6 @@ window.addEventListener('resize',()=>{
 
 renderQuestion();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

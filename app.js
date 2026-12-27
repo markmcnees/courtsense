@@ -271,7 +271,7 @@ const AUTH_WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev'
 // the version of THIS file, not the shell's ?v= cache-buster, so a stale cached
 // app.js still reports its own real version.
 // DO NOT EDIT BY HAND: any manual value is overwritten on the next deploy.
-const APP_VERSION='1.1.294';
+const APP_VERSION='1.1.295';
 
 // ============================================================
 // DEMO FIXTURE (only consumed when SC.demoMode === true)
@@ -1858,7 +1858,7 @@ body.demo #athlete-overlay>div{padding-bottom:150px !important;}
   .login-pin-dots{gap:18px;margin:24px 0;}
   .login-toggle-btn{padding:12px 6px;font-size:14px;}
   .login-btn{padding:16px;font-size:20px;}
-  .header-username{font-size:12px;}
+  .header-username{display:none;} /* the row holds Sun, Logout and the menu */
   /* Player portal: sticky bottom tab bar */
   .pp-tab-bar{position:sticky;bottom:0;z-index:50;border-radius:0;
     padding:4px;background:var(--white);
@@ -1891,7 +1891,9 @@ body.demo #athlete-overlay>div{padding-bottom:150px !important;}
 ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Demo club. All data is made up. Nothing saves.</div>' : '<div class="demo-banner">DEMO DATA · '+SC.schoolName+' · Nothing saves · Refresh to reset</div>') : ''}
 <!-- LOGIN SCREEN -->
 <div class="login-overlay" id="login-overlay">
-  <div class="login-box">
+  <div class="login-box" style="position:relative;">
+    <!-- The site's shared menu (/nav.js, loaded by the shell after this file) fills each data-cs-nav slot. -->
+    <span data-cs-nav="corner" style="color:var(--charcoal);"></span>
     <div class="login-logo" style="flex-direction:column;align-items:center;gap:6px;">${logoHTML('cs-logo-login',LOGO_H,SC.logoAlt,'')}<span>${SC.displayName}</span></div>
     <div class="login-sub" id="login-season">${csSeasonLabel()}</div>
     ${SC.demoMode ? '<div class="demo-creds-inline">'+COACH_LABEL+' PIN: <strong>1234</strong><span class="sep"> · </span>Player password: <strong>'+SC.defaultPw+'</strong></div>' : ''}
@@ -2033,6 +2035,7 @@ ${SC.demoMode ? (DEMO_CLUB ? '<div class="demo-banner" id="demo-club-banner">Dem
       <span class="header-username" id="header-username"></span>
       ${csSunBtn('logout-btn','')}
       <button class="logout-btn" onclick="logout()">Logout</button>
+      <span data-cs-nav="icon" style="color:var(--on-red);"></span>
     </div>
   </div>
   <div class="tabs" id="tabs">
@@ -3011,6 +3014,7 @@ ${(HS_ACCOUNT_SIGNIN||_hsDemoOn())?'<div class="pv" id="parent-view" style="disp
     <select id="ca-team" style="display:none;"><option value="mine">My Sheet</option><option value="opponent">Opponent's Sheet</option></select>
     <div id="ca-preview" style="display:none;"></div>
     <div id="ca-result" style="margin-top:10px;"></div><div id="school-fans-overlay" style="display:none;position:fixed;inset:0;background:${fanHeaderBg()};z-index:10000;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+  <span data-cs-nav="corner" style="color:var(--on-red);"></span>
   <div style="max-width:480px;margin:0 auto;padding:16px 14px 40px;">
     <div style="text-align:center;padding:24px 0 12px;">
       <!-- The school logo always sits in a white circle, so any logo reads on any school color. -->
@@ -10147,7 +10151,7 @@ function pvTxtOff(i){ var s=parentState, c=s&&s.children[i]; if(c) pvSavePref(c,
 function pvRender(){
   var s=parentState, el=document.getElementById('parent-view'); if(!s||!el) return;
   var a=pvActive(), inChild=!!a&&(s.view==='team'||s.view==='child'||s.view==='settings');
-  var h='<div class="pv-bar"><a class="pv-home" id="pv-home" href="https://courtsense.app/">COURTSENSE</a><button class="pv-out" id="pv-signout" onclick="parentSignOut()">Sign out</button></div>';
+  var h='<div class="pv-bar"><a class="pv-home" id="pv-home" href="https://courtsense.app/">COURTSENSE</a><button class="pv-out" id="pv-signout" onclick="parentSignOut()">Sign out</button><span data-cs-nav="icon" style="color:#fff;"></span></div>';
   if(inChild&&(s.children.length>=2||(s.former&&s.former.length))){
     h+='<div class="pv-strip"><span>'+pvEsc(pvName(a))+' · '+pvEsc(a.schoolName)+'</span><button class="pv-switch" id="pv-switch" onclick="pvShow(\'players\')">Switch player</button></div>';
   }
@@ -10164,6 +10168,7 @@ function pvRender(){
     h+='<nav class="pv-nav">'+tab('team','Team','pv-nav-team')+tab('child',pvEsc(a.firstName||'My player'),'pv-nav-child')+tab('settings','Settings','pv-nav-settings')+'</nav>';
   }
   el.innerHTML=h;
+  if(window.CourtSenseNav) CourtSenseNav.mount(el); // each redraw makes a new menu slot
 }
 function pvPlayersHtml(s){
   var h='<h1 class="pv-h1">Your players</h1>';

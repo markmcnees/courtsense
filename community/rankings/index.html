@@ -297,6 +297,7 @@ body.noscroll{overflow:hidden;}
 @media(max-width:420px){
   .hdr-wordmark{display:none;}
 }
+@media (max-width:479px){.hdr-login{display:none;}}
 </style>
 </head>
 <body>
@@ -309,6 +310,7 @@ body.noscroll{overflow:hidden;}
   <nav class="hdr-nav">
     <a class="hdr-login" href="/community/profile/">Log in</a>
     <a class="hdr-cta" href="/community/signup/">Sign up</a>
+    <span id="cs-nav" style="color:#082A4F;"></span>
   </nav>
 </header>
 
@@ -580,5 +582,6 @@ initHow();
 initFB();
 </script>
 
+<script src="/nav.js"></script>
 </body>
 </html>

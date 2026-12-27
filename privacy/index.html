@@ -38,6 +38,7 @@ footer{text-align:center;font-size:14px;color:var(--slate);padding:24px 16px 32p
 footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;}
 footer a:hover{text-decoration:underline;}
 @media (min-width:600px){h1{font-size:48px;}.card{padding:22px 24px;}}
+.hdr-inner{justify-content:space-between;}
 </style>
 </head>
 <body>
@@ -45,6 +46,7 @@ footer a:hover{text-decoration:underline;}
 <div class="hdr">
   <div class="hdr-inner">
     <a href="/" class="brand"><img src="/logo.png" alt="" onerror="this.style.display='none'"><span>CourtSense</span></a>
+    <span id="cs-nav" style="color:#fff;"></span>
   </div>
 </div>
 
@@ -127,5 +129,6 @@ footer a:hover{text-decoration:underline;}
   <br><a href="/">Home</a><a href="/privacy/">Privacy</a><a href="/sms-terms/">Text Terms</a>
 </footer>
 
+<script src="/nav.js"></script>
 </body>
 </html>

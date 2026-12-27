@@ -187,6 +187,17 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
 .lc-text{font-size:14px;color:var(--black);white-space:pre-wrap;word-break:break-word;}
 .lc-del{margin-top:8px;background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;font-family:'Bebas Neue';font-size:11px;letter-spacing:1px;padding:5px 10px;cursor:pointer;}
 .lc-count.over{color:var(--loss);font-weight:700;}
+/* Phone: title, profile and menu on the first row; chat, sides and pickup on the second. */
+.hdr-top{flex-wrap:wrap;gap:10px;}
+.hdr-right{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.hdr-acct{display:flex;align-items:center;gap:8px;}
+.hdr-right .pickup-btn,.hdr-right #lc-btn{white-space:nowrap;}
+@media (max-width:767px){
+  .hdr-acct{margin-left:auto;}
+  .hdr-right{order:3;flex:1 0 100%;justify-content:space-between;gap:6px;margin:0;}
+  .hdr-right .pickup-btn,.hdr-right #lc-btn{padding:8px 10px !important;letter-spacing:1px !important;}
+  .side-btn{padding:7px 12px;letter-spacing:1.2px;}
+}
 </style>
 <style>.cs-demo-banner{position:fixed;top:0;left:0;right:0;z-index:100001;background:#f59e0b;color:#1a1a1a;text-align:center;padding:8px 12px;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;line-height:1.3;}body{padding-top:34px !important;}</style><style>#lc-btn{display:none !important;}</style>
 </head>
@@ -206,11 +217,12 @@ select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:im
         <button class="side-btn on" id="btn-k" onclick="switchSide('kings')">Kings</button>
         <button class="side-btn" id="btn-q" onclick="switchSide('queens')">Queens</button>
       </div>
-      <button id="profile-btn" onclick="location.href='/demo/profile/'" title="My Profile" style="background:rgba(0,0,0,.25);border:none;color:#fff;width:36px;height:36px;border-radius:18px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.42 0-8 2.69-8 6v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1c0-3.31-3.58-6-8-6z"/></svg></button>
+      <a class="pickup-btn" href="/demo/pickup/" title="Launch one-day pickup tournament">Pickup Games</a>
     </div>
-  </div>
-  <div class="hdr-sub" style="display:flex;justify-content:flex-end;margin-bottom:10px;">
-    <a class="pickup-btn" href="/demo/pickup/" title="Launch one-day pickup tournament">Pickup Games</a>
+    <div class="hdr-acct">
+      <button id="profile-btn" onclick="location.href='/demo/profile/'" title="My Profile" style="background:rgba(0,0,0,.25);border:none;color:#fff;width:36px;height:36px;border-radius:18px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.42 0-8 2.69-8 6v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1c0-3.31-3.58-6-8-6z"/></svg></button>
+      <span id="cs-nav" style="color:#fff;"></span>
+    </div>
   </div>
   <div class="tabs">
     <button class="tab on" data-tab="standings">Standings</button>
@@ -572,5 +584,6 @@ window.LEAGUE_CONFIG = {
     <button class="btn btn-p btn-w" style="margin-top:16px;" onclick="saveEditCourt()">✅ Save Changes</button>
   </div>
 </div>
+<script src="/nav.js"></script>
 </body>
 </html>

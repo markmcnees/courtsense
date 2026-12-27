@@ -135,11 +135,12 @@
   .places b{color:var(--accent);display:inline-block;min-width:44px;}
   .foot{text-align:center;padding:4px 16px 36px;font-size:14px;color:var(--slate);}
   .foot a{color:var(--accent);font-weight:700;text-decoration:none;}
+  .hero{padding-top:58px;}
 </style>
 </head>
 <body>
 
-<header class="hero">
+<header class="hero"><span data-cs-nav="corner" style="color:#fff;"></span>
   <div class="eyebrow" id="club-name">&nbsp;</div>
   <h1 id="t-name">Tournament</h1>
   <div class="when" id="t-when"></div>
@@ -2089,5 +2090,6 @@ function init(){
 }
 cpStart('live.html', init);
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

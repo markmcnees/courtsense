@@ -65,10 +65,11 @@ footer{text-align:center;font-size:14px;color:var(--slate);padding:20px 16px 32p
 footer a{color:var(--navy);font-weight:600;text-decoration:none;margin:0 6px;display:inline-block;padding:8px 0;}
 footer .season{display:block;font-size:16px;}
 @media (max-width:480px){.checks{grid-template-columns:1fr;}.row{flex-direction:column;gap:0;}h1{font-size:34px;}}
+.hdr-inner{justify-content:space-between;}
 </style>
 </head>
 <body>
-<div class="hdr"><div class="hdr-inner"><a href="https://courtsense.app/" class="brand"><img src="/logo.png" alt=""><span>CourtSense</span></a></div></div>
+<div class="hdr"><div class="hdr-inner"><a href="https://courtsense.app/" class="brand"><img src="/logo.png" alt=""><span>CourtSense</span></a><span id="cs-nav" style="color:#fff;"></span></div></div>
 <div class="progress" id="progress"><p id="progress-text">0 of 10 sections started</p><div class="bar"><div class="fill" id="progress-fill"></div></div></div>
 
 <main>
@@ -421,5 +422,6 @@ footer .season{display:block;font-size:16px;}
   loadCheck();
 })();
 </script>
+<script src="/nav.js"></script>
 </body>
 </html>

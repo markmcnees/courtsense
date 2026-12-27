@@ -356,6 +356,7 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5;padding-top:12px;}
 @media(max-width:420px){
   .hdr-wordmark{display:none;}
 }
+@media (max-width:479px){.hdr-login{display:none;}}
 </style>
 </head>
 <body>
@@ -368,6 +369,7 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5;padding-top:12px;}
   <nav class="hdr-nav">
     <a class="hdr-login" id="hdr-login" href="/community/profile/">Log in</a>
     <a class="hdr-cta" id="hdr-signup" href="/community/signup/">Sign up</a>
+    <span id="cs-nav" style="color:#082A4F;"></span>
   </nav>
 </header>
 
@@ -614,8 +616,7 @@ function submitFeedback(){
 
 initFB();
 </script>
-<script>window.COURTSENSE_NAV = { render: false };</script>
-<script src="/nav.js?v=478a7a31"></script>
+<script src="/nav.js"></script>
 <script>
 // Signed-in label only: the profile page does the real sign-in check.
 try {
