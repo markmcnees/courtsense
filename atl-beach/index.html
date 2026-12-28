@@ -48,7 +48,7 @@
   .msg{ padding:10px 12px; border-radius:8px; margin:0 0 12px; background:#FCEBE9; color:var(--red); font-weight:600; } .msg.ok{ background:#E6F3EB; color:var(--green); }
   label.f{ display:block; font-weight:600; margin:10px 0 4px; }
   input,select{ width:100%; min-height:46px; padding:10px; border:2px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
-  .two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; } .tier{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-bottom:8px; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; } .two>div{ display:flex; flex-direction:column; justify-content:flex-end; }
   :focus-visible{ outline:3px solid #F2B22E; outline-offset:2px; }
   .scroll{ overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:#fff; }
   table{ border-collapse:collapse; width:100%; font-size:13px; } th,td{ border:1px solid var(--line); padding:6px 4px; text-align:center; min-width:58px; height:34px; }
@@ -76,7 +76,28 @@ var FB = {
   hour: function(h){ return (h % 12 === 0 ? 12 : h % 12) + (h % 24 >= 12 ? ' PM' : ' AM'); },
   span: function(s, n){ return FB.hour(s) + ' to ' + FB.hour(s + n); },
   money: function(n){ return '$' + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(n)); },
-  price: function(s, percent, start, hours){ var t = 0; for(var h = start; h < start + hours; h++) t += h >= s.lateFrom ? s.rateLate : s.rateDay; return Math.round(t * percent) / 100; },
+  prime: function(s, date, h){ var d = new Date(date + 'T00:00:00Z').getUTCDay(); return d === 0 || d === 6 || h >= s.lateFrom; },
+  // The same sums as the worker's quote(), so the price on the button is the price booked.
+  quote: function(s, tier, left, date, start, hours, guests){
+    var court = 0, free = 0, included = 0;
+    for(var h = start; h < start + hours; h++){
+      if(!FB.prime(s, date, h)){ if(tier && free < left.free) free++; else court += s.rateDay; }
+      else if(tier && included < left.prime) included++;
+      else court += tier ? tier.extraPrime : s.rateLate;
+    }
+    var fee = tier && court === 0 ? guests * s.guestFee : 0;
+    return { court: court, guests: fee, price: Math.round((court + fee) * 100) / 100, free: free, included: included };
+  },
+  hrs: function(n){ return n + (n === 1 ? ' hour' : ' hours'); },
+  why: function(q, tier){
+    if(!tier) return '';
+    var out = [];
+    if(q.free) out.push(FB.hrs(q.free) + ' of free daytime');
+    if(q.included) out.push(FB.hrs(q.included) + ' of your included prime time');
+    if(q.court) out.push(FB.money(q.court) + ' for the court');
+    if(q.guests) out.push(FB.money(q.guests) + ' for guests');
+    return out.join(', ') + '.';
+  },
   free: function(v, start, hours){
     var out = [];
     for(var c = 1; c <= v.facility.courts; c++) if(!v.taken.some(function(t){ return t.courts.indexOf(c) >= 0 && start < t.end && t.start < start + hours; })) out.push(c);
@@ -101,7 +122,7 @@ var FB = {
 
 var WORKER = 'https://courtsense-email-worker.markmcnees-479.workers.dev', FACILITY = 'atl-beach';
 var FB_CONFIG = { apiKey:'AIzaSyC8Ue06XPvGXo1XTloewPvDRBWtK5tDAj8', authDomain:'leon-beach-volleyball.firebaseapp.com', databaseURL:'https://leon-beach-volleyball-default-rtdb.firebaseio.com', projectId:'leon-beach-volleyball' };
-var V = null, S = null, st = { tab: 'book', date: '', hours: 1, start: null, court: null, sure: '' }, busy = false, seq = 0;
+var V = null, S = null, st = { tab: 'book', date: '', hours: 1, guests: 0, start: null, court: null, sure: '' }, busy = false, seq = 0;
 function $(id){ return document.getElementById(id); }
 function token(){ try { return CourtSenseAuth.getSessionToken() || ''; } catch(e){ return ''; } }
 function say(text, ok){ var m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (ok ? ' ok' : '') + (text ? '' : ' hidden'); if(text) m.scrollIntoView({ block: 'nearest' }); }
@@ -143,16 +164,17 @@ function draw(){
 
 // ── booking ──────────────────────────────────────────────────
 function drawBook(){
-  var s = V.settings, me = V.me, percent = me ? me.percent : 100, ahead = me ? me.daysAhead : s.daysAhead, h = '';
+  var s = V.settings, me = V.me, tier = me ? me.tier : null, ahead = me ? me.daysAhead : s.daysAhead, h = '';
   if(me && me.bookings.length){
     h += '<section><h2>Your courts</h2>' + me.bookings.map(function(b){
       var x = FB.day(b.date), key = 'c' + b.id, pay = !b.paid && b.price > 0;
-      return '<div class="row"><b>' + x.dow + ', ' + x.md + ', ' + FB.span(b.start, b.hours) + '</b><br>Court ' + b.court + (b.price > 0 ? ' &middot; ' + (b.paid ? '<span class="good">Paid</span>' : '<span class="due">' + FB.money(b.price) + ' to pay</span>') : '')
+      return '<div class="row"><b>' + x.dow + ', ' + x.md + ', ' + FB.span(b.start, b.hours) + '</b><br>Court ' + b.court + (b.price > 0 ? ' &middot; ' + (b.paid ? '<span class="good">Paid</span>' : '<span class="due">' + FB.money(b.price) + ' to pay</span>') : '') + (b.included ? ' &middot; ' + FB.hrs(b.included) + ' of your prime time' : '') + (b.guests ? ' &middot; ' + b.guests + (b.guests === 1 ? ' guest' : ' guests') : '')
         + (b.gate.state === 'ready' ? '<div>Gate code</div><div class="code">' + FB.esc(b.gate.code) + '</div>' : '')
         + (FB.gate(b.gate, b.start) ? '<div class="muted">' + FB.esc(FB.gate(b.gate, b.start)) + '</div>' : '')
         + (pay && !s.payUrl ? '<div class="muted">Pay at ATL Beach.</div>' : '')
-        + (pay || !b.price ? '<div class="acts">' + (pay && s.payUrl ? '<a class="btn sm" target="_blank" rel="noopener" href="' + FB.esc(s.payUrl) + '">Pay ATL Beach</a>' : '')
-          + '<button class="btn sm alt" data-do="cancel" data-v="' + b.id + '" data-d="' + b.date + '">' + (st.sure === key ? 'Tap again to cancel' : 'Cancel booking') + '</button></div>' : '') + '</div>';
+        + (b.late && (b.price > 0 || b.included) ? '<div class="muted">Too late to cancel for free. If you cancel now, ' + (b.price > 0 ? 'the ' + FB.money(b.price) + ' is still owed' : 'your prime time is not given back') + '.</div>' : '')
+        + '<div class="acts">' + (pay && s.payUrl ? '<a class="btn sm" target="_blank" rel="noopener" href="' + FB.esc(s.payUrl) + '">Pay ATL Beach</a>' : '')
+        + (b.paid && b.price > 0 && !b.late ? '<span class="muted">Paid. Ask ATL Beach to cancel or move it.</span>' : '<button class="btn sm alt" data-do="cancel" data-v="' + b.id + '" data-d="' + b.date + '">' + (st.sure === key ? 'Tap again to cancel' : 'Cancel booking') + '</button>') + '</div></div>';
     }).join('') + '</section>';
   }
   h += '<section><h2>Book a court</h2>' + dayStrip(ahead);
@@ -162,17 +184,21 @@ function drawBook(){
   var times = FB.starts(V, st.hours, Date.now());
   h += times.length ? '<div class="times">' + times.map(function(t){ var k = t.courts.length; return opt('data-do="start" data-v="' + t.start + '"', t.start === st.start, FB.hour(t.start) + '<small>' + (k ? k + (k === 1 ? ' court open' : ' courts open') : 'Full') + '</small>', !k); }).join('') + '</div>' : '<p class="muted">No times left today. Pick another day.</p>';
   if(st.start !== null){
-    var open = FB.free(V, st.start, st.hours), p = FB.price(s, percent, st.start, st.hours);
+    var open = FB.free(V, st.start, st.hours), q = quoteNow(), p = q.price;
     h += '<div class="lab">Court</div><div class="times" style="grid-template-columns:repeat(5,1fr);margin-bottom:12px">' + open.map(function(c){ return opt('data-do="court" data-v="' + c + '"', c === st.court, String(c)); }).join('') + '</div>';
-    h += '<button class="btn" data-do="book"' + (st.court ? '' : ' disabled') + '>' + (me ? 'Book ' + (st.court ? 'court ' + st.court : '') + (p ? ' for ' + FB.money(p) : '') : 'Sign in to book') + '</button>';
+    if(tier){ h += '<div class="lab">Guests who are not members</div><div class="strip">'; for(var g = 0; g <= 9; g++) h += opt('data-do="guests" data-v="' + g + '"', g === st.guests, String(g)); h += '</div>'; }
+    h += '<p class="muted">' + FB.esc(FB.why(q, tier)) + (tier ? ' You must be there for a booking on your membership.' : '') + (s.cancelHours && (p || q.included) ? ' Cancel at least ' + s.cancelHours + ' hours ahead, or ' + (q.included ? 'the prime time is used up' : 'the fee is still owed') + '.' : '') + '</p>';
+    h += '<button class="btn" data-do="book"' + (st.court ? '' : ' disabled') + '>' + (me ? 'Book ' + (st.court ? 'court ' + st.court : '') + (p ? ' for ' + FB.money(p) : ' for free') : 'Sign in to book') + '</button>';
   }
   h += '</section>';
   if(!me) h += '<p class="muted">Free account, 13 and older. You can look at open courts without one.</p>';
-  else if(me.member) h += '<p class="muted">' + (me.member.active ? FB.esc(me.member.tier) + ' membership, paid through ' + FB.day(me.member.paidThrough).md + '.' : 'Your membership has run out. See ATL Beach to renew.') + '</p>';
+  else if(me.member) h += '<p class="muted">' + (me.member.active ? FB.esc(me.member.tier) + ' membership, paid through ' + FB.day(me.member.paidThrough).md + '.' + (tier && tier.primeHours ? ' ' + me.left.prime + ' of ' + tier.primeHours + ' prime hours left in ' + FB.day(V.date).md.split(' ')[0] + '.' : '') : 'Your membership has run out. See ATL Beach to renew.') + '</p>';
   else if(me.asked) h += '<p class="muted">We told ATL Beach you are a member. They will confirm it.</p>';
   else h += '<p><button class="link" data-do="ask">I\'m an ATL Beach member</button></p>';
   return h;
 }
+
+function quoteNow(){ var me = V.me; return FB.quote(V.settings, me ? me.tier : null, me ? me.left : { free: 0, prime: 0 }, V.date, st.start, st.hours, st.guests); }
 
 // ── staff ────────────────────────────────────────────────────
 function drawSched(){
@@ -190,9 +216,10 @@ function drawSched(){
   }
   h += '</table></div><p class="muted">Green is paid, orange is not paid yet, gray is blocked.</p></section><section><h2>Bookings</h2>';
   h += S.bookings.length ? S.bookings.slice().sort(function(a, b){ return a.start - b.start || a.court - b.court; }).map(function(b){
-    return '<div class="row"><b>' + FB.esc(b.name) + '</b><br>' + FB.span(b.start, b.hours) + ', court ' + b.court + ' &middot; ' + (b.paid ? '<span class="good">' + (b.price ? FB.money(b.price) + ' paid' : 'Free') + '</span>' : '<span class="due">' + FB.money(b.price) + ' not paid</span>')
-      + '<div class="acts"><button class="btn sm' + (b.paid ? ' alt' : '') + '" data-do="paid" data-v="' + b.id + '" data-p="' + (b.paid ? '0' : '1') + '">' + (b.paid ? 'Mark not paid' : 'Mark paid') + '</button><button class="btn sm alt" data-do="scancel" data-v="' + b.id + '">' + (st.sure === 's' + b.id ? 'Tap again to cancel' : 'Cancel') + '</button></div></div>';
+    return '<div class="row"><b>' + FB.esc(b.name) + '</b><br>' + FB.span(b.start, b.hours) + ', court ' + b.court + ' &middot; ' + (b.paid ? '<span class="good">' + (b.price ? FB.money(b.price) + ' paid' : 'Nothing to pay') + '</span>' : '<span class="due">' + FB.money(b.price) + ' not paid</span>') + (b.included ? ' &middot; ' + FB.hrs(b.included) + ' of prime time' : '') + (b.guests ? ' &middot; ' + b.guests + (b.guests === 1 ? ' guest' : ' guests') : '')
+      + '<div class="acts">' + (b.price ? '<button class="btn sm' + (b.paid ? ' alt' : '') + '" data-do="paid" data-v="' + b.id + '" data-p="' + (b.paid ? '0' : '1') + '">' + (b.paid ? 'Mark not paid' : 'Mark paid') + '</button>' : '') + '<button class="btn sm alt" data-do="scancel" data-v="' + b.id + '">' + (st.sure === 's' + b.id ? 'Tap again to cancel' : 'Cancel') + '</button></div></div>';
   }).join('') : '<p class="muted">No bookings this day.</p>';
+  if(S.late.length) h += '</section><section><h2>Canceled late</h2>' + S.late.map(function(b){ return '<div class="row"><b>' + FB.esc(b.name) + '</b><br>' + FB.span(b.start, b.hours) + ', court ' + b.court + ' &middot; ' + (b.price ? (b.paid ? FB.money(b.price) + ' paid, not returned' : '<span class="due">' + FB.money(b.price) + ' still owed</span>') : FB.hrs(b.included) + ' of prime time used') + '<div class="acts"><button class="btn sm alt" data-do="lateclear" data-v="' + b.id + '">Settled</button></div></div>'; }).join('');
   h += '</section><section><h2>Blocked courts</h2>' + (S.blocks.length ? S.blocks.map(function(k){
     return '<div class="row"><b>' + FB.esc(k.label) + '</b><br>' + FB.span(k.start, k.end - k.start) + ', ' + (k.courts.length === f.courts ? 'all courts' : (k.courts.length === 1 ? 'court ' : 'courts ') + k.courts.join(', ')) + '<div class="acts"><button class="btn sm alt" data-do="unblock" data-v="' + k.id + '">Open this day</button><button class="btn sm alt" data-do="unblockrest" data-v="' + k.id + '">' + (st.sure === 'r' + k.id ? 'Tap again to open them all' : 'Open this and later weeks') + '</button></div></div>';
   }).join('') : '<p class="muted">Nothing blocked this day.</p>');
@@ -213,16 +240,22 @@ function drawMembers(){
   if(S.asks.length) h += '<section><h2>Waiting for you</h2>' + S.asks.map(function(a){ return '<div class="row"><b>' + FB.esc(a.name) + '</b> says they are a member.' + memberForm(a, 'Confirm') + '</div>'; }).join('') + '</section>';
   if(off.length) h += '<section><h2>Take off the gate lock</h2>' + off.map(function(m){ return '<div class="row"><b>' + FB.esc(m.name) + '</b><br><span class="due">Not a current member. Their code still opens the gate.</span><div class="acts"><button class="btn sm" data-do="lock" data-on="0" data-v="' + FB.esc(m.accountId) + '">Code removed</button></div></div>'; }).join('') + '</section>';
   if(need.length) h += '<section><h2>Set up at the gate lock</h2><p class="muted">Give each person their own code in the Codelocks phone app, then tap Code set. CourtSense never sees the code.</p>' + need.map(function(m){ return '<div class="row"><b>' + FB.esc(m.name) + '</b><div class="acts"><button class="btn sm" data-do="lock" data-on="1" data-v="' + FB.esc(m.accountId) + '">Code set</button></div></div>'; }).join('') + '</section>';
+  h += '<section><h2>Memberships</h2>' + S.settings.tiers.map(function(t){ var n = S.members.filter(function(m){ return m.active && m.tier === t.key; }).length; return '<div class="row"><b>' + FB.esc(t.label) + '</b> &middot; ' + FB.money(t.monthly) + ' a month &middot; ' + (t.cap ? n + ' of ' + t.cap + (n >= t.cap ? ', <span class="due">full</span>' : '') : n + (n === 1 ? ' member' : ' members')) + '<div class="muted">Books ' + t.daysAhead + ' days ahead, ' + (t.primeHours ? t.primeHours + ' prime hours a month, then ' : 'prime time ') + FB.money(t.extraPrime) + ' an hour, ' + t.leagueOff + '% off leagues</div></div>'; }).join('') + '<p class="muted">For someone who paid for a year, set the date a year out.</p></section>';
   h += '<section><h2>Members</h2>' + (S.members.length ? S.members.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).map(function(m){ return '<div class="row"><b>' + FB.esc(m.name) + '</b> &middot; ' + (m.active ? '<span class="good">Active</span>' : '<span class="due">' + (m.ended ? 'Ended' : 'Run out') + '</span>') + memberForm(m, 'Save') + '</div>'; }).join('') : '<p class="muted">No members yet. Ask them to open this page, sign in and tap "I\'m an ATL Beach member."</p>') + '</section>';
   return h;
 }
+var TIER_FIELDS = [['monthly', 'Price a month ($)'], ['daysAhead', 'Days ahead'], ['primeHours', 'Prime hours a month'], ['extraPrime', 'Extra prime hour ($)'], ['leagueOff', '% off leagues'], ['cap', 'Most members, 0 for no cap']];
 function drawSetup(){
   var s = S.settings, n = function(id, label, v){ return '<div><label class="f" for="' + id + '">' + label + '</label><input type="number" inputmode="decimal" id="' + id + '" value="' + v + '"></div>'; };
-  var h = '<section><h2>Booking rules</h2><div class="two">' + n('s-da', 'Days ahead, no membership', s.daysAhead) + n('s-mh', 'Longest booking, hours', s.maxHours) + n('s-dh', 'Most hours per person a day', s.dayHours) + n('s-lf', 'Evening rate starts (24 hour)', s.lateFrom) + n('s-rd', 'Day rate per hour ($)', s.rateDay) + n('s-rl', 'Evening rate per hour ($)', s.rateLate) + '</div>';
+  var h = '<section><h2>Booking rules</h2><div class="two">' + n('s-da', 'Days ahead, no membership', s.daysAhead) + n('s-mh', 'Longest booking, hours', s.maxHours) + n('s-dh', 'Most hours per person a day', s.dayHours) + n('s-lf', 'Weekday prime starts (24 hour)', s.lateFrom) + n('s-rd', 'Daytime rate, no membership ($)', s.rateDay) + n('s-rl', 'Prime rate, no membership ($)', s.rateLate) + n('s-fh', 'Free daytime hours a day, members', s.freeHours) + n('s-gf', 'Guest fee ($)', s.guestFee) + n('s-ch', 'Free to cancel until, hours before', s.cancelHours) + '</div><p class="muted">Weekends are prime time all day.</p>';
   h += '<label class="f" for="s-pay">Your payment page</label><input id="s-pay" type="url" placeholder="https://" value="' + FB.esc(s.payUrl) + '"><p class="muted">Players pay you there. CourtSense never handles the money.</p>';
-  h += '<div class="lab">Memberships</div><div class="tier muted"><span>Name</span><span>Days ahead</span><span>% of rate</span></div>';
-  for(var i = 0; i < 6; i++){ var t = s.tiers[i] || { key: '', label: '', daysAhead: '', percent: '' }; h += '<div class="tier" data-key="' + FB.esc(t.key) + '"><input aria-label="Membership name" maxlength="30" value="' + FB.esc(t.label) + '"><input aria-label="Days ahead" type="number" value="' + t.daysAhead + '"><input aria-label="Percent of the rate" type="number" value="' + t.percent + '"></div>'; }
-  h += '<p class="muted">100 pays the full court rate, 0 plays free.</p><button class="btn" data-do="save">Save rules</button></section>';
+  h += '<h2 style="margin-top:20px">Memberships</h2><p class="muted">Every membership plays free on weekday daytime. Clear a name to drop that membership.</p>';
+  for(var i = 0; i < Math.min(6, s.tiers.length + 1); i++){
+    var t = s.tiers[i] || { key: '', label: '' };
+    h += '<div class="row" data-tier="' + FB.esc(t.key) + '"><label class="f" for="t' + i + '-label">' + (t.key ? 'Name' : 'Add a membership') + '</label><input id="t' + i + '-label" data-f="label" maxlength="30" value="' + FB.esc(t.label) + '"><div class="two">'
+      + TIER_FIELDS.map(function(f){ return '<div><label class="f" for="t' + i + '-' + f[0] + '">' + f[1] + '</label><input type="number" inputmode="decimal" id="t' + i + '-' + f[0] + '" data-f="' + f[0] + '" value="' + (t[f[0]] === undefined ? '' : t[f[0]]) + '"></div>'; }).join('') + '</div></div>';
+  }
+  h += '<button class="btn" data-do="save">Save rules</button></section>';
   h += '<section><h2>Staff</h2>' + S.staff.map(function(p){ return '<div class="row"><b>' + FB.esc(p.name) + '</b>' + (p.you ? ' (you)' : '') + (S.staff.length > 1 ? '<div class="acts"><button class="btn sm alt" data-do="staffoff" data-v="' + FB.esc(p.accountId) + '">' + (st.sure === 'x' + p.accountId ? 'Tap again to remove' : 'Remove') + '</button></div>' : '') + '</div>'; }).join('');
   return h + '<label class="f" for="s-em">Add staff by email</label><input type="email" id="s-em" autocapitalize="none"><p><button class="btn alt" data-do="staffadd">Add</button></p></section>';
 }
@@ -234,13 +267,13 @@ async function run(path, body, okText){
   busy = true; say('');
   var j = await post(path, body);
   busy = false;
-  if(!j.ok){ say(j.error || 'Something went wrong. Try again.'); if(j.code === 'taken'){ st.court = null; load(); } if(j.code === 'signed_out') CourtSenseAuth.showLogin('Sign in to continue.'); return null; }
+  if(!j.ok){ say(j.error || 'Something went wrong. Try again.'); if(j.code === 'taken' || j.code === 'price_changed'){ if(j.code === 'taken') st.court = null; load(); } if(j.code === 'signed_out') CourtSenseAuth.showLogin('Sign in to continue.'); return null; }
   if(okText) say(okText, true);
   await load();
   return j;
 }
 var staff = function(body, ok){ return run('/facility/staff', body, ok); };
-function reset(){ st.start = null; st.court = null; st.sure = ''; }
+function reset(){ st.start = null; st.court = null; st.guests = 0; st.sure = ''; }
 var DO = {
   reload: load,
   tab: function(v){ st.tab = v; st.sure = ''; say(''); if(v === 'book') draw(); load(); },
@@ -248,14 +281,16 @@ var DO = {
   hours: function(v){ st.hours = +v; if(st.start !== null && !FB.starts(V, st.hours, Date.now()).some(function(t){ return t.start === st.start && t.courts.length; })) st.start = null; if(st.start === null || FB.free(V, st.start, st.hours).indexOf(st.court) < 0) st.court = null; draw(); },
   start: function(v){ st.start = +v; var open = FB.free(V, st.start, st.hours); if(open.indexOf(st.court) < 0) st.court = open[0] || null; draw(); },
   court: function(v){ st.court = +v; draw(); },
+  guests: function(v){ st.guests = +v; draw(); },
   book: async function(){
     if(!V.me){ CourtSenseAuth.showLogin('Sign in or create a free account to book.'); return; }
-    var j = await run('/facility/book', { date: st.date, court: st.court, start: st.start, hours: st.hours });
+    var j = await run('/facility/book', { date: st.date, court: st.court, start: st.start, hours: st.hours, guests: V.me.tier ? st.guests : 0, expect: quoteNow().price });
     if(j){ reset(); draw(); say(j.price > 0 ? 'Booked. Pay ATL Beach to finish.' : 'Booked. See you on the sand.', true); window.scrollTo(0, 0); }
   },
   cancel: function(v, d){ if(sure('c' + v)) run('/facility/cancel', { date: d.d, id: v }, 'Booking canceled.'); },
   ask: function(){ run('/facility/member-ask', {}, 'Sent to ATL Beach.'); },
   paid: function(v, d){ staff({ action: 'paid', date: S.date, id: v, paid: d.p === '1' }); },
+  lateclear: function(v){ staff({ action: 'late-clear', date: S.date, id: v }, 'Cleared.'); },
   scancel: function(v){ if(sure('s' + v)) staff({ action: 'cancel', date: S.date, id: v }, 'Booking canceled.'); },
   unblock: function(v){ staff({ action: 'unblock', date: S.date, id: v }, 'Courts open again.'); },
   unblockrest: function(v){ if(sure('r' + v)) staff({ action: 'unblock', date: S.date, id: v, rest: true }, 'Courts open again.'); },
@@ -271,8 +306,8 @@ var DO = {
   lock: function(v, d){ staff({ action: 'at-lock', accountId: v, on: d.on === '1' }); },
   save: function(){
     var val = function(id){ return parseFloat($(id).value); };
-    var tiers = Array.from(document.querySelectorAll('.tier[data-key]')).map(function(r){ var i = r.querySelectorAll('input'); return { key: r.dataset.key || undefined, label: i[0].value, daysAhead: parseFloat(i[1].value), percent: parseFloat(i[2].value) }; }).filter(function(t){ return t.label.trim(); });
-    staff({ action: 'settings', settings: { daysAhead: val('s-da'), maxHours: val('s-mh'), dayHours: val('s-dh'), lateFrom: val('s-lf'), rateDay: val('s-rd'), rateLate: val('s-rl'), payUrl: $('s-pay').value.trim(), tiers: tiers } }, 'Saved.');
+    var tiers = Array.from(document.querySelectorAll('[data-tier]')).map(function(r){ var t = { key: r.dataset.tier || undefined }; r.querySelectorAll('[data-f]').forEach(function(i){ t[i.dataset.f] = i.dataset.f === 'label' ? i.value : parseFloat(i.value); }); return t; }).filter(function(t){ return t.label.trim(); });
+    staff({ action: 'settings', settings: { daysAhead: val('s-da'), maxHours: val('s-mh'), dayHours: val('s-dh'), lateFrom: val('s-lf'), rateDay: val('s-rd'), rateLate: val('s-rl'), freeHours: val('s-fh'), guestFee: val('s-gf'), cancelHours: val('s-ch'), payUrl: $('s-pay').value.trim(), tiers: tiers } }, 'Saved.');
   },
   staffadd: function(){ staff({ action: 'staff-add', email: $('s-em').value }, 'Added.'); },
   staffoff: function(v){ if(sure('x' + v)) staff({ action: 'staff-remove', accountId: v }, 'Removed.'); },
