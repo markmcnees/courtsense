@@ -4451,7 +4451,7 @@ function renderInviteList(){
   const signedOut = !myKey;
   const isMine = signedOut ? (() => false) : (i => isMyGame(i, myKey));
   // Rating games show to every signed-in player too; one outside the circle requests a spot.
-  const isOpenEligible = signedOut ? isPublicGame : (i => isChatEligible(i, myKey) || isRatingGame(i));
+  const isOpenEligible = signedOut ? isPublicGame : (i => isChatEligible(i, myKey) || isRatingGame(i) || isOpenToMe(i, myKey));
   const skipPolls = signedOut ? {} : ppPollSkip();
   const parts = window.csCourtPage ? csCourtPage.split(upcoming, isMine, isOpenEligible, skipPolls) : { mine: signedOut ? [] : upcoming.filter(isMine), open: [], items: [], hasRef: false, city: '' };
   const yours = parts.mine, openGames = parts.items || (parts.open || []).map(g => ({ kind: 'game', g }));
@@ -4494,6 +4494,15 @@ function isPublicGame(inv){
   if(!inv) return false;
   const e = inv.eligibility || {};
   return !e.baseMode || e.baseMode === 'open' || isRatingGame(inv);
+}
+
+// A game open to anyone shows in Open games before the player list has loaded, and to a
+// saved name the list does not know. The host's leave-out list still applies. Listing only:
+// joining and chat keep their own checks (isChatEligible).
+function isOpenToMe(inv, myKey){
+  const e = (inv && inv.eligibility) || {};
+  if(!inv || !myKey || (e.baseMode && e.baseMode !== 'open')) return false;
+  return computeEligible({ baseMode: 'inviteOnly', includeList: [myKey], excludeList: e.excludeList, excludeAccountIds: e.excludeAccountIds }).length > 0;
 }
 
 // ─── RATING GAMES AND JOIN REQUESTS ───
