@@ -298,7 +298,8 @@ window.csPollKit=(function(){
     copied:'Copied. Paste it into a text or group chat.',
     badKey:"This link isn't working. Ask the organizer for the poll's link.",
     limited:'Too many tries. Wait a few minutes, then open the link again.',
-    seriesEnded:'This weekly poll has ended.'
+    seriesEnded:'This weekly poll has ended.',
+    seriesStopped:'No new polls after this one.'
   };
 
   // The worker emails /pickup/poll/?p=ID&a=ACCOUNT&m=TOKEN (vote) and &c=TOKEN (can't
@@ -374,12 +375,14 @@ window.csPollKit=(function(){
     var next=typeof j.nextLabel==='string'&&/^[A-Za-z0-9 :,.]{1,80}$/.test(j.nextLabel)?j.nextLabel:'';
     return {state:'ok', pollId:j.pollId, ended:j.ended===true, nextLabel:next};
   }
-  // The line under the poll on a permanent-link visit: ended, or when the next poll goes out
+  // The line under the poll on a permanent-link visit: ended (or, while the last poll can still be
+  // voted on, that no new ones follow it), or when the next poll goes out
   // while the poll shown is no longer open. '' otherwise.
   function seriesNote(cur, view){
     if(!cur||cur.state!=='ok') return '';
-    if(cur.ended) return MSG.seriesEnded;
-    if(cur.nextLabel&&view&&(view.status!=='open'||view.open===false||view.ended===true)) return cur.nextLabel;
+    var over=!!view&&(view.status!=='open'||view.open===false||view.ended===true);
+    if(cur.ended) return view&&!over?MSG.seriesStopped:MSG.seriesEnded;
+    if(cur.nextLabel&&over) return cur.nextLabel;
     return '';
   }
   // The key the worker sent with the view (open weekly polls, the organizer and anyone on
