@@ -1365,9 +1365,9 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
   // goes to the leads that dry run listed for today.
   const CAMP_BATCH = 5, CAMP_PAUSE_MS = 600;
   const CAMP_V1 = 'outreach-2027-v1', CAMP_V2 = 'outreach-2027-v2', CAMP_AD = 'outreach-2027-ad';
-  const CAMP_JC = 'outreach-2027-jan-coach', CAMP_JA = 'outreach-2027-jan-ad';
-  const STEP_DAYS = { 'outreach-2027-v2': { 1: 0, 2: 4, 3: 8 }, 'outreach-2027-ad': { 1: 0, 2: 7 }, 'outreach-2027-jan-coach': { 1: 0 }, 'outreach-2027-jan-ad': { 1: 0 } };
-  const REASONS = { not_now: 'Not now', unsubscribed: 'Unsubscribed', no_email: 'No email', already_sent: 'Already sent', stuck: 'Stuck mid-send (check Resend before anything else)', status_changed: 'Status changed', in_progress: 'Another send has it', gone: 'Deleted', cap_reached: 'Daily cap reached', send_failed: 'Resend refused it', busy: 'Busy, try again', network: 'No answer from CourtSense', not_sent: 'Not sent (the run stopped)', not_hs: 'Not a high school', got_v1: 'Old v1 email stuck mid-send', configured_school: 'Configured school', no_school: 'No school name', not_contacted: 'Status is not Contacted', signed_up: 'Already signed up', not_due: 'Not due yet', no_step1: 'Step 1 not sent', no_step2: 'Step 2 not sent', is_ad: 'Address is an athletic director', unsubscribed_elsewhere: 'Unsubscribed from another BD email', is_coach_lead: 'Address is on a coach lead', school_has_coach: 'School has a coach on /bd/', emailed_elsewhere: 'Already emailed by a coach campaign', domain_cap: 'Email domain at its daily cap', bounced: 'Earlier email bounced', recent: 'Emailed in the last 4 days', closed: 'The January 15 offer has ended', january: 'Gets the January email instead', gets_sequence: 'Gets the full sequence instead' };
+  const CAMP_JC = 'outreach-2027-jan-coach', CAMP_JA = 'outreach-2027-jan-ad', CAMP_JF = 'outreach-2027-jan-follow';
+  const STEP_DAYS = { 'outreach-2027-v2': { 1: 0, 2: 4, 3: 8 }, 'outreach-2027-ad': { 1: 0, 2: 7 }, 'outreach-2027-jan-coach': { 1: 0 }, 'outreach-2027-jan-ad': { 1: 0 }, 'outreach-2027-jan-follow': { 1: 0 } };
+  const REASONS = { not_now: 'Not now', unsubscribed: 'Unsubscribed', no_email: 'No email', already_sent: 'Already sent', stuck: 'Stuck mid-send (check Resend before anything else)', status_changed: 'Status changed', in_progress: 'Another send has it', gone: 'Deleted', cap_reached: 'Daily cap reached', send_failed: 'Resend refused it', busy: 'Busy, try again', network: 'No answer from CourtSense', not_sent: 'Not sent (the run stopped)', not_hs: 'Not a high school', got_v1: 'Old v1 email stuck mid-send', configured_school: 'Configured school', no_school: 'No school name', not_contacted: 'Status is not Contacted', signed_up: 'Already signed up', not_due: 'Not due yet', no_step1: 'Step 1 not sent', no_step2: 'Step 2 not sent', is_ad: 'Address is an athletic director', unsubscribed_elsewhere: 'Unsubscribed from another BD email', is_coach_lead: 'Address is on a coach lead', school_has_coach: 'School has a coach on /bd/', emailed_elsewhere: 'Already emailed by a coach campaign', domain_cap: 'Email domain at its daily cap', bounced: 'Earlier email bounced', recent: 'Emailed in the last 4 days', closed: 'The January 15 offer has ended', january: 'Gets the January email instead', bounce_pause: 'Waiting for the bounce pause to clear', no_january: 'Did not get the January email', gets_sequence: 'Gets the full sequence instead' };
   function campDay(ms){ return typeof ms === 'number' ? dayOf(new Date(ms).toISOString()) : ''; }
   function lastLine(r){ return r.lastCampaign ? 'Last campaign ' + campDay(r.lastCampaign.at) + ' (' + r.lastCampaign.campaignId + ')' : 'No campaign yet'; }
   function campaignPanel(){
@@ -1381,7 +1381,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     // v2() is true for both active campaigns (v2 and the AD campaign); isAd() for the AD one.
     const v2 = () => st.campaign !== CAMP_V1;
     const isAd = () => st.campaign === CAMP_AD || st.campaign === CAMP_JA;
-    const isJan = () => st.campaign === CAMP_JC || st.campaign === CAMP_JA;
+    const isJan = () => st.campaign === CAMP_JC || st.campaign === CAMP_JA || st.campaign === CAMP_JF;
     const stepDay = n => (STEP_DAYS[st.campaign] || {})[n];
     const nSteps = () => isJan() ? 1 : isAd() ? 2 : 3;
     const key = () => st.campaign + '|' + st.step;
@@ -1391,7 +1391,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     const close = el('button', 'b-quiet', 'Close'); close.type = 'button';
     head.appendChild(title); head.appendChild(close);
     const campPick = document.createElement('select'); campPick.setAttribute('aria-label', 'Campaign'); campPick.dataset.k = 'campaign';
-    [[CAMP_V2, 'Coaches: 3-email sequence'], [CAMP_AD, 'Athletic directors: 2-email sequence'], [CAMP_JC, 'January email to coaches'], [CAMP_JA, 'January email to athletic directors'], [CAMP_V1, CAMP_V1 + ' (history, read-only)']].forEach(function(p){ const o = el('option', null, p[1]); o.value = p[0]; campPick.appendChild(o); });
+    [[CAMP_V2, 'Coaches: 3-email sequence'], [CAMP_AD, 'Athletic directors: 2-email sequence'], [CAMP_JC, 'January email to coaches'], [CAMP_JA, 'January email to athletic directors'], [CAMP_JF, 'January 4 follow-up to coaches'], [CAMP_V1, CAMP_V1 + ' (history, read-only)']].forEach(function(p){ const o = el('option', null, p[1]); o.value = p[0]; campPick.appendChild(o); });
     const stepPick = document.createElement('select'); stepPick.setAttribute('aria-label', 'Step'); stepPick.dataset.k = 'step';
     function fillSteps(){
       stepPick.textContent = '';
@@ -1462,7 +1462,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       const shut = ready && (p.open === false || p.paused === true);
       sendBtn.textContent = isJan() ? 'Send (' + n + ')' : 'Send step ' + st.step + ' (' + n + ')';
       sendBtn.disabled = st.busy || !ready || !p.postalAddressSet || !n || shut;
-      sendNote.textContent = !v2() ? '' : !ready ? 'Run the dry run ' + (isJan() ? '' : 'for this step ') + 'first.' : !p.postalAddressSet ? '' : p.paused ? 'Sending is paused: too many of the last emails bounced.' : shut ? (p.date < p.opens ? 'Sending opens Tuesday, January 5.' : 'The January 15 offer has ended.') : !n ? 'Nothing to send today.' : '';
+      sendNote.textContent = !v2() ? '' : !ready ? 'Run the dry run ' + (isJan() ? '' : 'for this step ') + 'first.' : !p.postalAddressSet ? '' : p.paused ? 'Sending is paused: too many of the last emails bounced.' : shut ? (p.date < p.opens ? 'Sending opens ' + new Date(p.opens + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '.' : 'The January 15 offer has ended.') : !n ? 'Nothing to send today.' : '';
     }
     // v1, read-only history: the old overview, no sending.
     function drawV1(){
@@ -1515,7 +1515,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       stepPick.hidden = !v2() || isJan(); dryBtn.hidden = !v2();
       checks.hidden = v2();
       testBtn.hidden = !v2();
-      subj.textContent = isJan() ? 'One email, sent once, to ' + (isAd() ? 'athletic directors' : 'coaches') + ' who already started a sequence. Run the dry run.' : v2() ? 'Pick a step and run the dry run.' : 'Loading...';
+      subj.textContent = st.campaign === CAMP_JF ? 'One follow-up, sent once, to coaches who got the January email and have not answered. Run the dry run.' : isJan() ? 'One email, sent once, to ' + (isAd() ? 'athletic directors' : 'coaches') + ' who already started a sequence. Run the dry run.' : v2() ? 'Pick a step and run the dry run.' : 'Loading...';
       setSend();
     }
     async function load(keepErr){
@@ -1558,7 +1558,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
     }
     campPick.addEventListener('change', function(){
       if(st.busy){ campPick.value = st.campaign; return; }
-      st.campaign = [CAMP_V1, CAMP_AD, CAMP_JC, CAMP_JA].indexOf(campPick.value) !== -1 ? campPick.value : CAMP_V2;
+      st.campaign = [CAMP_V1, CAMP_AD, CAMP_JC, CAMP_JA, CAMP_JF].indexOf(campPick.value) !== -1 ? campPick.value : CAMP_V2;
       st.step = 1; fillSteps();
       clearView(); drawMode();
       if(!v2()) load();
@@ -1640,7 +1640,7 @@ input[aria-invalid="true"]{border-color:var(--err);border-width:2px;}
       if(!n) return;
       const row = el('div', 'confirm');
       row.dataset.confirm = 'send';
-      row.appendChild(el('span', null, (isJan() ? 'Send the January email ("' : 'Send step ' + st.step + ' of ' + nSteps() + ' ("') + st.plan.campaign.subject + '") to ' + n + (isAd() ? (n === 1 ? ' athletic director' : ' athletic directors') : (n === 1 ? ' coach' : ' coaches')) + ' now? This cannot be undone.'));
+      row.appendChild(el('span', null, (st.campaign === CAMP_JF ? 'Send the January follow-up ("' : isJan() ? 'Send the January email ("' : 'Send step ' + st.step + ' of ' + nSteps() + ' ("') + st.plan.campaign.subject + '") to ' + n + (isAd() ? (n === 1 ? ' athletic director' : ' athletic directors') : (n === 1 ? ' coach' : ' coaches')) + ' now? This cannot be undone.'));
       const yes = el('button', 'b-gold', 'Send ' + n); yes.type = 'button';
       const no = el('button', 'b-quiet', 'Cancel'); no.type = 'button';
       row.appendChild(yes); row.appendChild(no);
