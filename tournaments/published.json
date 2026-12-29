@@ -182,13 +182,11 @@
         {
           "day": "2027-01-09",
           "divisions": [
-            "Men's B",
             "Men's BB",
             "Men's A",
             "Men's AA",
             "Men's AAA",
             "Men's Open",
-            "Women's B",
             "Women's BB",
             "Women's A",
             "Women's AA",
@@ -199,11 +197,9 @@
         {
           "day": "2027-01-10",
           "divisions": [
-            "Coed B",
             "Coed BB",
             "Coed A",
-            "Coed AA",
-            "Coed Open"
+            "Coed AA"
           ]
         }
       ]
@@ -232,13 +228,11 @@
         {
           "day": "2027-01-16",
           "divisions": [
-            "Men's B",
             "Men's BB",
             "Men's A",
             "Men's AA",
             "Men's AAA",
             "Men's Open",
-            "Women's B",
             "Women's BB",
             "Women's A",
             "Women's AA",
@@ -249,11 +243,9 @@
         {
           "day": "2027-01-17",
           "divisions": [
-            "Coed B",
             "Coed BB",
             "Coed A",
-            "Coed AA",
-            "Coed Open"
+            "Coed AA"
           ]
         }
       ]
@@ -282,13 +274,11 @@
         {
           "day": "2027-01-30",
           "divisions": [
-            "Men's B",
             "Men's BB",
             "Men's A",
             "Men's AA",
             "Men's AAA",
             "Men's Open",
-            "Women's B",
             "Women's BB",
             "Women's A",
             "Women's AA",
@@ -299,11 +289,9 @@
         {
           "day": "2027-01-31",
           "divisions": [
-            "Coed B",
             "Coed BB",
             "Coed A",
-            "Coed AA",
-            "Coed Open"
+            "Coed AA"
           ]
         }
       ]
