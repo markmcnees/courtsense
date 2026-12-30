@@ -10339,6 +10339,9 @@ function inviteEmailPlayers(){
 }
 // True while saveInvite waits on the session check, so a second tap does not post twice.
 let _inviteSessionCheck = false;
+// True while a game is being written (a new game, a series or an edit), so tapping the button
+// again on a slow connection never posts the same game twice.
+let _invitePosting = false;
 
 async function saveInvite(){
   // Defense-in-depth create gate: refuse to write unless a real account is logged
@@ -10347,6 +10350,7 @@ async function saveInvite(){
   // correct: editing is already host-gated upstream (startEditInvite/isLoggedInHost),
   // and a host editing is by definition logged in, so this never blocks a legit edit.
   if(!(window.CourtSenseAuth && CourtSenseAuth.currentPlayer && CourtSenseAuth.currentPlayer())){ toast('Log in to create a game'); return; }
+  if(_invitePosting){ toast('Still saving your game. One moment.'); return; }
   const base = buildInviteRecord();
   if(!base.date){ toast('Pick a date'); return; }
   // A location is required, 150 characters at most (the Other box stops there too).
@@ -10474,6 +10478,7 @@ async function saveInvite(){
     updates['tally_kotb_pickup/invites/'+id] = rec;
     writtenIds.push(id);
   }
+  _invitePosting = true;
   try {
     await pkWrite(()=>db.ref().update(updates));
     toast(occurrences>1 ? occurrences+' games posted' : 'Game posted');
@@ -10500,7 +10505,7 @@ async function saveInvite(){
   } catch(err){
     console.error(err);
     toast("Couldn't schedule");
-  }
+  } finally { _invitePosting = false; }
 }
 
 // ── EDITING A POSTED GAME ──
@@ -10767,12 +10772,16 @@ async function saveInviteEdit(base, gameArea){
   const plan = editPlan(invites, id, base, scope, Date.now(), { autoName: !!nameEl && !String(nameEl.value || '').trim(), host: hostOpt });
   if(plan.err){ toast(plan.err); return; }
   const paths = Object.keys(plan.updates);
-  inviteEditId = null;
   activeInvite = id;
-  if(!paths.length){ toast('No changes'); showView('invite-detail'); return; }
+  if(!paths.length){ inviteEditId = null; toast('No changes'); showView('invite-detail'); return; }
   console.log('[pickup edit] ' + paths.length + ' writes', JSON.parse(JSON.stringify(plan.updates)));
+  // The form stays on this game until the save lands, so a retry after a failed save edits it
+  // again and never posts a new game.
+  _invitePosting = true;
   try { await pkWrite(()=>db.ref().update(plan.updates)); }
   catch(err){ console.error(err); toast("Couldn't save changes"); return; }
+  finally { _invitePosting = false; }
+  if(inviteEditId === id) inviteEditId = null;
   // Promotions are committed. Each emails once; a failure never un-promotes anyone.
   const notes = [];
   Object.keys(plan.promo).forEach(gid => plan.promo[gid].forEach(p => notes.push(
