@@ -358,6 +358,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
       c.cities.map(r => ({ cells: [r.place, fmt(r.scored), fmt(r.played), fmt(r.short), fmt(r.upcoming)] }))); dash.lastChild.className += ' fit'; }
     else dash.appendChild(el('p', 'note', 'No games yet.'));
     if((c.byType || []).length) bars(dash, 'Scored games by type', c.byType);
+    if((c.schoolsByCity || []).length) bars(dash, 'High schools set up, by city', c.schoolsByCity);
     dash.appendChild(el('p', 'note', 'Scored: a score was saved; forfeits are left out, and a 4v4 match counts once, not once per set. Pickup keeps no score, so a past game counts as likely played when 4 or more players were confirmed. Cancelled and test games are left out.'));
   }
 
