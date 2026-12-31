@@ -413,7 +413,7 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     section(dash, 'Engagement');
     const reqMissing = en.requestsTracked === false;
     grid(dash, [
-      { value: fmt(en.ratedGames), label: 'Rated matches', d30: fmt(en.rated30) + ' in 30 days', cur: en.rated30, prior: en.ratedPrior30 },
+      { value: fmt(en.ratedGames), label: 'Rated matches', d30: fmt(en.rated30) + ' in 30 days', cur: en.rated30, prior: en.ratedPrior30, small: (en.ratedForfeits ? 'Includes ' + fmt(en.ratedForfeits) + ' forfeits, which move ratings. ' : '') + '4v4 games before 2027 were not rated.' },
       { value: fmt(en.tournamentsHeld), label: 'Tournaments run', d30: fmt(en.tournamentsHeld30) + ' in 30 days, ' + fmt(en.tournamentsUpcoming) + ' coming up' },
       { value: fmt(en.registrations), label: 'Tournament registrations', d30: fmt(en.registrations30) + ' in 30 days', cur: en.registrations30, prior: en.registrationsPrior30 },
       { value: fmt(en.requestsSent), label: 'Partner requests sent', missing: reqMissing, d30: fmt(en.requestsSent30) + ' in 30 days', cur: en.requestsSent30, prior: en.requestsSentPrior30 },
