@@ -82,6 +82,9 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
 .tbl th,.tbl td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);}
 .tbl th:first-child,.tbl td:first-child{text-align:left;}
 .tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;}
+.fit .tbl th{white-space:normal;vertical-align:bottom;}
+.fit .tbl td:first-child{white-space:normal;}
+@media (max-width:480px){.fit .tbl th,.fit .tbl td{padding:6px 4px;} .fit .tbl th{font-size:11px;letter-spacing:0;}}
 .tbl tr.none td{color:var(--muted);}
 .foot{margin-top:28px;display:flex;justify-content:center;}
 @media (min-width:900px){ .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));} }
@@ -341,6 +344,23 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     box.appendChild(el('p', 'note', 'Reached: got to that stage or past it. Now: there today. Moved on: the share of the stage before that made it to this one. Work each one on the business development board: courtsense.app/bd/.'));
   }
 
+  // ── Games by city ────────────────────────────────────────────────────────
+  // Counts and place names from the worker (games-by-city.ts), all time.
+  function drawCities(dash, c){
+    if(!c || !Array.isArray(c.cities)) return;
+    section(dash, 'Games by city');
+    grid(dash, [
+      { value: fmt(c.scored), label: 'Games scored, all time' },
+      { value: fmt(c.played), label: 'Pickup games likely played, all time', small: fmt(c.short) + ' more had under 4 players' },
+      { value: fmt(c.upcoming), label: 'Pickup games coming up' }
+    ]);
+    if(c.cities.length){ table(dash, 'All time, by city', ['City', 'Scored', 'Pickup likely played', 'Pickup under 4', 'Coming up'],
+      c.cities.map(r => ({ cells: [r.place, fmt(r.scored), fmt(r.played), fmt(r.short), fmt(r.upcoming)] }))); dash.lastChild.className += ' fit'; }
+    else dash.appendChild(el('p', 'note', 'No games yet.'));
+    if((c.byType || []).length) bars(dash, 'Scored games by type', c.byType);
+    dash.appendChild(el('p', 'note', 'Scored: a score was saved; forfeits are left out, and a 4v4 match counts once, not once per set. Pickup keeps no score, so a past game counts as likely played when 4 or more players were confirmed. Cancelled and test games are left out.'));
+  }
+
   function render(m){
     const dash = $('dash'); dash.textContent = '';
     const g = m.growth || {}, a = m.active || {}, hs = m.highSchool || {}, cl = m.club || {}, lg = m.league || {}, pk = m.pickup || {}, en = m.engagement || {}, pl = m.pipeline || {}, cd = m.crossDoor || {};
@@ -384,20 +404,22 @@ label.f > input{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:
     ], 'City league');
     grid(dash, [
       { value: fmt(pk.games), label: 'Pickup games posted', d30: fmt(pk.cancelled) + ' cancelled' },
-      { value: fmt(pk.ran30), label: 'Games played, 30 days', cur: pk.ran30, prior: pk.ranPrior30 },
+      { value: fmt(pk.ran30), label: 'Games likely played, 30 days', cur: pk.ran30, prior: pk.ranPrior30, small: '4 or more players confirmed. ' + fmt(pk.short30) + ' more had fewer.' },
       { value: fmt(pk.rsvps), label: 'RSVPs', d30: fmt(pk.rsvps30) + ' in 30 days', cur: pk.rsvps30, prior: pk.rsvpsPrior30 }
     ], 'Pickup');
+
+    drawCities(dash, m.gamesByCity);
 
     section(dash, 'Engagement');
     const reqMissing = en.requestsTracked === false;
     grid(dash, [
-      { value: fmt(en.ratedGames), label: 'Matches scored', d30: fmt(en.rated30) + ' in 30 days', cur: en.rated30, prior: en.ratedPrior30 },
+      { value: fmt(en.ratedGames), label: 'Rated matches', d30: fmt(en.rated30) + ' in 30 days', cur: en.rated30, prior: en.ratedPrior30 },
       { value: fmt(en.tournamentsHeld), label: 'Tournaments run', d30: fmt(en.tournamentsHeld30) + ' in 30 days, ' + fmt(en.tournamentsUpcoming) + ' coming up' },
       { value: fmt(en.registrations), label: 'Tournament registrations', d30: fmt(en.registrations30) + ' in 30 days', cur: en.registrations30, prior: en.registrationsPrior30 },
       { value: fmt(en.requestsSent), label: 'Partner requests sent', missing: reqMissing, d30: fmt(en.requestsSent30) + ' in 30 days', cur: en.requestsSent30, prior: en.requestsSentPrior30 },
       { value: fmt(en.requestsAccepted), label: 'Partner requests accepted', missing: reqMissing, d30: fmt(en.requestsAccepted30) + ' in 30 days', cur: en.requestsAccepted30, prior: en.requestsAcceptedPrior30 }
     ]);
-    if((en.bySource || []).length) bars(dash, 'Matches scored by source', en.bySource.map(s => ({ label: s.label, count: s.total })));
+    if((en.bySource || []).length) bars(dash, 'Rated matches by source', en.bySource.map(s => ({ label: s.label, count: s.total })));
 
     section(dash, 'Pipeline');
     if(!pl.available){ grid(dash, [{ label: 'Business development contacts', missing: true }]); }
