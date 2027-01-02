@@ -56,6 +56,12 @@ p{margin:0 0 10px;}
     throttled: 'Too many tries just now. Wait a few minutes, then tap Yes, stop emails again.',
     network: "We couldn't reach CourtSense just now. Check your connection, then tap Yes, stop emails again."
   };
+  // ?k=near: the link in a "new game near you" email, which turns off only that email.
+  var NEAR = {
+    title: 'Stop new game emails?',
+    ok: "You won't get emails about new games near you anymore. Invites and reminders for your own games still come.",
+    bad: "This link isn't working. Reply to the email and we'll take care of it."
+  };
   var title = document.getElementById('u-title');
   var text = document.getElementById('u-text');
   var btn = document.getElementById('u-btn');
@@ -63,6 +69,7 @@ p{margin:0 0 10px;}
 
   var t = '';
   try { t = new URLSearchParams(location.search).get('t') || ''; } catch (e) { t = ''; }
+  try { if (new URLSearchParams(location.search).get('k') === 'near') { title.textContent = NEAR.title; COPY.ok = NEAR.ok; COPY.bad = NEAR.bad; } } catch (e) {}
   // Keep the token out of the address bar and history once it is read.
   try { if (location.search && history.replaceState) history.replaceState(null, '', location.pathname); } catch (e) {}
 
