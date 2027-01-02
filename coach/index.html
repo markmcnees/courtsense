@@ -135,6 +135,15 @@
   }
   .qs-download:hover{background:#1a6666;}
 
+  .more{margin-top:30px;border:1px solid var(--line);border-radius:12px;background:#F7F9FB;padding:0 16px;}
+  .more summary{min-height:52px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:var(--blue);list-style:none;}
+  .more summary::-webkit-details-marker{display:none;}
+  .more summary::before{content:'+';font-size:22px;line-height:1;width:16px;}
+  .more[open] summary::before{content:'-';}
+  .more summary .opt{color:var(--slate);font-weight:400;font-size:13px;}
+  .more .section:first-of-type{margin-top:14px;}
+  .more .section{margin-bottom:20px;}
+
   .privacy{
     background:#EFF4F4;border:1px solid #cfe0e0;border-radius:10px;
     padding:13px 15px;font-size:13px;color:#2c5555;margin-top:14px;
@@ -173,7 +182,7 @@
   <div class="hero"><span data-cs-nav="corner" style="color:#fff;"></span>
     <p class="eyebrow">CourtSense onboarding</p>
     <h1>Bring your program<br>onto CourtSense</h1>
-    <p>Tell us about your team and we will build your app. Takes about five minutes. We follow up by email to finish setup.</p>
+    <p>Six quick boxes and we will build your app. We follow up by email to finish setup.</p>
     <div class="pillars">
       <span class="pill team">Teams, leagues and pickup</span>
     </div>
@@ -194,67 +203,141 @@
         <div class="field-err">Please enter your school or program name.</div>
       </div>
 
-      <div class="field">
-        <label for="address">Street address <span class="req">*</span></label>
-        <input type="text" id="address" name="address" placeholder="100 Beachside Dr" autocomplete="street-address">
-        <div class="field-err">Please enter your street address.</div>
-      </div>
-
-      <div class="row3">
+      <div class="row2">
         <div class="field">
           <label for="city">City <span class="req">*</span></label>
           <input type="text" id="city" name="city" placeholder="Tallahassee" autocomplete="address-level2">
           <div class="field-err">Please enter your city.</div>
         </div>
         <div class="field">
-          <label for="addressState">State <span class="req">*</span></label>
+          <label for="addressState">State <span class="opt">(optional)</span></label>
           <input type="text" id="addressState" name="addressState" placeholder="FL" maxlength="2" autocomplete="address-level1">
-          <div class="field-err">Please enter your state.</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="timeZone">School time zone <span class="req">*</span></label>
+        <select id="timeZone" name="timeZone">
+          <option value="" selected disabled>Select</option>
+          <option value="America/New_York">Eastern time (Tallahassee and east)</option>
+          <option value="America/Chicago">Central time (Panama City, Destin, Pensacola)</option>
+        </select>
+        <div class="field-err">Please choose your school's time zone.</div>
+      </div>
+    </div>
+
+    <!-- COACH -->
+    <div class="section">
+      <div class="section-head"><span class="section-num">02</span><h2>You, the coach</h2></div>
+      <p class="section-sub">How we reach you to finish setup.</p>
+
+      <div class="row2">
+        <div class="field">
+          <label for="coachFirstName">Your first name <span class="req">*</span></label>
+          <input type="text" id="coachFirstName" name="coachFirstName" placeholder="Sandy" autocomplete="given-name">
+          <div class="field-err">Please enter your first name.</div>
         </div>
         <div class="field">
-          <label for="zip">ZIP <span class="req">*</span></label>
-          <input type="text" id="zip" name="zip" placeholder="32301" inputmode="numeric" autocomplete="postal-code">
-          <div class="field-err">Enter a valid ZIP (12345 or 12345-6789).</div>
+          <label for="coachLastName">Your last name <span class="req">*</span></label>
+          <input type="text" id="coachLastName" name="coachLastName" placeholder="Rivers" autocomplete="family-name">
+          <div class="field-err">Please enter your last name.</div>
         </div>
       </div>
 
       <div class="row2">
         <div class="field">
-          <label for="phone">School phone <span class="req">*</span></label>
-          <input type="tel" id="phone" name="phone" placeholder="(850) 555-0100" autocomplete="tel">
-          <div class="field-err">Please enter your school phone.</div>
+          <label for="coachEmail">Your email <span class="req">*</span></label>
+          <input type="email" id="coachEmail" name="coachEmail" placeholder="coach@school.edu" autocomplete="email">
+          <div class="field-err">Please enter a valid email address.</div>
         </div>
         <div class="field">
-          <label for="website">School website <span class="req">*</span></label>
-          <input type="url" id="website" name="website" placeholder="https://sandpiperhigh.edu">
-          <div class="field-err">Please enter your school website.</div>
+          <label for="coachCell">Your cell <span class="opt">(optional)</span></label>
+          <input type="tel" id="coachCell" name="coachCell" placeholder="(850) 555-0142" autocomplete="tel">
+        </div>
+      </div>
+    </div>
+
+    <!-- EVERYTHING ELSE: optional, closed until the coach opens it -->
+    <details class="more" id="moreDetails">
+      <summary>Add more about your program <span class="opt">(optional)</span></summary>
+      <p class="section-sub">Colors, logo, season and school details. Skip any of it and we will fill it in with you later.</p>
+
+    <div class="section">
+      <div class="section-head"><h2>Your team</h2></div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="mascot">Team name or mascot <span class="opt">(optional)</span></label>
+          <input type="text" id="mascot" name="mascot" placeholder="Lions">
+        </div>
+        <div class="field">
+          <label for="coachRole">Your title <span class="opt">(optional)</span></label>
+          <input type="text" id="coachRole" name="coachRole" placeholder="Head Beach Coach">
+        </div>
+      </div>
+
+      <div class="row3">
+        <div class="field">
+          <label for="gender">Teams <span class="opt">(optional)</span></label>
+          <select id="gender" name="gender">
+            <option value="" selected>Select</option>
+            <option value="girls">Girls</option>
+            <option value="boys">Boys</option>
+            <option value="both">Both</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="seasonYear">Season year <span class="opt">(optional)</span></label>
+          <input type="text" id="seasonYear" name="seasonYear" placeholder="2026" inputmode="numeric" maxlength="4">
+        </div>
+        <div class="field">
+          <label for="homeVenue">Home venue <span class="opt">(optional)</span></label>
+          <input type="text" id="homeVenue" name="homeVenue" placeholder="Beachside Park">
+        </div>
+      </div>
+    </div>
+
+    <!-- BRANDING -->
+    <div class="section">
+      <div class="section-head"><h2>Your look</h2></div>
+      <p class="section-sub">So your app shows up in your colors. Approximate is fine, we finalize it with you.</p>
+
+      <div class="row2">
+        <div class="field">
+          <label>Primary color <span class="opt">(optional)</span></label>
+          <div class="color-field">
+            <input type="color" id="color1pick" value="#e4002b">
+            <input type="text" id="color1" name="color1" value="#e4002b">
+          </div>
+        </div>
+        <div class="field">
+          <label>Second color <span class="opt">(optional)</span></label>
+          <div class="color-field">
+            <input type="color" id="color2pick" value="#082A4F">
+            <input type="text" id="color2" name="color2" value="#082A4F">
+          </div>
         </div>
       </div>
 
       <div class="field">
-        <label for="mascot">Team name or mascot <span class="req">*</span></label>
-        <input type="text" id="mascot" name="mascot" placeholder="Lions">
-        <div class="field-err">Please enter your team name or mascot.</div>
+        <label for="logoInput">Team logo <span class="opt">(optional)</span></label>
+        <span class="hint">PNG, JPG or SVG, up to 5 MB. A square logo with a transparent background works best. We turn it into a PNG for the app.</span>
+        <div class="logo-drop" id="logoDrop">Tap to upload your logo</div>
+        <input type="file" id="logoInput" accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg" style="display:none;">
+        <img id="logoPreview" class="logo-preview" alt="Logo preview">
+        <div class="field-err">We could not use that logo. Try another file, or email it to us and we'll add it.</div>
       </div>
     </div>
 
     <!-- CLASSIFICATION -->
     <div class="section">
-      <div class="section-head"><span class="section-num">02</span><h2>Where you compete</h2></div>
+      <div class="section-head"><h2>Where you compete</h2></div>
       <p class="section-sub">Your athletic association and where you sit in it. Every state runs this differently, so fill in whatever applies. Florida example shown in each box.</p>
 
-      <div class="row2">
-        <div class="field">
-          <label for="state">State <span class="req">*</span></label>
-          <input type="text" id="state" name="state" placeholder="Florida" autocomplete="address-level1">
-          <div class="field-err">Please enter your state.</div>
-        </div>
-        <div class="field">
-          <label for="govBody">Governing body <span class="req">*</span></label>
-          <span class="hint">e.g. FHSAA</span>
-          <input type="text" id="govBody" name="govBody" placeholder="FHSAA">
-          <div class="field-err">Please enter your governing body.</div>
-        </div>
+      <div class="field">
+        <label for="govBody">Governing body <span class="opt">(optional)</span></label>
+        <span class="hint">e.g. FHSAA</span>
+        <input type="text" id="govBody" name="govBody" placeholder="FHSAA">
       </div>
 
       <div class="row3">
@@ -286,116 +369,35 @@
       </div>
     </div>
 
-    <!-- COACH -->
     <div class="section">
-      <div class="section-head"><span class="section-num">03</span><h2>You, the coach</h2></div>
-      <p class="section-sub">How we reach you to finish setup.</p>
-
-      <div class="row2">
-        <div class="field">
-          <label for="coachFirstName">Your first name <span class="req">*</span></label>
-          <input type="text" id="coachFirstName" name="coachFirstName" placeholder="Sandy" autocomplete="given-name">
-          <div class="field-err">Please enter your first name.</div>
-        </div>
-        <div class="field">
-          <label for="coachLastName">Your last name <span class="req">*</span></label>
-          <input type="text" id="coachLastName" name="coachLastName" placeholder="Rivers" autocomplete="family-name">
-          <div class="field-err">Please enter your last name.</div>
-        </div>
-      </div>
+      <div class="section-head"><h2>School details</h2></div>
 
       <div class="field">
-        <label for="coachRole">Your title <span class="req">*</span></label>
-        <input type="text" id="coachRole" name="coachRole" placeholder="Head Beach Coach">
-        <div class="field-err">Please enter your title.</div>
+        <label for="address">Street address <span class="opt">(optional)</span></label>
+        <input type="text" id="address" name="address" placeholder="100 Beachside Dr" autocomplete="street-address">
       </div>
-
-      <div class="row2">
-        <div class="field">
-          <label for="coachEmail">Your email <span class="req">*</span></label>
-          <input type="email" id="coachEmail" name="coachEmail" placeholder="coach@school.edu" autocomplete="email">
-          <div class="field-err">Please enter a valid email address.</div>
-        </div>
-        <div class="field">
-          <label for="coachCell">Your cell <span class="req">*</span></label>
-          <input type="tel" id="coachCell" name="coachCell" placeholder="(850) 555-0142" autocomplete="tel">
-          <div class="field-err">Please enter your cell number.</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- PROGRAM -->
-    <div class="section">
-      <div class="section-head"><span class="section-num">04</span><h2>Your season</h2></div>
-      <p class="section-sub">A few details that shape your app.</p>
 
       <div class="row3">
         <div class="field">
-          <label for="gender">Teams <span class="req">*</span></label>
-          <select id="gender" name="gender">
-            <option value="" selected disabled>Select</option>
-            <option value="girls">Girls</option>
-            <option value="boys">Boys</option>
-            <option value="both">Both</option>
-          </select>
-          <div class="field-err">Please choose.</div>
+          <label for="zip">ZIP <span class="opt">(optional)</span></label>
+          <input type="text" id="zip" name="zip" placeholder="32301" inputmode="numeric" autocomplete="postal-code">
+          <div class="field-err">Enter a valid ZIP (12345 or 12345-6789).</div>
         </div>
         <div class="field">
-          <label for="seasonYear">Season year <span class="opt">(optional)</span></label>
-          <input type="text" id="seasonYear" name="seasonYear" placeholder="2026" inputmode="numeric" maxlength="4">
+          <label for="phone">School phone <span class="opt">(optional)</span></label>
+          <input type="tel" id="phone" name="phone" placeholder="(850) 555-0100" autocomplete="tel">
         </div>
         <div class="field">
-          <label for="homeVenue">Home venue <span class="opt">(optional)</span></label>
-          <input type="text" id="homeVenue" name="homeVenue" placeholder="Beachside Park">
+          <label for="website">School website <span class="opt">(optional)</span></label>
+          <input type="url" id="website" name="website" placeholder="https://sandpiperhigh.edu">
         </div>
-      </div>
-      <div class="field">
-        <label for="timeZone">School time zone <span class="req">*</span></label>
-        <select id="timeZone" name="timeZone">
-          <option value="" selected disabled>Select</option>
-          <option value="America/New_York">Eastern time (Tallahassee and east)</option>
-          <option value="America/Chicago">Central time (Panama City, Destin, Pensacola)</option>
-        </select>
-        <div class="field-err">Please choose your school's time zone.</div>
-      </div>
-    </div>
-
-    <!-- BRANDING -->
-    <div class="section">
-      <div class="section-head"><span class="section-num">05</span><h2>Your look</h2></div>
-      <p class="section-sub">So your app shows up in your colors. Approximate is fine, we finalize it with you.</p>
-
-      <div class="row2">
-        <div class="field">
-          <label>Primary color <span class="opt">(optional)</span></label>
-          <div class="color-field">
-            <input type="color" id="color1pick" value="#e4002b">
-            <input type="text" id="color1" name="color1" value="#e4002b">
-          </div>
-        </div>
-        <div class="field">
-          <label>Second color <span class="opt">(optional)</span></label>
-          <div class="color-field">
-            <input type="color" id="color2pick" value="#082A4F">
-            <input type="text" id="color2" name="color2" value="#082A4F">
-          </div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="logoInput">Team logo <span class="opt">(optional)</span></label>
-        <span class="hint">PNG, JPG or SVG, up to 5 MB. A square logo with a transparent background works best. We turn it into a PNG for the app.</span>
-        <div class="logo-drop" id="logoDrop">Tap to upload your logo</div>
-        <input type="file" id="logoInput" accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg" style="display:none;">
-        <img id="logoPreview" class="logo-preview" alt="Logo preview">
-        <div class="field-err">We could not use that logo. Try another file, or email it to us and we'll add it.</div>
       </div>
     </div>
 
     <!-- QUICK START -->
     <div class="section">
-      <div class="section-head"><span class="section-num">06</span><h2>Quick start your roster</h2></div>
-      <p class="section-sub">Optional, and a real head start. Bring your current team in so your app is not empty on day one, and returning players carry into next season.</p>
+      <div class="section-head"><h2>Quick start your roster</h2></div>
+      <p class="section-sub">A real head start. Bring your current team in so your app is not empty on day one, and returning players carry into next season.</p>
 
       <div class="quickstart">
         <div class="qs-step">
@@ -425,13 +427,14 @@
 
     <!-- NOTES -->
     <div class="section">
-      <div class="section-head"><span class="section-num">07</span><h2>Anything else</h2></div>
+      <div class="section-head"><h2>Anything else</h2></div>
       <p class="section-sub">Optional. Anything you want us to know before we build.</p>
       <div class="field">
         <label for="notes" style="display:none;">Notes</label>
         <textarea id="notes" name="notes" placeholder="We run a JV and varsity squad, we play at a public beach not a school court, our AD wants a copy of everything..."></textarea>
       </div>
     </div>
+    </details>
 
     <div class="privacy">
       <strong>On player data.</strong> This form is just about your program and you. You will add your roster yourself inside the app once it is set up. Please do not enter any student or player information here.
@@ -625,28 +628,24 @@ window.csOnboardLogo=(function(){
 
   // validation
   function emailValid(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+  // Six boxes are required, and only what setup needs: the worker asks for the school, the
+  // coach's name and email; the city tells two schools with one name apart; the time zone
+  // drives lineup reveal times, where a silent Eastern default would be wrong in the Panhandle.
+  // Everything else is optional. The ZIP is checked only when one is typed.
   var required=[
     {id:'schoolName',test:function(v){return v.trim().length>0;}},
-    {id:'address',test:function(v){return v.trim().length>0;}},
     {id:'city',test:function(v){return v.trim().length>0;}},
-    {id:'addressState',test:function(v){return v.trim().length>0;}},
-    {id:'zip',test:function(v){return /^\d{5}(-\d{4})?$/.test(v.trim());}},
-    {id:'phone',test:function(v){return v.trim().length>0;}},
-    {id:'website',test:function(v){return v.trim().length>0;}},
-    {id:'mascot',test:function(v){return v.trim().length>0;}},
-    {id:'state',test:function(v){return v.trim().length>0;}},
-    {id:'govBody',test:function(v){return v.trim().length>0;}},
+    {id:'timeZone',test:function(v){return v==='America/New_York'||v==='America/Chicago';}},
     {id:'coachFirstName',test:function(v){return v.trim().length>0;}},
     {id:'coachLastName',test:function(v){return v.trim().length>0;}},
-    {id:'coachRole',test:function(v){return v.trim().length>0;}},
-    {id:'coachEmail',test:function(v){return emailValid(v.trim());}},
-    {id:'coachCell',test:function(v){return v.trim().length>0;}},
-    {id:'gender',test:function(v){return v.trim().length>0;}},
-    {id:'timeZone',test:function(v){return v==='America/New_York'||v==='America/Chicago';}}
+    {id:'coachEmail',test:function(v){return emailValid(v.trim());}}
   ];
+  var checked=required.concat([
+    {id:'zip',test:function(v){return !v.trim()||/^\d{5}(-\d{4})?$/.test(v.trim());}}
+  ]);
   function fieldWrap(el){ return el.closest('.field'); }
   function clearErr(el){ var w=fieldWrap(el); if(w){w.classList.remove('show-err');} el.classList.remove('invalid'); }
-  required.forEach(function(r){
+  checked.forEach(function(r){
     $(r.id).addEventListener('input',function(){ clearErr($(r.id)); });
     $(r.id).addEventListener('change',function(){ clearErr($(r.id)); });
   });
@@ -655,7 +654,7 @@ window.csOnboardLogo=(function(){
 
   function validate(){
     var firstBad=null;
-    required.forEach(function(r){
+    checked.forEach(function(r){
       var el=$(r.id), ok=r.test(el.value||'');
       var w=fieldWrap(el);
       if(!ok){ if(w) w.classList.add('show-err'); el.classList.add('invalid'); if(!firstBad) firstBad=el; }
@@ -664,12 +663,16 @@ window.csOnboardLogo=(function(){
     return firstBad;
   }
 
+  // A problem inside the closed optional part has to be visible to be fixed.
+  function openMoreFor(el){ var d=$('moreDetails'); if(d && el && d.contains(el)) d.open=true; }
+
   function collectPayload(){
-    var ids=['schoolName','address','city','addressState','zip','phone','website','mascot','state','govBody',
+    var ids=['schoolName','address','city','addressState','zip','phone','website','mascot','govBody',
       'classification','division','district','region','maxPrepsUrl','coachFirstName','coachLastName','coachRole',
       'coachEmail','coachCell','gender','seasonYear','homeVenue','timeZone','color1','color2','notes'];
     var p={};
     ids.forEach(function(id){ var el=$(id); if(el) p[id]=(el.value||'').trim(); });
+    p.state=p.addressState||''; // asked once, next to the city
     p.logoFilename=logoName||null;
     p.logoIncluded=!!logoData;
     p.logoDataUrl=logoData||null;
@@ -699,7 +702,7 @@ window.csOnboardLogo=(function(){
   $('intake').addEventListener('submit',function(e){
     e.preventDefault();
     var bad=validate();
-    if(bad){ bad.focus(); bad.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    if(bad){ openMoreFor(bad); bad.focus(); bad.scrollIntoView({behavior:'smooth',block:'center'}); return; }
 
     // Do not submit while the logo is still being read, or we would send a
     // filename with no bytes. logoReading clears when the newest pick is ready or refused.
@@ -707,7 +710,7 @@ window.csOnboardLogo=(function(){
       var lf=$('logoInput').closest('.field');
       var le=lf?lf.querySelector('.field-err'):null;
       if(le) le.textContent='Still reading your logo, try again in a second.';
-      if(lf){ lf.classList.add('show-err'); lf.scrollIntoView({behavior:'smooth',block:'center'}); }
+      if(lf){ openMoreFor(lf); lf.classList.add('show-err'); lf.scrollIntoView({behavior:'smooth',block:'center'}); }
       return;
     }
 

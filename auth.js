@@ -169,7 +169,7 @@
     overlay.innerHTML = `
       <div class="cs-auth-box">
         <img src="${LOGO_URL}" alt="CourtSense" class="cs-auth-logo" onerror="this.style.display='none'">
-        <div class="cs-auth-sub">2026 Beach Volleyball Season</div>
+        <div class="cs-auth-sub">Beach and grass volleyball, organized</div>
 
         <div class="cs-auth-view on" id="cs-auth-view-login">
           <input type="email" class="cs-auth-input" id="cs-auth-email" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
@@ -186,6 +186,7 @@
           <input type="password" class="cs-auth-input" id="cs-auth-reg-pw" placeholder="Password (at least 8 characters)" autocomplete="new-password">
           <input type="password" class="cs-auth-input" id="cs-auth-reg-pw2" placeholder="Confirm password" autocomplete="new-password">
           <input type="text" class="cs-auth-input" id="cs-auth-reg-name" placeholder="Display name" autocomplete="nickname" maxlength="40">
+          <input type="text" class="cs-auth-input" id="cs-auth-reg-city" placeholder="City you play in, like Tampa, FL" aria-label="City you play in" autocomplete="address-level2" maxlength="60">
           <label class="cs-auth-keep"><input type="checkbox" id="cs-auth-reg-13"> I'm 13 or older</label>
           <fieldset class="cs-auth-age"><legend>Are you 18 or older?</legend>
             <label><input type="radio" name="cs-auth-reg-adult" value="yes"> Yes</label>
@@ -212,7 +213,7 @@
 
     // Register view wiring
     overlay.querySelector('#cs-auth-reg-go').addEventListener('click', handleRegisterClick);
-    ['#cs-auth-reg-email','#cs-auth-reg-pw','#cs-auth-reg-pw2','#cs-auth-reg-name'].forEach(sel => {
+    ['#cs-auth-reg-email','#cs-auth-reg-pw','#cs-auth-reg-pw2','#cs-auth-reg-name','#cs-auth-reg-city'].forEach(sel => {
       overlay.querySelector(sel).addEventListener('keydown', e => {
         if(e.key === 'Enter') handleRegisterClick();
       });
@@ -229,6 +230,8 @@
     if(which === 'register'){
       lv.classList.remove('on');
       rv.classList.add('on');
+      const c = document.getElementById('cs-auth-reg-city');
+      if(c && !c.value) c.value = savedAreaCity();
       const f = document.getElementById('cs-auth-reg-email');
       if(f) setTimeout(() => { try { f.focus(); } catch(e){} }, 0);
     } else {
@@ -237,6 +240,16 @@
       const f = document.getElementById('cs-auth-email');
       if(f) setTimeout(() => { try { f.focus(); } catch(e){} }, 0);
     }
+  }
+
+  // The city the pickup page already saved on this device (cs_pickup_area, picked by the
+  // player or taken from a city group's link), as "Tampa, FL". Empty when there is none.
+  function savedAreaCity(){
+    try {
+      const a = JSON.parse(localStorage.getItem('cs_pickup_area') || 'null');
+      if(a && typeof a.city === 'string' && a.city.trim().length > 1 && /^[A-Z]{2}$/.test(a.state)) return (a.city.trim() + ', ' + a.state).slice(0, 60);
+    } catch(e){}
+    return '';
   }
 
   function lastNameOf(p){
@@ -351,6 +364,7 @@
     const pwEl    = document.getElementById('cs-auth-reg-pw');
     const pw2El   = document.getElementById('cs-auth-reg-pw2');
     const nameEl  = document.getElementById('cs-auth-reg-name');
+    const cityEl  = document.getElementById('cs-auth-reg-city');
     const keepEl  = document.getElementById('cs-auth-reg-keep');
     const errEl   = document.getElementById('cs-auth-reg-err');
     const btnEl   = document.getElementById('cs-auth-reg-go');
@@ -358,6 +372,12 @@
     errEl.textContent = '';
     if(pw2El && pwEl.value !== pw2El.value){
       errEl.textContent = 'Passwords do not match';
+      return;
+    }
+    // The city is what lets us tell a player about games near them, so it is required.
+    const city = String((cityEl && cityEl.value) || '').replace(/\s+/g, ' ').trim();
+    if(city.length < 2 || !/[a-z\u00c0-\u024f]/i.test(city)){
+      errEl.textContent = 'Enter the city you play in.';
       return;
     }
     // The same two age questions as quick sign-up, both required.
@@ -375,9 +395,8 @@
     btnEl.disabled = true;
     btnEl.textContent = 'Creating account...';
     try {
-      // City and skillLevel are required by createPlayer's validators; the minimal
-      // signup form doesn't ask for them, so pass sensible placeholders that pass
-      // validation. A profile screen can let players edit these later.
+      // skillLevel is required by createPlayer's validators and this short form doesn't
+      // ask for it, so pass a placeholder; the profile page lets players change it.
       // The sign-up success card (signup-success.js): flag this tab as just signed up
       // BEFORE createPlayer, because createPlayer fires onLogin, and the page's onLogin
       // (pickup, or the partner board it returns to) shows the card once. A failed
@@ -388,7 +407,7 @@
         email: emailEl.value,
         password: pwEl.value,
         displayName: nameEl.value,
-        city: 'Not set',
+        city: city,
         skillLevel: 'Recreational',
         over13: true,
         adult: adult,
