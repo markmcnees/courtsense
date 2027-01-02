@@ -118,6 +118,8 @@
   .otime .row2 .btn{margin-top:0;}
   .tflag{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff6e0;border:1px solid #f0d48a;font-size:14px;}
   .sug p{margin:0 0 8px;}
+  .plist{max-height:300px;overflow-y:auto;border:1.5px solid var(--line);border-radius:10px;margin:10px 0;padding:0 12px;}
+  .plist .chk{margin:0;}
   #ts-box{margin:6px 0 12px;min-height:65px;}
   footer{text-align:center;color:var(--slate);font-size:13px;padding:0 16px 28px;}
   footer a{color:var(--link);}
@@ -153,6 +155,9 @@
     <!-- The organizer's weekly control, here so it stays after this week's poll ends. -->
     <div id="org-weekly"></div>
     <p class="msg" id="weekly-msg" role="status"></p>
+    <!-- Add players (invited-only polls, the organizer), here for the same reason. -->
+    <div id="org-add"></div>
+    <p class="msg" id="add-msg" role="status"></p>
     <p class="meta" id="poll-answers" style="font-weight:600;color:var(--ink);"></p>
     <p class="meta" id="poll-none"></p>
     <div id="poll-days"></div>
@@ -294,7 +299,8 @@ window.csPollKit=(function(){
     copied:'Copied. Paste it into a text or group chat.',
     badKey:"This link isn't working. Ask the organizer for the poll's link.",
     limited:'Too many tries. Wait a few minutes, then open the link again.',
-    seriesEnded:'This weekly poll has ended.'
+    seriesEnded:'This weekly poll has ended.',
+    seriesStopped:'No new polls after this one.'
   };
 
   // The worker emails /pickup/poll/?p=ID&a=ACCOUNT&m=TOKEN (vote) and &c=TOKEN (can't
@@ -370,12 +376,14 @@ window.csPollKit=(function(){
     var next=typeof j.nextLabel==='string'&&/^[A-Za-z0-9 :,.]{1,80}$/.test(j.nextLabel)?j.nextLabel:'';
     return {state:'ok', pollId:j.pollId, ended:j.ended===true, nextLabel:next};
   }
-  // The line under the poll on a permanent-link visit: ended, or when the next poll goes out
+  // The line under the poll on a permanent-link visit: ended (or, while the last poll can still be
+  // voted on, that no new ones follow it), or when the next poll goes out
   // while the poll shown is no longer open. '' otherwise.
   function seriesNote(cur, view){
     if(!cur||cur.state!=='ok') return '';
-    if(cur.ended) return MSG.seriesEnded;
-    if(cur.nextLabel&&view&&(view.status!=='open'||view.open===false||view.ended===true)) return cur.nextLabel;
+    var over=!!view&&(view.status!=='open'||view.open===false||view.ended===true);
+    if(cur.ended) return view&&!over?MSG.seriesStopped:MSG.seriesEnded;
+    if(cur.nextLabel&&over) return cur.nextLabel;
     return '';
   }
   // The key the worker sent with the view (open weekly polls, the organizer and anyone on
@@ -549,6 +557,37 @@ window.csPollKit=(function(){
   }
   function canStopWeekly(view){ var w=weeklyOf(view); return !!w&&view.isOrganizer===true&&w.stopped!==true; }
   function weeklyStopped(view){ var w=weeklyOf(view); return !!w&&w.stopped===true; }
+  // ── add players ──
+  // An invited-only poll's organizer, while the worker says it can take more players
+  // (canAddPlayers): a poll taking votes, or a weekly poll that is still running.
+  var ADD_SHOWN=50;
+  function canAdd(view){ return !!view&&view.isOrganizer===true&&view.canAddPlayers===true; }
+  function addNote(view){
+    var w=weeklyOf(view);
+    if(!w||w.stopped===true) return 'Each player you add is emailed this poll.';
+    return "Players you add get this poll every week. If this week's poll is still open, it is emailed to them now.";
+  }
+  function candidatesReq(session, p){ return {path:'/pickup/poll/candidates',body:{sessionToken:session,p:p}}; }
+  function addReq(session, p, ids){ return {path:'/pickup/poll/add-players',body:{sessionToken:session,p:p,players:ids.slice()}}; }
+  function candidatesOf(res){
+    var list=res&&res.j&&res.j.ok===true&&Array.isArray(res.j.players)?res.j.players:null;
+    return list?list.filter(function(x){ return x&&typeof x.playerId==='string'&&ACCT_RE.test(x.playerId)&&typeof x.name==='string'&&x.name; }):null;
+  }
+  // The names to draw: a match at the start of any word, the first 50, and how many are left.
+  function addMatches(list, q){
+    q=String(q||'').toLowerCase().trim();
+    var hit=list.filter(function(x){ return !q||(' '+x.name.toLowerCase()).indexOf(' '+q)>=0; });
+    return {shown:hit.slice(0,ADD_SHOWN),more:Math.max(0,hit.length-ADD_SHOWN)};
+  }
+  function playersWord(n){ return n+(n===1?' player':' players'); }
+  function addedLine(j){
+    var n=j&&j.added||0, k=j&&j.skipped||0, w=weeklyOf(j), day=w&&w.stopped!==true?w.opensDay:'';
+    var s=playersWord(n)+' added.';
+    if(j&&j.invited===true) s+=n===1?' They are being sent the poll.':' They are all being sent the poll.';
+    else if(day) s+=' The next poll goes to them '+day+' at 9 AM.';
+    if(k) s+=' '+playersWord(k)+' could not be added.';
+    return s;
+  }
   function stopReq(session, seriesId){ return {path:'/pickup/poll-series/stop',body:{sessionToken:session,s:seriesId}}; }
   // ── open polls, per day, suggestions, quick account ──
   // The 7 location presets, the same names as csPickupParks on the pickup page and the
@@ -876,7 +915,7 @@ window.csPollKit=(function(){
     whenWhere:whenWhere, previewView:previewView, spotsText:spotsText,
     PRESETS:PRESETS, SITE_KEY:SITE_KEY, TURNSTILE_SCRIPT:TURNSTILE_SCRIPT, autoEnd:autoEnd, optionState:optionState, frozenLabel:frozenLabel, closedState:closedState, closesLine:closesLine, pollClosesLine:pollClosesLine, noneMsg:noneMsg,
     dayLines:dayLines, dayLine:dayLine, dayDateLabel:dayDateLabel, dayGames:dayGames, sugLeftLine:sugLeftLine, canSuggest:canSuggest, canVote:canVote, sugProblem:sugProblem,
-    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, WEEKLY_MSG:WEEKLY_MSG, weeklyLine:weeklyLine, canStopWeekly:canStopWeekly, weeklyStopped:weeklyStopped, stopReq:stopReq, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem, currentUrl:currentUrl, getJson:getJson, currentOf:currentOf, seriesNote:seriesNote, permKey:permKey, permUrl:permUrl,
+    suggestReq:suggestReq, decideReq:decideReq, confirmReq:confirmReq, canConfirm:canConfirm, sugLocGroups:sugLocGroups, placesReq:placesReq, placesList:placesList, shareUrl:shareUrl, shareLink:shareLink, shareDates:shareDates, shareMessage:shareMessage, isPhone:isPhone, byStart:byStart, COPIED_MSG:COPIED_MSG, timeFlags:timeFlags, clock12:clock12, optionReq:optionReq, cancelReq:cancelReq, WEEKLY_MSG:WEEKLY_MSG, weeklyLine:weeklyLine, canStopWeekly:canStopWeekly, weeklyStopped:weeklyStopped, stopReq:stopReq, canAdd:canAdd, addNote:addNote, candidatesReq:candidatesReq, addReq:addReq, candidatesOf:candidatesOf, addMatches:addMatches, addedLine:addedLine, playersWord:playersWord, canChange:canChange, othersOn:othersOn, removeLine:removeLine, cancelLine:cancelLine, signInUrl:signInUrl, quickProblem:quickProblem, currentUrl:currentUrl, getJson:getJson, currentOf:currentOf, seriesNote:seriesNote, permKey:permKey, permUrl:permUrl,
     forecastKey:forecastKey, forecastGroups:forecastGroups, forecastUrl:forecastUrl, getForecast:getForecast, forecastLine:forecastLine, FX_COLD:FX_COLD, FX_RAIN:FX_RAIN, FX_COLD_ICO:FX_COLD_ICO, FX_RAIN_ICO:FX_RAIN_ICO };
 })();
 </script>
@@ -1031,6 +1070,7 @@ window.csPollDirections=function(loc){
     $('poll-rule').textContent=K.ruleLine(view);
     $('poll-closes').textContent=K.pollClosesLine(view, s==='open');
     drawWeeklyLine();
+    drawAdd();
     var sn=K.seriesNote(cur, view);
     $('poll-series-note').textContent=sn;
     if(sn) show('poll-series-note'); else hide('poll-series-note');
@@ -1248,6 +1288,71 @@ window.csPollDirections=function(loc){
     row.appendChild(btn('Keep it going','btn btn-ghost',function(){ weeklyAsk=false; drawWeekly(); }));
     box.appendChild(row);
   }
+  // Add players: a name search over everyone who can be added, ticked and sent together.
+  // The list is asked for only when the organizer opens it.
+  var addList=null, addPicked={}, addBusy=false;
+  function drawAdd(){
+    var box=$('org-add'); box.textContent='';
+    if(!K.canAdd(view)){ addList=null; return; }
+    if(!addList){ box.appendChild(btn('Add players','btn btn-ghost',openAdd)); return; }
+    box.appendChild(el('h3','sub','Add players'));
+    box.appendChild(el('p','note',K.addNote(view)));
+    var l=el('label','lbl','Search players'); l.setAttribute('for','add-search'); box.appendChild(l);
+    var i=el('input','inp'); i.type='search'; i.id='add-search'; i.setAttribute('autocomplete','off'); i.addEventListener('input',drawAddList); box.appendChild(i);
+    var names=el('div','plist'); names.id='add-names'; box.appendChild(names);
+    var send=btn('Add players','btn btn-teal',sendAdd); send.id='add-send'; box.appendChild(send);
+    box.appendChild(btn('Back','btn btn-ghost',function(){ addList=null; addPicked={}; $('add-msg').textContent=''; drawAdd(); }));
+    drawAddList();
+  }
+  function drawAddList(){
+    var box=$('add-names'); box.textContent='';
+    var m=K.addMatches(addList,$('add-search').value);
+    m.shown.forEach(function(x){
+      var row=el('label','chk'), c=el('input',''); c.type='checkbox'; c.checked=!!addPicked[x.playerId];
+      c.addEventListener('change',function(){ if(c.checked) addPicked[x.playerId]=true; else delete addPicked[x.playerId]; drawAddCount(); });
+      row.appendChild(c); row.appendChild(el('span','',x.name)); box.appendChild(row);
+    });
+    if(!m.shown.length) box.appendChild(el('p','note',addList.length?'No players match.':'Everyone is already on this poll.'));
+    if(m.more) box.appendChild(el('p','note',m.more+' more. Type a name to narrow the list.'));
+    drawAddCount();
+  }
+  function drawAddCount(){
+    var n=Object.keys(addPicked).length, b=$('add-send');
+    b.textContent=n?'Add '+K.playersWord(n):'Add players';
+    b.disabled=!n||addBusy;
+  }
+  function addSession(){
+    var ses=K.storedSession([localStorage,sessionStorage],Date.now());
+    if(!ses) addSay('err','Sign in on the pickup page to add players.');
+    return ses;
+  }
+  function addSay(kind, text){ $('add-msg').className='msg'+(kind?' '+kind:''); $('add-msg').textContent=text; }
+  function openAdd(){
+    if(addBusy) return;
+    var ses=addSession(); if(!ses) return;
+    addBusy=true; addSay('','Loading players...');
+    K.post(fetch,K.candidatesReq(ses,view.pollId)).then(function(res){
+      addBusy=false;
+      var list=K.candidatesOf(res);
+      if(!list){ addSay('err',(res.j&&res.j.error)||K.MSG.offline); return; }
+      addSay('',''); addList=list; addPicked={}; drawAdd();
+    });
+  }
+  function sendAdd(){
+    var ids=Object.keys(addPicked);
+    if(addBusy||!ids.length) return;
+    var ses=addSession(); if(!ses) return;
+    addBusy=true; drawAddCount(); addSay('','Adding...');
+    K.post(fetch,K.addReq(ses,view.pollId,ids)).then(function(res){
+      addBusy=false;
+      if(!res.j||res.j.ok===false||!res.j.options){ drawAddCount(); addSay('err',(res.j&&res.j.error)||K.MSG.offline); return; }
+      addList=null; addPicked={};
+      // The vote card keeps any picks not saved yet: only the poll's own lines are redrawn.
+      view.recipientCount=res.j.recipientCount; view.notAnsweredCount=res.j.notAnsweredCount; view.canAddPlayers=res.j.canAddPlayers;
+      drawAdd(); drawNone();
+      addSay('ok',K.addedLine(res.j));
+    });
+  }
   function sendStop(){
     if(weeklyBusy||!K.canStopWeekly(view)) return;
     var msg=$('weekly-msg');
@@ -1259,7 +1364,10 @@ window.csPollDirections=function(loc){
       if(!res.j||res.j.ok===false){ msg.className='msg err'; msg.textContent=(res.j&&res.j.error)||K.MSG.offline; return; }
       msg.textContent='';
       view.weekly.stopped=true; weeklyAsk=false;
+      // A stopped weekly poll takes more players only while this week's is still open.
+      if(view.open===false||view.status!=='open') view.canAddPlayers=false;
       drawWeeklyLine();
+      drawAdd();
     });
   }
   // Permanent link for this weekly poll: copied (or shared on a phone) as the bare link.
